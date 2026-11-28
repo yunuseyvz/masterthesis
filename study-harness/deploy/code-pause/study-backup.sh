@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs on code-pause as the code-pause user, nightly from study-backup.timer:
-#   - copies each participant's exports out of their pod volume to ~/exports/<user id>/ (never deletes there, so the
-#     copy outlives the volume, which goes when a participant is deleted),
+#   - copies each participant's exports out of their pod volume to ~/exports/<user id>/ (kept when only the pod or
+#     volume goes; removed when the run was deleted on the dashboard, deleted_participants),
 #   - dumps the provisioning (participants, activity, screen recordings) and litellm databases to ~/backups/, along
 #     with a tarball of ~/exports, keeping KEEP_DAYS days,
 #   - prints a status: completed sessions without a result file, disk usage,
@@ -30,6 +30,11 @@ collect() {
     podman volume export "$vol" | tar -x -C "$tmp"
     if [ -d "$tmp/exports" ]; then cp -p "$tmp"/exports/* "$EXPORTS/$id"/ 2>/dev/null || true; fi
     rm -rf "$tmp"
+  done
+  # Runs deleted on the dashboard: their copy goes too.
+  for id in $(psql "SELECT user_id FROM deleted_participants WHERE study_slug = '$STUDY';"); do
+    safe=$(printf '%s' "$id" | tr -c 'a-zA-Z0-9_.-' '_')
+    if [ -d "$EXPORTS/$safe" ]; then rm -rf "${EXPORTS:?}/$safe" && echo "removed the exports of deleted run $id"; fi
   done
 }
 

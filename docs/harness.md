@@ -137,7 +137,7 @@ Conditioner stops a pod 135 min after it started (`SESSION_CEILING_SECONDS`), af
 **Data.** Each pod writes its exports to `/data/exports` in its own volume; the screen recordings go to Conditioner's
 database (`SESSION_RECORDING=0`). On the study VM, `deploy/code-pause/study-backup.sh` runs nightly at 03:15 (user
 timer `study-backup.timer`, before the 5–6 am reboot window). It copies every volume's exports to `~/exports/<user id>/`
-(never deleting there, so the copy outlives a deleted pod) and dumps the `provisioning` and `litellm` databases plus a
+(kept when only a pod goes; removed for runs deleted on the dashboard) and dumps the `provisioning` and `litellm` databases plus a
 tarball of `~/exports` to `~/backups/`, kept 7 days. Data leave the VM only through
 `study-harness/scripts/fetch-study-data.sh [DEST]` (SSH over eduVPN, default `~/study-data`), which first collects
 the latest exports and lists completed sessions (Conditioner's `session_end`) that have no `<id>_<seed>.json`. Each run reports its outcome to
