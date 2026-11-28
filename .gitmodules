@@ -1,0 +1,3 @@
+[submodule "conditioner"]
+	path = conditioner
+	url = https://github.com/yunuseyvz/conditioner-agentic.git

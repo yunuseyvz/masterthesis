@@ -24,7 +24,8 @@ browser ── HTTP/WS ──► study server (Fastify)
 | `study-harness/trials/` | `drehbuch.md` and one folder per story: `trial.json`, outlines, probes, understanding scripts, `reference/` |
 | `study-harness/project/` | The Next.js project every trial starts from |
 | `study-harness/scripts/` | `run-session.sh`, `forward.mjs`, `play-session.py`, `fetch-study-data.sh` |
-| `study-harness/deploy/` | Conditioner patch, LiteLLM config, condition generator, `code-pause/` (backups on the study VM) |
+| `study-harness/deploy/` | Condition generator for the fork's `conditions.json`, `code-pause/` (backups on the study VM) |
+| `conditioner/` | Submodule: the Conditioner fork the online study runs on, see [conditioner-fork.md](conditioner-fork.md) |
 | `analysis/` | Analysis, simulation and power code |
 
 ## How a trial runs
@@ -103,7 +104,8 @@ A closed window ends the same way. Conditioner's own idle stop is only the secon
 ## Online deployment (Conditioner)
 
 The harness runs as one container per participant behind Conditioner, in the private fork
-[yunuseyvz/conditioner-agentic](https://github.com/yunuseyvz/conditioner-agentic), with a LiteLLM gateway holding the
+[yunuseyvz/conditioner-agentic](https://github.com/yunuseyvz/conditioner-agentic) (submodule `conditioner/`; what it
+changes from upstream and why: [conditioner-fork.md](conditioner-fork.md)), with a LiteLLM gateway holding the
 real model key. The fork carries the deployment (`deploy/`: compose, nginx, `litellm.yaml`) and the study's entry
 pages (`studies/agentic-coding/`). Its `conditions.json` comes from `study-harness/deploy/make-conditions.mjs`: one
 Conditioner "condition" per counterbalancing group (0–5), not per regime; the fork's dashboard calls them groups.
