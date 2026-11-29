@@ -43,8 +43,9 @@ const FREQ: Opt[] = [
 ]
 const CONFIDENCE = [25, 40, 55, 70, 85, 100]
 const STYLES = [
-  { value: "END", title: "Review at the end", label: "The agent works through everything and I review once, at the very end." },
-  { value: "PAUSE", title: "Review partway", label: "The agent pauses partway through and I review that part before it continues." },
+  // Titles in the words of the review prompt participants saw ("The agent paused for your review" / "has finished").
+  { value: "END", title: "The agent finished first", label: "It worked through everything, and I reviewed once at the very end." },
+  { value: "PAUSE", title: "The agent paused partway", label: "It stopped partway through so I could review that part before it continued." },
 ]
 const STRENGTHS = ["Slightly", "Clearly", "Strongly"]
 
