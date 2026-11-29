@@ -158,3 +158,18 @@ index 3958b41..dd58718 100644
    // Opening the side region refreshes changes a tree already shows. Otherwise it loads them once, so the
    // pinned tab reads "Files Changed N": v2 opened the region on the review tab before selecting another.
    // A region restored open does not load them until something shows them.
+diff --git a/packages/session-ui/src/timeline/projection.ts b/packages/session-ui/src/timeline/projection.ts
+index 9a3ea55..16c9dc6 100644
+--- a/packages/session-ui/src/timeline/projection.ts
++++ b/packages/session-ui/src/timeline/projection.ts
+@@ -868,6 +868,10 @@ function renderable(content: Content, showReasoning: boolean, detail?: TimelineD
+   if (content.type === "reasoning")
+     return (detail ? detail.thinking.placement !== "hidden" : showReasoning) && !!content.text.trim()
+ 
++  // Study: the harness's checkpoint tool is called after steps 1-3 in every regime; seeing it would tell participants
++  // the agent checks in even where nothing pauses. Hidden also when it fails (the harness sends its own message).
++  if (content.name === "review_checkpoint") return false
++
+   if (detail && currentToolFailed(content)) return true
+ 
+   if (content.name === "todowrite") return false

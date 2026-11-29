@@ -13,7 +13,7 @@ BUN=${BUN:-npx -y bun@1.4.4}
 if [ ! -d "$SRC/.git" ]; then
   git clone -q --depth 1 --branch "$VERSION" https://github.com/anomalyco/opencode.git "$SRC"
 fi
-git -C "$SRC" checkout -q -- packages/app/src packages/gui-extensions/src
+git -C "$SRC" checkout -q -- packages/app/src packages/gui-extensions/src packages/session-ui/src
 rm -rf "$SRC/packages/app/src/study"
 cp -r "$HERE/study" "$SRC/packages/app/src/study"
 git -C "$SRC" apply "$HERE/opencode.patch"
