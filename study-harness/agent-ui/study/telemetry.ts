@@ -23,11 +23,14 @@ function send(e: UiEvent) {
 }
 
 const REVIEW = '[data-component="session-review-v2"], [data-component="session-review"]'
+// The changes view only: the file browser ("Open file") uses the same panel component, and both stay in the page.
+const CHANGES = '#session-side-panel-review-tabpanel [data-component="session-review-v2"], [data-component="session-review"]'
 const TERMINAL = '[data-component="terminal"]'
 const IDLE_MS = 30_000
 const CHAT_BACK_PX = 200
 
 const visible = (el: Element | null) => !!el && (el as HTMLElement).offsetParent !== null
+const changesView = () => [...document.querySelectorAll(CHANGES)].find(visible) ?? null
 const clean = (s: string) => s.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "")
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim()
 
@@ -195,8 +198,8 @@ export function startTelemetry() {
   )
 
   reportCoverage = () => {
-    const review = document.querySelector(REVIEW)
-    if (!visible(review)) return
+    const review = changesView()
+    if (!review) return
     let main: HTMLElement | null = null
     for (const el of review!.querySelectorAll<HTMLElement>("*")) {
       if (el.scrollHeight > el.clientHeight + 4 && (!main || el.scrollHeight > main.scrollHeight)) main = el
@@ -215,7 +218,7 @@ export function startTelemetry() {
     (e) => {
       const el = e.target instanceof Element ? e.target : null
       if (!el) return
-      if (el.closest(REVIEW)) return reportCoverage()
+      if (el.closest(CHANGES)) return reportCoverage()
       if (!el.querySelector('[data-component="session-turn"]')) return
       const back = el.scrollHeight - el.scrollTop - el.clientHeight > CHAT_BACK_PX
       if (back === chatBack || (back && Date.now() - lastScrollInput > 1000)) return
@@ -229,7 +232,7 @@ export function startTelemetry() {
   let terminalOpen = false
   let onScreen = "[]"
   setInterval(() => {
-    const r = visible(document.querySelector(REVIEW))
+    const r = changesView() !== null
     if (r !== reviewOpen) {
       reviewOpen = r
       send({ type: "review", data: { open: r } })
