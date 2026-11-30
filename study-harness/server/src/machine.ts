@@ -1,3 +1,4 @@
+import { ZodError } from "zod";
 import {
   Action,
   Presence,
@@ -834,6 +835,9 @@ export class StudySession {
 
       case "understanding": {
         this.require("understanding");
+        const n = this.story.def.understanding.items.length;
+        if ([action.answers, action.confidences, action.itemMs, action.answerChanges].some((a) => a.length !== n))
+          throw new ZodError([{ code: "custom", path: ["answers"], message: `expected ${n} answers, one per question` }]);
         const canonical = action.answers.map((a, k) => this.trial.understandingOptionOrders[k]![a]!);
         const key = this.current!.understandingKey;
         // Correct is the option the code as played makes true; an item whose script printed no answer is not graded

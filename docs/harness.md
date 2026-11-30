@@ -46,7 +46,9 @@ browser ── HTTP/WS ──► study server (Fastify)
 Session flow: questionnaire → welcome (Shopfront) → practice story with a guide → "You're ready" summary → six stories →
 preference (which way of working, how strongly) → debrief. The guide (`agent-ui/study/tour.tsx`) runs only in the practice: a spotlight and a card
 per part of the screen, and in the first review three tasks (open a changed file, open a file via Files, run `npm test`)
-before Accept and Reject unlock. The practice's plan is prepared while the questionnaire is filled in.
+before Accept and Reject unlock. The practice's plan is prepared while the questionnaire is filled in. The practice asks
+two understanding questions (the open case and a dependency) instead of five; its answers are not analysed. The
+welcome page explains who is who at Shopfront (sellers, customers, clients, the payment provider) with a small diagram.
 
 ## Design decisions
 

@@ -50,7 +50,9 @@ export const TrialDef = z.object({
           correct: z.object({ Correct: z.number().int().min(0).max(3), Flawed: z.number().int().min(0).max(3) }),
         }),
       )
-      .length(UNDERSTANDING_ITEMS),
+      // Five per measured feature (loadStory checks); the practice asks fewer.
+      .min(1)
+      .max(UNDERSTANDING_ITEMS),
   }),
 });
 export type TrialDef = z.infer<typeof TrialDef>;
@@ -91,6 +93,8 @@ export function loadStory(trialsDir: string, projectDir: string, id: string): St
   const dir = path.join(trialsDir, id);
   const def = TrialDef.parse(JSON.parse(fs.readFileSync(path.join(dir, "trial.json"), "utf8")));
   if (def.id !== id) throw new Error(`trial ${id}: trial.json says id ${def.id}`);
+  if (id !== "US0" && def.understanding.items.length !== UNDERSTANDING_ITEMS)
+    throw new Error(`trial ${id}: a measured feature needs ${UNDERSTANDING_ITEMS} understanding items, found ${def.understanding.items.length}`);
   const read = (rel: string) => fs.readFileSync(path.join(dir, rel), "utf8");
   const where = (s: string) => `${id}: ${s}`;
 
@@ -102,7 +106,8 @@ export function loadStory(trialsDir: string, projectDir: string, id: string): St
   if (def.probes.map((p) => p.step).join() !== "1,2,3") throw new Error(where("probes must cover steps 1-3 in order"));
   const items = def.understanding.items;
   if (items.some((it, k) => k > 0 && it.step < items[k - 1]!.step)) throw new Error(where("understanding items must be listed in step order"));
-  const roles = ["open-case", "dependency", def.flawStep === null ? "behaviour" : "flaw", "interplay", "emergent"];
+  // The practice asks only the open case and a dependency, to show both kinds of question.
+  const roles = id === "US0" ? ["open-case", "dependency"] : ["open-case", "dependency", def.flawStep === null ? "behaviour" : "flaw", "interplay", "emergent"];
   if (items.map((it) => it.role).sort().join() !== roles.sort().join()) throw new Error(where(`understanding items must have the roles ${roles.join(", ")}, each once`));
   const roleStep = (role: ItemRole) => items.find((it) => it.role === role)!.step;
   if (roleStep("open-case") !== milestoneStep) throw new Error(where("the open-case item must ask about the milestone step"));

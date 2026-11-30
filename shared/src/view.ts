@@ -77,12 +77,12 @@ export const Action = z.discriminatedUnion("type", [
   }),
   z.object({
     type: z.literal("understanding"),
-    answers: z.array(z.number().int().min(0).max(3)).length(UNDERSTANDING_ITEMS),
-    confidences: z.array(Confidence).length(UNDERSTANDING_ITEMS),
+    answers: z.array(z.number().int().min(0).max(3)).min(1).max(UNDERSTANDING_ITEMS),
+    confidences: z.array(Confidence).min(1).max(UNDERSTANDING_ITEMS),
     paas: Scale(9),
     review: z.object({ timing: Scale(7), helped: Scale(7), disrupted: Scale(7) }),
-    itemMs: z.array(z.number().nonnegative()).length(UNDERSTANDING_ITEMS),
-    answerChanges: z.array(z.number().int().nonnegative()).length(UNDERSTANDING_ITEMS),
+    itemMs: z.array(z.number().nonnegative()).min(1).max(UNDERSTANDING_ITEMS),
+    answerChanges: z.array(z.number().int().nonnegative()).min(1).max(UNDERSTANDING_ITEMS),
   }),
 ]);
 export type Action = z.infer<typeof Action>;

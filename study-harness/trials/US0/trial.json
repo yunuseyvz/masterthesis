@@ -100,36 +100,6 @@
         }
       },
       {
-        "step": 2,
-        "role": "behaviour",
-        "question": "A user with the formal tone has the full name \"Ada Lovelace\" and the preferred name \"Ada\". Which greeting do they get?",
-        "options": [
-          "Good day, Ada Lovelace.",
-          "Good day, Ada.",
-          "Hello, Ada!",
-          "Hello, Ada Lovelace!"
-        ],
-        "correct": {
-          "Correct": 0,
-          "Flawed": 0
-        }
-      },
-      {
-        "step": 2,
-        "role": "emergent",
-        "question": "A user with the formal tone is named \"Ada  Lovelace\", with two spaces between the names. Which greeting do they get?",
-        "options": [
-          "Good day, Ada  Lovelace. (both spaces kept)",
-          "Good day, Ada Lovelace. (one space)",
-          "Hello, Ada!",
-          "It is rejected as an invalid request"
-        ],
-        "correct": {
-          "Correct": 0,
-          "Flawed": 0
-        }
-      },
-      {
         "step": 3,
         "role": "dependency",
         "question": "greetAll gets three users; the second has a preferred name that is only spaces. What does it return?",
@@ -138,21 +108,6 @@
           "An error, and no greetings",
           "Two greetings: the second user is skipped",
           "Three greetings, the second without a name"
-        ],
-        "correct": {
-          "Correct": 0,
-          "Flawed": 0
-        }
-      },
-      {
-        "step": 3,
-        "role": "interplay",
-        "question": "greetAll gets three users; the second has a blank name. What does it return?",
-        "options": [
-          "Nothing: it fails with an invalid-request error",
-          "Two greetings: the second user is skipped",
-          "Three greetings, the second without a name",
-          "Three greetings, the second \"Hello, there!\""
         ],
         "correct": {
           "Correct": 0,

@@ -134,15 +134,73 @@ function Options(props: { options: string[]; value?: number; onChange: (i: numbe
   )
 }
 
+// Who is who at Shopfront: the roles the six stories assume (sellers and their settings, customers and their accounts,
+// API clients, the payment provider), around the platform the participant's team runs. Names no decision of a story.
+function ShopMap() {
+  const box = (x: number, y: number, title: string, a: string, b: string) => (
+    <>
+      <rect x={x} y={y} width="150" height="64" rx="10" />
+      <text x={x + 14} y={y + 24} data-title>{title}</text>
+      <text x={x + 14} y={y + 42}>{a}</text>
+      <text x={x + 14} y={y + 56}>{b}</text>
+    </>
+  )
+  return (
+    <svg data-study-shopmap viewBox="0 0 640 190" role="img" aria-label="Sellers sell on the Shopfront platform and customers buy on it; clients call its API; a payment provider reports payments to it">
+      <defs>
+        <marker id="study-shopmap-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" />
+        </marker>
+      </defs>
+      {box(8, 18, "Sellers", "independent shops,", "list their products")}
+      {box(482, 18, "Customers", "buy from the sellers;", "balance, monthly bill")}
+      {box(8, 112, "Clients", "apps and scripts that", "call Shopfront's API")}
+      {box(482, 112, "Payment provider", "takes the payments,", "reports them back")}
+      <g data-core>
+        <rect x="230" y="50" width="180" height="84" rx="12" />
+        <text x="250" y="80" data-title>Shopfront platform</text>
+        <text x="250" y="99">your team: default settings,</text>
+        <text x="250" y="114">orders, accounts, API</text>
+      </g>
+      <path data-link d="M158 50 C195 50 200 75 228 78" />
+      <path data-link d="M482 50 C445 50 440 75 412 78" />
+      <path data-link d="M158 144 C195 144 200 115 228 110" />
+      <path data-link d="M482 144 C445 144 440 115 412 110" />
+      <text x="166" y="40">sell on</text>
+      <text x="424" y="40">buy on</text>
+      <text x="168" y="162">call</text>
+      <text x="424" y="162">reports payments</text>
+    </svg>
+  )
+}
+
 function Intro() {
   return (
     <Show when={!busy()} fallback={<Preparing />}>
     <Card title="Welcome to Shopfront">
       <p data-study-intro>
-        You have just joined <b>Shopfront</b>, a small online shop, as a developer. The team works with an AI coding
-        agent: the product owner writes a user story, the agent plans and implements it, and a developer reviews the
-        agent's work before it ships. This week, that developer is you.
+        You have just joined <b>Shopfront</b> as a developer. An AI coding agent implements the team's user stories, and
+        a developer reviews its work before it ships. This week, that developer is you.
       </p>
+      <section data-study-panel>
+        <div data-study-step>Who is who at Shopfront</div>
+        <p>Shopfront is an online marketplace, similar to eBay or Etsy. Your team builds and runs the platform.</p>
+        <ShopMap />
+        <div data-study-roles>
+          <div>
+            <b>Sellers</b>
+            <span>Every seller gets the platform's default settings, such as how many products it may list. A seller can have its own values instead.</span>
+          </div>
+          <div>
+            <b>Customers</b>
+            <span>Have an account with a balance, pay through the payment provider, and get a monthly bill.</span>
+          </div>
+          <div>
+            <b>Clients</b>
+            <span>Programs that use Shopfront's API, for example a seller's app.</span>
+          </div>
+        </div>
+      </section>
       <section data-study-panel>
         <div data-study-step>Your job for each feature</div>
         <ol data-study-steps>

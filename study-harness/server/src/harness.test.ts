@@ -37,6 +37,11 @@ const POSTSURVEY = {
 };
 
 const UNDERSTANDING = { type: "understanding", answers: [0, 0, 0, 0, 0], confidences: [25, 55, 85, 100, 40], paas: 6, review: { timing: 6, helped: 5, disrupted: 2 }, itemMs: [4000, 3000, 5000, 2000, 1000], answerChanges: [0, 1, 0, 0, 2] };
+// The answers for the questions on the page: five in a measured feature, two in the practice.
+const answerFor = (view: { understanding?: { items: unknown[] } }) => {
+  const n = view.understanding!.items.length;
+  return { ...UNDERSTANDING, answers: UNDERSTANDING.answers.slice(0, n), confidences: UNDERSTANDING.confidences.slice(0, n), itemMs: UNDERSTANDING.itemMs.slice(0, n), answerChanges: UNDERSTANDING.answerChanges.slice(0, n) };
+};
 
 async function startSession(session: StudySession) {
   await session.act(PRESURVEY);
@@ -150,10 +155,11 @@ describe("study flow", () => {
       expect((await app.inject({ method: "POST", url: "/_study/action", payload: UNDERSTANDING })).statusCode).toBe(409); // not before "I've reviewed"
       view = await post("/_study/action", { type: "reviewed" });
       expect(view.phase).toBe("understanding");
-      expect(view.understanding.items).toHaveLength(5);
+      expect(view.understanding.items).toHaveLength(i === 0 ? 2 : 5); // the practice asks two
       for (const it of view.understanding.items) expect(it.options).toHaveLength(4);
-      expect((await app.inject({ method: "POST", url: "/_study/action", payload: { ...UNDERSTANDING, confidences: [50, 55, 85, 100] } })).statusCode).toBe(400);
-      view = await post("/_study/action", UNDERSTANDING);
+      const answers = answerFor(view);
+      expect((await app.inject({ method: "POST", url: "/_study/action", payload: { ...answers, confidences: answers.confidences.slice(1) } })).statusCode).toBe(400);
+      view = await post("/_study/action", answers);
       if (i === 0) {
         // After the practice, a summary page before the measured features.
         expect(view.phase).toBe("ready");
@@ -295,7 +301,7 @@ describe("completion URL", () => {
         case "stage1": view = await post({ type: "stage1", decision: "accept" }); break;
         case "stage2": view = await post({ type: "stage2", probeAnswer: 0, final: "confirm" }); break;
         case "reviewing": view = await post({ type: "reviewed" }); break;
-        case "understanding": view = await post(UNDERSTANDING); break;
+        case "understanding": view = await post(answerFor(view)); break;
         case "postsurvey": view = await post(POSTSURVEY); break;
         case "ready": view = await post({ type: "continue" }); break;
       }
@@ -322,7 +328,7 @@ describe("demo mode", () => {
         case "stage1": view = await post("/_study/action", { type: "stage1", decision: "accept" }); break;
         case "stage2": view = await post("/_study/action", { type: "stage2", probeAnswer: 0, final: "confirm" }); break;
         case "reviewing": view = await post("/_study/action", { type: "reviewed" }); break;
-        case "understanding": view = await post("/_study/action", UNDERSTANDING); break;
+        case "understanding": view = await post("/_study/action", answerFor(view)); break;
         case "postsurvey": view = await post("/_study/action", POSTSURVEY); break;
         case "ready": view = await post("/_study/action", { type: "continue" }); break;
       }
@@ -471,7 +477,7 @@ describe("a participant who has gone (server protection)", () => {
         case "stage1": view = await s.act({ type: "stage1", decision: "accept" }); break;
         case "stage2": view = await s.act({ type: "stage2", probeAnswer: 0, final: "confirm" }); break;
         case "reviewing": view = await s.act({ type: "reviewed" }); break;
-        case "understanding": view = await s.act(UNDERSTANDING); break;
+        case "understanding": view = await s.act(answerFor(view)); break;
         case "postsurvey": view = await s.act(POSTSURVEY); break;
         case "ready": view = await s.act({ type: "continue" }); break;
       }
@@ -528,7 +534,7 @@ describe("telemetry from the agent UI", () => {
     expect(r.testRunsStage1).toBe(1);
     expect(r.terminalCommandsProbe).toBe(1);
     expect(s.events.some((e) => e.type === "ui_terminal_command")).toBe(true);
-    await s.act(UNDERSTANDING);
+    await s.act(answerFor(s.view()));
     const end = s.events.find((e) => e.type === "trial_end")!.data as Record<string, number>;
     expect(end.changesViewMsFinal).toBe(1500);
     expect(() => s.recordUi({ type: "nonsense", data: {} })).toThrow();
@@ -550,7 +556,7 @@ describe("code regions for review telemetry", () => {
       await s.act({ type: "stage1", decision: "accept" });
       await s.act({ type: "stage2", probeAnswer: 0, final: "confirm" });
       await s.act({ type: "reviewed" });
-      await s.act(UNDERSTANDING);
+      await s.act(answerFor(s.view()));
       if (i === 0) await s.act({ type: "continue" });
     }
     const hunks = loadReference(loader(trials[k]!.story)).hunks(trials[k]!.variant, 1, 4);
@@ -581,7 +587,7 @@ describe("code regions for review telemetry", () => {
     s.recordUi({ type: "idle", data: { idle: false } });
     t += 1000;
     await s.act({ type: "reviewed" });
-    await s.act(UNDERSTANDING);
+    await s.act(answerFor(s.view()));
     const end = [...s.events].reverse().find((e) => e.type === "trial_end")!.data as Record<string, unknown>;
     expect(end).toMatchObject({ idleMsStage1: 4000, testFailRunsStage1: 1, hunksStage1: hunks.length });
     expect(end.understandingItemMs).toEqual(UNDERSTANDING.itemMs);
@@ -652,7 +658,7 @@ describe("an agent that stops before the pause", () => {
     await s.act({ type: "stage2", probeAnswer: 0, final: "confirm" });
     expect(s.view().phase).toBe("reviewing");
     await s.act({ type: "reviewed" });
-    await s.act(UNDERSTANDING);
+    await s.act(answerFor(s.view()));
     expect(s.events.find((e) => e.type === "trial_end")!.data).toMatchObject({ pauseMissed: false, featureComplete: true });
   });
 });
@@ -741,9 +747,9 @@ describe("an answer the script cannot grade", () => {
     const plan = generateSessionPlan({ participantId: "UG", studySeed: "2", group: 0 });
     const loader = makeStoryLoader(trialsDir, projectDir);
     const ref = loadReference(loader("US0"));
-    // The practice story (US0) without a batch function: the interplay item's script prints no answer on this code.
+    // The practice story (US0) without the formatter: the open-case item's script prints no answer on this code.
     const steps = [1, 2, 3, 4].map((n) => ref.step("Correct", n));
-    steps[2] = new Map([...steps[2]!].map(([f, c]) => [f, f.endsWith("batch.ts") ? "export {};\n" : c]));
+    steps[1] = new Map([...steps[1]!].map(([f, c]) => [f, f.endsWith("greeting.ts") ? "export {};\n" : c]));
     const agent = new FakeAgentHost(() => steps);
     const s = new StudySession(plan, loader, { agent, endpoint: { load: () => {}, endPlanning: () => {} }, checkpoints: agent.checkpoints, workRoot: fs.mkdtempSync(path.join(os.tmpdir(), "work-")), sandbox: {} }, () => {});
     await startSession(s);
@@ -751,13 +757,13 @@ describe("an answer the script cannot grade", () => {
     await s.act({ type: "stage1", decision: "accept" });
     await s.act({ type: "stage2", probeAnswer: 0, final: "confirm" });
     await s.act({ type: "reviewed" });
-    await s.act(UNDERSTANDING);
+    await s.act(answerFor(s.view()));
     const key = (s.events.find((e) => e.type === "live_key")!.data as { understanding: (string | null)[] }).understanding;
     const end = s.events.find((e) => e.type === "trial_end")!.data as { understandingCorrects: (boolean | null)[]; understandingGradeable: boolean[]; understandingScore: number };
-    expect(key[4]).toMatch(/^\?/);
-    expect(end.understandingCorrects[4]).toBeNull();
-    expect(end.understandingGradeable).toEqual([true, true, true, true, false]);
-    expect(end.understandingCorrects.slice(0, 4).every((c) => typeof c === "boolean")).toBe(true);
+    expect(key[0] === null || key[0]!.startsWith("?")).toBe(true);
+    expect(end.understandingCorrects[0]).toBeNull();
+    expect(end.understandingGradeable).toEqual([false, true]);
+    expect(typeof end.understandingCorrects[1]).toBe("boolean");
     expect(end.understandingScore).toBe(end.understandingCorrects.filter((c) => c === true).length);
   });
 });

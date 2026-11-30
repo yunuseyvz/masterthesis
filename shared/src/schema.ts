@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+// Per measured feature; the practice asks fewer (its answers are not analysed).
 export const UNDERSTANDING_ITEMS = 5;
 
 // dependency is not a milestone item: the code that decides it is usually written in a later step.
@@ -101,16 +102,16 @@ export const TrialResult = z.object({
   openCaseAsScripted: z.boolean().nullable(),
   // A step under review was accepted after failing its check twice (the paused step; BATCH: any of steps 1-3).
   pauseStepForced: z.boolean(),
-  understandingRoles: z.array(ItemRole).length(UNDERSTANDING_ITEMS),
-  understandingSteps: z.array(z.number().int().min(1).max(4)).length(UNDERSTANDING_ITEMS),
-  understandingAnswers: z.array(z.number().int().min(0).max(3)).length(UNDERSTANDING_ITEMS),
+  understandingRoles: z.array(ItemRole).min(1).max(UNDERSTANDING_ITEMS),
+  understandingSteps: z.array(z.number().int().min(1).max(4)).min(1).max(UNDERSTANDING_ITEMS),
+  understandingAnswers: z.array(z.number().int().min(0).max(3)).min(1).max(UNDERSTANDING_ITEMS),
   // null as for probeCorrect, on the finished code
-  understandingCorrects: z.array(z.boolean().nullable()).length(UNDERSTANDING_ITEMS),
-  understandingConfidences: z.array(Confidence).length(UNDERSTANDING_ITEMS),
+  understandingCorrects: z.array(z.boolean().nullable()).min(1).max(UNDERSTANDING_ITEMS),
+  understandingConfidences: z.array(Confidence).min(1).max(UNDERSTANDING_ITEMS),
   // the item's script printed an answer on the finished code
-  understandingGradeable: z.array(z.boolean()).length(UNDERSTANDING_ITEMS),
+  understandingGradeable: z.array(z.boolean()).min(1).max(UNDERSTANDING_ITEMS),
   // the code's outcome was none of the options, so it replaced a wrong one
-  understandingAdapted: z.array(z.boolean()).length(UNDERSTANDING_ITEMS),
+  understandingAdapted: z.array(z.boolean()).min(1).max(UNDERSTANDING_ITEMS),
   understandingScore: z.number().int().min(0).max(UNDERSTANDING_ITEMS),
   finalReviewMs: z.number().nonnegative(),
   changesViewMsFinal: z.number().nonnegative(),
@@ -118,8 +119,8 @@ export const TrialResult = z.object({
   hunksViewedFinal: z.number().int().nonnegative(),
   unfocusedMsFinal: z.number().nonnegative(),
   idleMsFinal: z.number().nonnegative(),
-  understandingItemMs: z.array(z.number().nonnegative()).length(UNDERSTANDING_ITEMS),
-  understandingAnswerChanges: z.array(z.number().int().nonnegative()).length(UNDERSTANDING_ITEMS),
+  understandingItemMs: z.array(z.number().nonnegative()).min(1).max(UNDERSTANDING_ITEMS),
+  understandingAnswerChanges: z.array(z.number().int().nonnegative()).min(1).max(UNDERSTANDING_ITEMS),
   paas: z.number().int().min(1).max(9),
   pauseTiming: z.number().int().min(1).max(7),
   pauseHelped: z.number().int().min(1).max(7),
