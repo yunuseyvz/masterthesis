@@ -18,7 +18,6 @@ const shown = (el: Element) => {
 const q = (sel: string) => () => [...document.querySelectorAll(sel)].find(shown) ?? null
 const firstIn = (sel: string) => q(`[data-slot="session-timeline-scroll"] ${sel}`)
 // The panel's tab back to the changes ("Files Changed n", or "Review" before there are any).
-const changesTab = () => [...document.querySelectorAll("[role=tab], button")].find((el) => /^\s*(Files Changed|Review)\b/.test(el.textContent ?? "") && shown(el)) ?? null
 
 // The three things to try once during the practice's first review; Accept and Reject wait for them (dock.tsx).
 const [tasks, setTasks] = createSignal({ changes: false, files: false, tests: false })
@@ -64,46 +63,35 @@ const STEPS: Partial<Record<StudyPhase, Step[]>> = {
     {
       target: firstIn('[data-component="user-message"]'),
       title: "The user story",
-      body: <>Every feature starts with a request from the product owner: what to build, and the acceptance criteria. This one is the practice feature.</>,
-    },
-    {
-      target: firstIn('[data-component="text-part"]'),
-      title: "The agent's plan",
-      body: <>The agent has answered with a plan in four steps. You don't need to change it.</>,
+      body: <>What to build, and the acceptance criteria. This one is for practice.</>,
     },
     {
       target: q('[data-study-tour="approve"]'),
-      title: "Let the agent start",
-      body: <>Approve the plan, and the agent starts writing the code.</>,
+      title: "Approve the plan",
+      body: <>The agent has planned four steps (above). Approve, and it starts writing the code.</>,
     },
   ],
   working: [
     {
       target: q('[data-slot="session-timeline-scroll"]'),
       title: "The agent is working",
-      body: <>It works through the steps one after another, and you can follow along here. When it is your turn, it stops, and the bar at the bottom tells you what to do.</>,
+      body: <>Follow along here. When it's your turn, it stops, and the bar at the bottom says what to do.</>,
     },
   ],
   stage1: [
     {
       target: q(REVIEW),
       title: "Your review",
-      body: (
-        <>
-          The agent has stopped for your review. This view shows exactly what it wrote since your last review; new lines are green. Click a file
-          in the list to see its changes. After opening other files, <b>Files Changed</b> at the top brings you back here.
-        </>
-      ),
+      body: <>The agent has stopped. This view shows what it wrote since your last review, new lines in green. Click a file in the list to see it.</>,
     },
     {
       target: q('[data-study-tour="tools"]'),
-      title: "Files and terminal",
-      body: <>Files opens any file of the project, not only the changed ones. The terminal runs commands in the project, for example <code>npm test</code>.</>,
-    },
-    {
-      target: q("[data-study-dock]"),
-      title: "Try it once",
-      body: <>Before you decide, try the tools. This is only in the practice.</>,
+      title: "Try the tools once",
+      body: (
+        <>
+          <b>Files</b> opens any file of the project; <b>Files Changed</b> brings you back. The terminal runs commands, for example <code>npm test</code>.
+        </>
+      ),
       tasks: true,
       above: true,
     },
@@ -112,8 +100,8 @@ const STEPS: Partial<Record<StudyPhase, Step[]>> = {
       title: "Decide",
       body: (
         <>
-          <b>Accept and continue</b> if the code is fine: the agent goes on with the next steps. <b>Reject / flag defect</b> if something is
-          wrong: the agent asks what to change, you answer in the message box, and it fixes this step. In the practice, accept.
+          <b>Accept and continue</b> if the code is fine. <b>Reject / flag defect</b> if something is wrong: the agent asks what to change, and fixes
+          it. In the practice, accept.
         </>
       ),
       above: true,
@@ -122,27 +110,22 @@ const STEPS: Partial<Record<StudyPhase, Step[]>> = {
   stage2: [
     {
       target: q("[data-study-dock]"),
-      title: "One question before you go on",
-      body: <>A short question about how the code behaves. If you're not sure, check it in the terminal. Then confirm your decision, or reverse it if you changed your mind.</>,
+      title: "One question first",
+      body: <>How does the code behave? If you're not sure, check in the terminal. Then confirm your decision or reverse it.</>,
       above: true,
     },
   ],
   reviewing: [
     {
-      target: changesTab,
+      target: q("[data-study-dock]"),
+      above: true,
       title: "The feature is finished",
       body: (
         <>
-          The agent has written all the steps. <b>Files Changed</b> shows what it wrote since your review. Look over the final code for as long
-          as you like.
+          <b>Files Changed</b> shows everything it wrote since your review. Look it over as long as you like, then click <b>I've finished reviewing</b>.
+          The code is then hidden, and a colleague asks you a few questions about it.
         </>
       ),
-    },
-    {
-      target: q("[data-study-dock]"),
-      above: true,
-      title: "When you're done",
-      body: <>Click <b>I've finished reviewing</b>. The code is then hidden, and a colleague asks you a few questions about how it behaves.</>,
     },
   ],
 }

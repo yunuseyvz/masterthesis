@@ -169,7 +169,7 @@ function ShopMap() {
       <text x="166" y="40">sell on</text>
       <text x="424" y="40">buy on</text>
       <text x="168" y="162">call</text>
-      <text x="424" y="162">reports payments</text>
+      <text x="424" y="162">reports</text>
     </svg>
   )
 }
