@@ -26,6 +26,7 @@ browser ── HTTP/WS ──► study server (Fastify)
 | `study-harness/scripts/` | `run-session.sh`, `forward.mjs`, `play-session.py`, `fetch-study-data.sh` |
 | `study-harness/deploy/` | Condition generator for the fork's `conditions.json`, `code-pause/` (backups on the study VM) |
 | `conditioner/` | Submodule: the Conditioner fork the online study runs on, see [conditioner-fork.md](conditioner-fork.md) |
+| `thesis/` | Submodule: the thesis in LaTeX |
 | `analysis/` | Analysis, simulation and power code |
 
 ## How a trial runs

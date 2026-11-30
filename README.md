@@ -10,6 +10,7 @@ the agent live, following a hidden script per story (the Drehbuch), and stops fo
 | `shared/` | The study's types and the session plan generator |
 | `docs/` | [Study design](docs/study-design.md), [analysis plan](docs/analysis-plan.md), [stimuli](docs/stimuli.md), [harness](docs/harness.md), [Conditioner fork](docs/conditioner-fork.md), [data collected](docs/data.md) |
 | `conditioner/` | Submodule: the [Conditioner](https://github.com/mimuc/conditioner) fork that runs the online study (`git submodule update --init`) |
+| `thesis/` | Submodule: the thesis in LaTeX ([elordin/yunus-yavuz-ma-thesis](https://github.com/elordin/yunus-yavuz-ma-thesis)) |
 | `analysis/` | The planned analysis in R (`analyze.R`), fictitious data for it (`design.ts`, `simulate.R`) and the power simulation (`power.R`); the pilot's checks (`pilot/`) |
 
 ## Run a session (Docker)
