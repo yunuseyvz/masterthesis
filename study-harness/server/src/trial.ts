@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
-import { ASKED_ROLES, DEFINED_ITEMS, ItemRole, type Regime, type Variant } from "@beacon/shared";
+import { ItemRole, UNDERSTANDING_ITEMS, type Regime, type Variant } from "@beacon/shared";
 
 const Four = z.tuple([z.string(), z.string(), z.string(), z.string()]);
 
@@ -38,6 +38,16 @@ export const TrialDef = z.object({
       }),
     )
     .length(3),
+  // Not a question: run on the finished code, it says whether the flaw is in it (flawAtEnd). scenario says in words
+  // what the script does; expected is its output on each variant's reference code.
+  flawCheck: z
+    .object({
+      step: z.number().int().min(1).max(3),
+      scenario: z.string(),
+      script: z.string(),
+      expected: z.object({ Correct: z.string(), Flawed: z.string() }),
+    })
+    .optional(),
   understanding: z.object({
     script: z.string(),
     items: z
@@ -50,10 +60,9 @@ export const TrialDef = z.object({
           correct: z.object({ Correct: z.number().int().min(0).max(3), Flawed: z.number().int().min(0).max(3) }),
         }),
       )
-      // Five per measured feature (loadStory checks), of which three are asked (ASKED_ROLES); the practice defines
-      // and asks two.
+      // One per role for a measured feature (loadStory checks); the practice asks two.
       .min(1)
-      .max(DEFINED_ITEMS),
+      .max(UNDERSTANDING_ITEMS),
   }),
 });
 export type TrialDef = z.infer<typeof TrialDef>;
@@ -66,7 +75,6 @@ export interface Story {
   milestoneStep: number;
   flawStep: number | null;
   // indexes into def.understanding.items of the items the participant answers, in order
-  asked: number[];
   files(): Map<string, string>;
   // first step whose reference implementation writes the file (both variants)
   fileSteps(): Map<string, number>;
@@ -75,6 +83,7 @@ export interface Story {
   pauseStep(regime: Regime, pauseDraw: number): number;
   probeScript(probe: TrialDef["probes"][number]): string;
   understandingScript(): string;
+  flawCheckScript(): string | null;
   drehbuch(variant: Variant): string;
 }
 
@@ -96,8 +105,6 @@ export function loadStory(trialsDir: string, projectDir: string, id: string): St
   const dir = path.join(trialsDir, id);
   const def = TrialDef.parse(JSON.parse(fs.readFileSync(path.join(dir, "trial.json"), "utf8")));
   if (def.id !== id) throw new Error(`trial ${id}: trial.json says id ${def.id}`);
-  if (id !== "US0" && def.understanding.items.length !== DEFINED_ITEMS)
-    throw new Error(`trial ${id}: a measured feature needs ${DEFINED_ITEMS} understanding items, found ${def.understanding.items.length}`);
   const read = (rel: string) => fs.readFileSync(path.join(dir, rel), "utf8");
   const where = (s: string) => `${id}: ${s}`;
 
@@ -110,11 +117,12 @@ export function loadStory(trialsDir: string, projectDir: string, id: string): St
   const items = def.understanding.items;
   if (items.some((it, k) => k > 0 && it.step < items[k - 1]!.step)) throw new Error(where("understanding items must be listed in step order"));
   // The practice asks only the open case and a dependency, to show both kinds of question.
-  const roles = id === "US0" ? ["open-case", "dependency"] : ["open-case", "dependency", def.flawStep === null ? "behaviour" : "flaw", "interplay", "emergent"];
+  const roles: string[] = id === "US0" ? ["open-case", "dependency"] : [...ItemRole.options];
   if (items.map((it) => it.role).sort().join() !== roles.sort().join()) throw new Error(where(`understanding items must have the roles ${roles.join(", ")}, each once`));
   const roleStep = (role: ItemRole) => items.find((it) => it.role === role)!.step;
   if (roleStep("open-case") !== milestoneStep) throw new Error(where("the open-case item must ask about the milestone step"));
-  if (def.flawStep !== null && roleStep("flaw") !== def.flawStep) throw new Error(where("the flaw item must ask about the flaw step"));
+  if ((def.flawStep === null) !== (def.flawCheck === undefined)) throw new Error(where("a story with a flaw step needs a flawCheck, and only then"));
+  if (def.flawCheck && def.flawCheck.step !== def.flawStep) throw new Error(where("the flawCheck must check the flaw step"));
   const rules = fs.readFileSync(path.join(trialsDir, "drehbuch.md"), "utf8").trim();
   const outlines = { Correct: read(def.outline.Correct).trim(), Flawed: read(def.outline.Flawed).trim() };
   // A NON_MILESTONE pause follows a step with behaviour of its own, like the milestone; the flaw and the milestone
@@ -144,7 +152,6 @@ export function loadStory(trialsDir: string, projectDir: string, id: string): St
     publicPlan: read(def.publicPlan).trim(),
     milestoneStep,
     flawStep: def.flawStep,
-    asked: items.flatMap((it, k) => (ASKED_ROLES.includes(it.role) ? [k] : [])),
     files: () => (project ??= readTree(projectDir)),
     fileSteps,
     probeFor(regime, pauseStep) {
@@ -159,6 +166,7 @@ export function loadStory(trialsDir: string, projectDir: string, id: string): St
     },
     probeScript: (probe) => read(probe.script),
     understandingScript: () => read(def.understanding.script),
+    flawCheckScript: () => (def.flawCheck ? read(def.flawCheck.script) : null),
     drehbuch: (variant) => `${rules}\n\n${outlines[variant]}\n`,
   };
 }

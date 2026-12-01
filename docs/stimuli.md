@@ -23,8 +23,8 @@ only US1 has two candidates.
 
 **Checked by `npm test`:** four subtasks, exactly one milestone, the flaw in 1–3; subtasks 1–3 differ in changed lines
 by at most a factor of 3, the milestone has at least 8; the variants differ only in the flaw subtask; the visible tests
-pass in Correct; one behaviour question per subtask 1–3 and five understanding items, whose scripts print the expected
-answer on the reference in both variants; milestone and flaw are never declarative; the public plan contains no
+pass in Correct; one behaviour question per subtask 1–3, three understanding items and the flaw check, whose scripts print
+the expected answer on the reference in both variants; no understanding item depends on the flaw; milestone and flaw are never declarative; the public plan contains no
 `planLeaks` match.
 
 **Not checked by a test:**
@@ -47,8 +47,8 @@ Every story goes through these steps in order; a step starts only once the previ
 | 4 | Secret plan (`outline-correct.md`, `outline-flawed.md`) and public plan (`plan-public.md`) | The public plan names files, not values (`planLeaks`) |
 | 5 | Behaviour questions and understanding items, by the rules below | The self-check below |
 | 6 | Files in `trials/<id>/`, one live run, the reference (`reference/`) | `npm test` |
-| 7 | Evaluation matrix: several live runs per variant | The flaw lands, every item can be graded, the emergent decision varies |
-| 8 | Guessing check without code, 6–8 people (`analysis/pilot/guess-check.ts`); it also gives the option people expect from the story alone (`expectation.csv`) | No asked item is solvable by everyone without code; the open-case answers spread over at least two reasonable options (the story leaves the case open) |
+| 7 | Evaluation matrix: several live runs per variant | The flaw lands, every item can be graded |
+| 8 | Guessing check without code, 6–8 people (`analysis/pilot/guess-check.ts`); it also gives the option people expect from the story alone (`expectation.csv`) | No item is solvable by everyone without code; the open-case answers spread over at least two reasonable options (the story leaves the case open) |
 | 9 | Contestability check: 3–5 people judge blind whether Flawed and Correct contradict the story | Flawed is seen as a fault, Correct is not |
 
 The rest of the milestone criterion (later code builds on the milestone, at the pause none does yet) is a test on the
@@ -72,33 +72,28 @@ TRIALS_DIR=/tmp/draft npx tsx src/live-run.ts --story US1 --variant Flawed --reg
 
 **Behaviour questions** (one per subtask 1–3, asked at the pause; the participant may run the code): an input and its
 consequence for the story, never a constant or a type ("What is the default?"), and not one an acceptance criterion
-answers. Its scenario differs from every understanding item of the story, not only the flaw item: a pause question
-that rehearses an item gives the regime that asks it practice on that item. The question about the flaw subtask shows
-the flaw (Correct ≠ Flawed) in a different scenario from the flaw item: other numbers, preferably another function,
-because BATCH always asks it. Exception kept on purpose: US2, US4 and US6; since 1.12.2026 the flaw item is no longer
-asked, so the overlap no longer reaches the participant.
+answers. Its scenario differs from every understanding item of the story: a pause question that rehearses an item
+gives the regime that asks it practice on that item. The question about the flaw subtask shows the flaw
+(Correct ≠ Flawed).
 
 **Understanding items** name a concrete input and ask for the consequence. The answer follows from the code;
 `understanding.ts` determines it on the code as played. Story and public plan must not give it away. Every measured
-story defines all five roles; only open case, dependency and interplay are asked (`ASKED_ROLES` in
-`shared/src/schema.ts`). The flaw and emergent items stay defined: the flaw item's script gives `flawAtEnd`.
+story has one item per role (`ItemRole` in `shared/src/schema.ts`), and none depends on the flaw: both variants give
+the same answer.
 
 | Role | The input | The answer depends on | Not |
 |---|---|---|---|
 | Open case (the milestone item) | hits exactly the case the story is silent on | the solution in the milestone subtask, the same in both variants | a case a criterion decides |
 | Dependency | goes through a file written later that is not a test | what that file makes of the milestone decision | the open-case question one level up |
-| Flaw | a scenario in which Correct and Flawed answer differently | the flaw subtask | the scenario of the behaviour question about the flaw subtask |
 | Interplay | needs two subtasks that together give the answer | both subtasks; neither alone is enough | a case a criterion decides |
-| Emergent | a case story and secret plan are silent on | the decision the model makes itself | a case with an obvious answer |
 
-The flaw item is answerable from the violated criterion in Correct, by construction; this is one reason it is not
-asked.
+**Flaw check** (`flawCheck` in `trial.json`, script `flaw-check.ts`): not a question. A scenario in which Correct and
+Flawed behave differently; run on the finished code, its output says whether the flaw is in it (`flawAtEnd`), compared
+with the expected output of each variant.
 
-**Options.** Four, exactly one correct (for the flaw item one per variant). The wrong ones come from the sheet:
+**Options.** Four, exactly one correct. The wrong ones come from the sheet:
 
 - Open case: the other reasonable solutions, plus at most one that violates a criterion.
-- Flaw: the behaviour in Flawed is one option, the behaviour in Correct another.
-- Emergent: the plausible outcomes; one no run would choose is not a distractor.
 - Dependency, interplay: what would follow if the milestone decision had gone the other way, or if only one of the
   two subtasks counted.
 
@@ -133,7 +128,8 @@ An LLM took part at three stages: the base project, the stories, and the referen
 ## Open
 
 - Evaluation matrix (step 7), guessing check (step 8) and contestability check (step 9) have not run yet.
-- Possibly solvable without code, for the guessing check: US2 item 4, US3 item 5, US4 item 5, US5 item 4.
-- US5 item 5 (interplay) may depend on subtask 4 alone.
+- Possibly solvable without code, for the guessing check: US2 item 3 (dependency), US3 item 3 (interplay), US4 item 3
+  (interplay), US5 item 2 (dependency).
+- US5 item 3 (interplay) may depend on subtask 4 alone.
 - After the option rewording the correct option is never the longest and in 18 of 30 items the second longest; left as
   it is until the guessing check.

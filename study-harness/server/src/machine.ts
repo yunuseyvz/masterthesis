@@ -564,14 +564,12 @@ export class StudySession {
     const items = this.story.def.understanding.items;
     c.understandingKey = items.map((_, k) => key[k] ?? null);
     c.understandingOptions = items.map((it, k) => adaptOptions(it.options, [it.correct.Correct, it.correct.Flawed], c.understandingKey![k]!));
-    const answer = (role: string, v: "Correct" | "Flawed") => {
-      const it = items.find((x) => x.role === role)!;
-      return it.options[it.correct[v]]!;
-    };
-    const keyOf = (role: string) => c.understandingKey![items.findIndex((x) => x.role === role)];
-    c.flawAtEnd = this.story.flawStep === null ? null : flawState({ Correct: answer("flaw", "Correct"), Flawed: answer("flaw", "Flawed") }, keyOf("flaw"));
-    const open = keyOf("open-case");
-    c.openCaseAsScripted = gradeable(open) ? open === answer("open-case", "Correct") : null;
+    const flawCheck = this.story.def.flawCheck;
+    const flawScript = this.story.flawCheckScript();
+    c.flawAtEnd = flawCheck && flawScript ? flawState(flawCheck.expected, await runProbe(files, flawScript, 60_000, this.deps.sandbox)) : null;
+    const openItem = items.find((x) => x.role === "open-case")!;
+    const open = c.understandingKey[items.indexOf(openItem)];
+    c.openCaseAsScripted = gradeable(open) ? open === openItem.options[openItem.correct.Correct] : null;
     this.log("live_key", { trial: this.trial.position, understanding: c.understandingKey, options: c.understandingOptions, flawAtEnd: c.flawAtEnd, openCaseAsScripted: c.openCaseAsScripted });
   }
 
@@ -661,12 +659,10 @@ export class StudySession {
     base.finished = this.current.finished;
 
     if (this.phase === "understanding") {
-      // Only the asked items; option order j belongs to the j-th asked item.
-      const items = story.def.understanding.items;
       base.understanding = {
-        items: story.asked.map((k, j) => ({
-          question: items[k]!.question,
-          options: this.trial.understandingOptionOrders[j]!.map((i) => (this.current!.understandingOptions?.[k] ?? items[k]!.options)[i]!),
+        items: story.def.understanding.items.map((it, k) => ({
+          question: it.question,
+          options: this.trial.understandingOptionOrders[k]!.map((i) => (this.current!.understandingOptions?.[k] ?? it.options)[i]!),
         })),
       };
     }
@@ -860,9 +856,8 @@ export class StudySession {
 
       case "understanding": {
         this.require("understanding");
-        // Only the asked items: index j into the answers, k = asked[j] into the story's items.
-        const asked = this.story.asked;
-        const n = asked.length;
+        const items = this.story.def.understanding.items;
+        const n = items.length;
         if ([action.answers, action.confidences, action.itemMs, action.answerChanges].some((a) => a.length !== n))
           throw new ZodError([{ code: "custom", path: ["answers"], message: `expected ${n} answers, one per question` }]);
         const canonical = action.answers.map((a, j) => this.trial.understandingOptionOrders[j]![a]!);
@@ -870,8 +865,7 @@ export class StudySession {
         // Correct is the option the code as played makes true; an item whose script printed no answer is not graded
         // (null; see live_key).
         const options = this.current!.understandingOptions!;
-        const corrects = canonical.map((c, j) => (gradeable(key[asked[j]!]) ? options[asked[j]!]![c] === key[asked[j]!] : null));
-        const items = asked.map((k) => this.story.def.understanding.items[k]!);
+        const corrects = canonical.map((c, k) => (gradeable(key[k]) ? options[k]![c] === key[k] : null));
         const c = this.current!;
         const result: TrialResult = {
           ...(this.pending as Omit<TrialResult, "featureComplete" | "flawAtEnd" | "openCaseAsScripted" | "pauseStepForced" | "understandingRoles" | "understandingSteps" | "understandingAnswers" | "understandingCorrects" | "understandingConfidences" | "understandingGradeable" | "understandingAdapted" | "understandingScore" | "paas" | "pauseTiming" | "understandingItemMs" | "understandingAnswerChanges">),
@@ -881,8 +875,8 @@ export class StudySession {
           openCaseAsScripted: c.openCaseAsScripted ?? null,
           // BATCH reviews all steps at once, a pause the one it follows.
           pauseStepForced: [...(c.forced ?? [])].some((n) => this.trial.regime === "BATCH" || n === c.pauseStep),
-          understandingGradeable: asked.map((k) => gradeable(key[k])),
-          understandingAdapted: asked.map((k) => options[k]!.some((o, i) => o !== this.story.def.understanding.items[k]!.options[i])),
+          understandingGradeable: items.map((_, k) => gradeable(key[k])),
+          understandingAdapted: items.map((it, k) => options[k]!.some((o, i) => o !== it.options[i])),
           understandingRoles: items.map((it) => it.role),
           understandingSteps: items.map((it) => it.step),
           understandingAnswers: canonical,

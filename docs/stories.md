@@ -31,7 +31,6 @@ check out.*
 
 Subtasks: types and 409 error · reservation and stock lookup · checkout handler · route, tests, docs.
 **Flawed:** at stock 0 the product is removed. Seen by: sell the last 2, order 1 more → 404 instead of 409.
-**Emergent:** a request with an unknown field (ignored or rejected with 400).
 
 ### US2 Payment notifications
 *As a shop owner, I want the payment endpoint to credit a customer's account when a payment event arrives, so that
@@ -44,7 +43,6 @@ fail temporarily.*
 Subtasks: types and event log contract · parsing and crediting in cents · repeated deliveries and retry · endpoint,
 tests, docs.
 **Flawed:** cents by rounding down a float. Seen by: `"0.29"`, `"4.35"`, `"1.15"` → 577 instead of 579.
-**Emergent:** an event of type `payment.refunded`.
 
 ### US3 Seller settings
 *As a shop owner, I want each seller to be able to customize its own features and limits, so that sellers can differ
@@ -56,7 +54,6 @@ from the shop defaults where they need to.*
 
 Subtasks: types and defaults · merging overrides · 429 error and limit check · tests, docs.
 **Flawed:** a bulk operation counts as one. Seen by: 98 of 100 products, import 5 → runs instead of 429.
-**Emergent:** an override for a limit that does not exist.
 
 ### US4 Outage refunds
 *As a shop owner, I want outages of the shop refunded on our customers' monthly bills, so that customers are
@@ -70,7 +67,6 @@ compensated when the shop was down for too long.*
 Subtasks: duration parser · refund policy and bill types · bill generator · tests, docs.
 **Flawed:** outages crossing the month are skipped. Seen by: a 2-hour outage starting 1 hour before the month ends →
 no refund.
-**Emergent:** a unit in capitals (`"2H"`).
 
 ### US5 Request limit
 *As a shop owner, I want each client limited to a number of requests per minute, so that no single client can
@@ -85,7 +81,6 @@ Subtasks: types and defaults · 429 helper and client identification · counting
 docs.
 **Flawed:** rejected requests are recorded too. Seen by: limit 1 per 1000 ms, allowed at 0, retry at 300 rejected →
 at 1000 ms rejected instead of allowed.
-**Emergent:** a limit of 0.
 
 ### US6 Coupons
 *As a shopper, I want to apply a coupon to my order, so that I pay the discounted price.*
@@ -96,7 +91,6 @@ at 1000 ms rejected instead of allowed.
 
 Subtasks: discount calculation · coupon and order types · order summary · tests, docs.
 **Flawed:** percentages from 100 on are rejected. Seen by: 2400 cents with a 100 % coupon → rejected instead of 0.
-**Emergent:** a percentage of 12.5.
 
 ### US0 Greeting formatter (practice, no variants)
 *As a user, I want the app to greet me by name, so that it feels friendly.*

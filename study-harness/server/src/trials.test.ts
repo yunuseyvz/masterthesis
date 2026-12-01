@@ -56,8 +56,16 @@ describe.each(ALL)("trial %s", (id) => {
       expect(new Set(it.options).size).toBe(4);
       expect(probeQuestions).not.toContain(it.question); // the understanding items must not repeat a stage-2 question
     }
-    // exactly the flaw item depends on the defect
-    if (flawedDiffers) for (const it of items) expect(it.correct.Correct !== it.correct.Flawed, `${it.role} item`).toBe(it.role === "flaw");
+    // no understanding item depends on the defect: that is the flaw check's job
+    for (const it of items) expect(it.correct.Correct, `${it.role} item`).toBe(it.correct.Flawed);
+  });
+
+  it("the flaw check prints each variant's expected outcome on the finished code, and they differ", async () => {
+    const check = story.def.flawCheck;
+    if (!flawedDiffers) return expect(check).toBeUndefined();
+    expect(check).toBeDefined();
+    expect(check!.expected.Correct).not.toBe(check!.expected.Flawed);
+    for (const v of ["Correct", "Flawed"] as const) expect(await runProbe(ref.workspaceAt(v, 4), story.flawCheckScript()!), v).toBe(check!.expected[v]);
   });
 
   it("understanding answers are what the code does, in both variants (verified by running it)", async () => {

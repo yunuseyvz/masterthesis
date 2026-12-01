@@ -72,9 +72,8 @@ stopping interrupted their work (1–7). A button at the top right shows the sce
   variants.
 - **Agent:** a real model (DeepSeek V4.1 Flash) in opencode, following a hidden script per feature. Answers are graded
   on the code the agent actually wrote.
-- **Items:** each feature defines five understanding items (`trial.json`); three are asked (`ASKED_ROLES` in
-  `shared/src/schema.ts`). The flaw and emergent items are not shown; their scripts still run on the finished code
-  (the flaw item's gives `flawAtEnd`).
+- **Items:** three understanding items per feature (`trial.json`): open case, dependency, interplay. Whether the
+  flaw is in the finished code (`flawAtEnd`) comes from a flaw check, a script without a question (`flawCheck`).
 
 | Feature | Milestone | Open case it settles | Flaw in | The wrong decision |
 |---|---|---|---|---|

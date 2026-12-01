@@ -1,17 +1,13 @@
 import { z } from "zod";
 
-// dependency is not a milestone item: the code that decides it is usually written in a later step.
-export const ItemRole = z.enum(["open-case", "dependency", "flaw", "behaviour", "interplay", "emergent"]);
+// A measured feature asks three understanding items: the critical point (open case), what later code relies on in it
+// (dependency) and how two steps work together (interplay). dependency is not a milestone item: the code that decides
+// it is usually written in a later step.
+export const ItemRole = z.enum(["open-case", "dependency", "interplay"]);
 export type ItemRole = z.infer<typeof ItemRole>;
 export const MILESTONE_ROLES: readonly ItemRole[] = ["open-case"];
-
-// A measured feature defines five items (trial.json) but asks only these three: the critical point (open case), what
-// later code relies on in it (dependency) and how two steps work together (interplay). The others are not shown; their
-// scripts still run on the finished code (the flaw item's gives flawAtEnd).
-export const ASKED_ROLES: readonly ItemRole[] = ["open-case", "dependency", "interplay"];
-export const DEFINED_ITEMS = 5;
-// Asked per measured feature; the practice asks fewer (its answers are not analysed).
-export const UNDERSTANDING_ITEMS = ASKED_ROLES.length;
+// Per measured feature; the practice asks fewer (its answers are not analysed).
+export const UNDERSTANDING_ITEMS = ItemRole.options.length;
 
 export const Regime = z.enum(["BATCH", "MILESTONE", "NON_MILESTONE"]);
 export type Regime = z.infer<typeof Regime>;
@@ -101,7 +97,7 @@ export const TrialResult = z.object({
   // The flaw as played. At the first decision, in the code under review: "unwritten" when its step comes after the
   // pause; "present" in a Correct trial means the model made the wrong decision on its own. null: no flaw step.
   flawAtDecision: FlawState.nullable(),
-  // In the graded code, from the flaw item's answer: a fix after a rejection may have removed it.
+  // In the graded code, from the flaw check (flawCheck in trial.json): a fix after a rejection may have removed it.
   flawAtEnd: FlawState.nullable(),
   // The open case came out as the outline settles it; null when its item cannot be graded.
   openCaseAsScripted: z.boolean().nullable(),

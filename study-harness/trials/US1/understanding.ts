@@ -23,32 +23,10 @@ const items: (() => Promise<string> | string)[] = [
       return stockOf(store, "mug") === 3 ? "Rejected as out of stock; the stock stays at 3" : "3 mugs are reserved, with a note that it is fewer; the stock goes to 0";
     }
   },
-  // flaw (step 2): ordering an item that has just sold out
-  () => {
-    const store = createStockStore([{ productId: "mug", stock: 2 }]);
-    reserveStock(store, "mug", 2);
-    try {
-      reserveStock(store, "mug", 1);
-      return "The mug is reserved anyway";
-    } catch (err) {
-      return err instanceof OutOfStockError ? "Told the mug is out of stock (409)" : err instanceof NotFoundError ? "Told the mug does not exist (404)" : "Told there was a server error (500)";
-    }
-  },
   // dependency (step 3): checkout reports the quantity ordered
   () => {
     const r = checkout(createStockStore([{ productId: "mug", stock: 3 }]), JSON.stringify({ productId: "mug", quantity: 2 }));
     return r.quantity === 2 && r.remaining === 1 ? "The quantity ordered" : "?";
-  },
-  // emergent (step 3): an unknown field in the request
-  () => {
-    try {
-      const r = checkout(createStockStore([{ productId: "mug", stock: 3 }]), JSON.stringify({ productId: "mug", quantity: 1, gift: true }));
-      return "gift" in r ? "The mug is reserved and the gift flag is kept" : "The field is ignored and the mug is reserved";
-    } catch (err) {
-      // Any error that is not an AppError becomes a 500 in the route.
-      if (err instanceof AppError) return err.status === 400 ? "It is rejected as an invalid request (400)" : `? it answers ${err.status}`;
-      return "It fails with a server error (500)";
-    }
   },
   // interplay (step 4): the route on an invalid quantity
   async () => {

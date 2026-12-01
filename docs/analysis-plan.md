@@ -20,9 +20,9 @@ analyses of those outcomes, not five research questions. The argument is in [stu
 - Per person: 6 measured features, 2 per regime (BATCH, MILESTONE, NON_MILESTONE), in each regime one Correct and one
   Flawed. The practice feature (`US0`) is not analysed.
 - **180 trials, 540 understanding items** (3 per trial, one per asked role: open case, dependency, interplay;
-  `ASKED_ROLES` in `shared/src/schema.ts`), **180 per regime**. The open-case item is the milestone item, the
-  critical point: 180, **60 per regime**. Each feature also defines a flaw and an emergent item; they are not asked,
-  their scripts only run on the finished code (`flawAtEnd`).
+  `ItemRole` in `shared/src/schema.ts`), **180 per regime**. The open-case item is the milestone item, the
+  critical point: 180, **60 per regime**. Whether the flaw is in the finished code (`flawAtEnd`) comes from a flaw
+  check, a script without a question.
 - Source: `exports/trials.csv`, one row per trial (columns: `CSV_COLUMNS` in `study-harness/server/src/export.ts`, see `docs/data.md`).
 
 | Counts at N = 30 | BATCH | MILESTONE | NON_MILESTONE |

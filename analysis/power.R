@@ -48,7 +48,7 @@ one <- function(design, truth) {
 rows <- list()
 for (n in sizes) {
   f <- sprintf("analysis/scenario/design-%d.csv", n)
-  # A design from before the three-item change has u4_role/u5_role and the wrong asked items: regenerate it.
+  # A design from before the three-item change has u4_role/u5_role: regenerate it.
   header <- if (file.exists(f)) readLines(f, n = 1) else character()
   if (length(header) == 0 || grepl("u4_role", header[1], fixed = TRUE)) system2("npx", c("tsx", "analysis/design.ts", n), stdout = f)
   design <- read_design(f)

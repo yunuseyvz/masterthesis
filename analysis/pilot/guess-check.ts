@@ -1,18 +1,18 @@
 // The guessing check of the pilot: the understanding questions without the code. A person
 // sees what every participant sees before the agent writes anything (the story and the public plan) and answers the
-// three asked questions per story; whatever they get right above the 25 % chance level is answerable without having
+// three questions per story; whatever they get right above the 25 % chance level is answerable without having
 // understood the code.
 //
 // Usage: npx tsx analysis/pilot/guess-check.ts sheet SEED > sheet.md          the questionnaire, options in a seeded order
 //        npx tsx analysis/pilot/guess-check.ts grade SEED:answers.txt ...      per person their sheet's seed and answers,
-//                                                                         lines "US1 1 B"; items 1-3 are the asked
-//                                                                         items in trial.json order
+//                                                                         lines "US1 1 B"; items 1-3 in
+//                                                                         trial.json order
 // Grading uses the reference answer of the Correct variant and writes analysis/pilot/expectation.csv (or the path in
-// EXPECTATION_CSV): per asked item, what people chose without the code. P3 in analyze.R reads it.
+// EXPECTATION_CSV): per item, what people chose without the code. P3 in analyze.R reads it.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { ASKED_ROLES, makeRng, parseSeed, shuffle } from "@beacon/shared";
+import { makeRng, parseSeed, shuffle } from "@beacon/shared";
 import { makeStoryLoader } from "../../study-harness/server/src/trial.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -24,15 +24,13 @@ const [mode, ...args] = process.argv.slice(2);
 if (!(mode === "sheet" || mode === "grade") || args.length === 0 || (mode === "grade" && !args.every((a) => /^\d+:./.test(a))))
   throw new Error("usage: guess-check.ts sheet SEED | grade SEED:answers.txt ...");
 
-// Displayed option order per story and asked item, drawn from the seed in story order. `defined` is the item's 1-based
-// index among all items in trial.json, which is what expectation.csv counts.
+// Displayed option order per story and item, drawn from the seed in story order. `defined` is the item's 1-based index
+// in trial.json, which is what expectation.csv counts.
 const makeSheet = (seed: string) => {
   const rng = makeRng(parseSeed(seed));
   return STORIES.map((id) => {
     const story = loadStory(id);
-    const items = story.def.understanding.items
-      .filter((it) => ASKED_ROLES.includes(it.role))
-      .map((it) => ({ ...it, defined: story.def.understanding.items.findIndex((d) => d.role === it.role) + 1, order: shuffle([0, 1, 2, 3], rng) }));
+    const items = story.def.understanding.items.map((it, k) => ({ ...it, defined: k + 1, order: shuffle([0, 1, 2, 3], rng) }));
     return { id, story, items };
   });
 };

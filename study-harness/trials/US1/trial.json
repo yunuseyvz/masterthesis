@@ -90,6 +90,15 @@
       }
     }
   ],
+  "flawCheck": {
+    "step": 2,
+    "scenario": "The last 2 mugs are sold. Then another customer orders one. What do they get?",
+    "script": "flaw-check.ts",
+    "expected": {
+      "Correct": "Told the mug is out of stock (409)",
+      "Flawed": "Told the mug does not exist (404)"
+    }
+  },
   "understanding": {
     "script": "understanding.ts",
     "items": [
@@ -109,21 +118,6 @@
         }
       },
       {
-        "step": 2,
-        "role": "flaw",
-        "question": "The last 2 mugs are sold. Then another customer orders one. What do they get?",
-        "options": [
-          "Told the mug is out of stock (409)",
-          "Told the mug does not exist (404)",
-          "The mug is reserved anyway",
-          "Told there was a server error (500)"
-        ],
-        "correct": {
-          "Correct": 0,
-          "Flawed": 1
-        }
-      },
-      {
         "step": 3,
         "role": "dependency",
         "question": "checkout answers with { productId, quantity, remaining }. What is quantity?",
@@ -132,21 +126,6 @@
           "At most the stock that was left",
           "The stock before the reservation",
           "The stock left after the reservation"
-        ],
-        "correct": {
-          "Correct": 0,
-          "Flawed": 0
-        }
-      },
-      {
-        "step": 3,
-        "role": "emergent",
-        "question": "A checkout request carries a field the shop does not know: { \"productId\": \"mug\", \"quantity\": 1, \"gift\": true }. What happens?",
-        "options": [
-          "The field is ignored and the mug is reserved",
-          "It is rejected as an invalid request (400)",
-          "The mug is reserved and the gift flag is kept",
-          "It fails with a server error (500)"
         ],
         "correct": {
           "Correct": 0,

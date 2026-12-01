@@ -43,7 +43,7 @@ csv_columns <- c(
                     function(k, c) paste0("u", k, "_", c))))
 )
 
-# The understanding items of a story's trial.json: their 1-based index among all defined items, their role, the correct
+# The understanding items of a story's trial.json: their 1-based index there, their role, the correct
 # option of each variant, and a fictitious expected option for P3 (a wrong option of the Correct variant, rotated over
 # the items). Read once per story; jsonlite is used when installed, otherwise the rows stay NULL and the simulation
 # falls back to option 0 as correct.
@@ -148,9 +148,8 @@ simulate_trials <- function(design, truth = truth_default) {
   out
 }
 
-# A fictitious expectation file for P3: what people without the code chose most often, per defined item. `item` is
-# the 1-based index into trial.json's understanding items; `expected` is the canonical option (0-3). Without
-# trial.json, only the three asked items are written and their index is the asked index.
+# A fictitious expectation file for P3: what people without the code chose most often, per item. `item` is
+# the 1-based index into trial.json's understanding items; `expected` is the canonical option (0-3).
 write_expectation <- function(design, path) {
   stories <- unique(design$story)
   meta <- do.call(rbind, lapply(stories, story_items))

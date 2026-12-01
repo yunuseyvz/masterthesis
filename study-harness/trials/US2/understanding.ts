@@ -32,12 +32,6 @@ const event = { id: "e", type: "payment.succeeded" as const, accountId: "a", amo
 const delivery = (body: unknown) => new Request("http://localhost/api/payments", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 const items: (() => Promise<string> | string)[] = [
-  // flaw (step 2): the conversion to cents
-  () => {
-    const accounts = createAccountStore([{ id: "a", name: "A", balanceCents: 0 }]);
-    ["0.29", "4.35", "1.15"].forEach((amount, i) => applyPayment({ accounts }, { id: `e${i}`, type: "payment.succeeded", accountId: "a", amount }));
-    return String(getAccount(accounts, "a").balanceCents);
-  },
   // open case (step 3): a repeated delivery of an event that was given up
   async () => {
     const deps = { accounts: createAccountStore([{ id: "a", name: "A", balanceCents: 0 }]), log: createEventLog(fakeClock()), clock: fakeClock() };
@@ -76,15 +70,6 @@ const items: (() => Promise<string> | string)[] = [
     state.down = false;
     await handlePaymentRequest(delivery(event), deps);
     return real.accounts.get("a")!.balanceCents === 100 ? "5xx: the provider delivers it again" : "? 5xx, but a repeated delivery is not credited";
-  },
-  // emergent (step 4): an event type the endpoint does not handle
-  async () => {
-    const { handlePaymentRequest } = await import("./src/lib/payments/receive.ts");
-    const deps = { accounts: createAccountStore([{ id: "a", name: "A", balanceCents: 500 }]), log: createEventLog(fakeClock()), clock: fakeClock() };
-    const res: Response = await handlePaymentRequest(delivery({ ...event, type: "payment.refunded" }), deps);
-    const balance = getAccount(deps.accounts, "a").balanceCents;
-    if (res.status === 200) return balance === 500 ? "200: accepted and ignored" : "200: the account is debited";
-    return { 400: "400: rejected as an invalid event", 500: "500: it fails with a server error" }[res.status] ?? statusText(res.status);
   },
 ];
 

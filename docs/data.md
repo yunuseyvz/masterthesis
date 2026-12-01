@@ -26,8 +26,7 @@ missing (`null` in the bundle, an empty cell in `trials.csv`), not wrong.
   attention check, S-TIAS.
 - **Per story:** plan approval, accept/reject, behaviour question, reversal, answer to the agent after a rejection,
   three understanding questions with confidence (open case, dependency, interplay; `u1`–`u3` in `trials.csv`, in step
-  order), mental effort (Paas), "The agent stopped for my review at a good moment" (`pauseTiming`). The flaw and
-  emergent items are not asked; their answers on the code as played are in `live_key`.
+  order), mental effort (Paas), "The agent stopped for my review at a good moment" (`pauseTiming`).
 - **After:** which of the two ways of working (a pause partway, or a review at the end) the participant preferred
   (`ranking`, favourite first) and how strongly (`strength`: 1 slightly, 2 clearly, 3 strongly), the order the two were
   shown in (`shown`, swapped for half the participants), per way of working "Reviewing at that point helped me
@@ -51,7 +50,7 @@ missing (`null` in the bundle, an empty cell in `trials.csv`), not wrong.
 - **Measurement windows:** `stage1` (scored review), `probe` (behaviour question), `final` (finished feature).
 - **The trial as played:** whether the code had the flaw at the first decision (`flawAtDecision`: present, absent,
   unwritten when its step came after the pause, unknown) and in the graded code (`flawAtEnd`), from the flaw step's
-  behaviour question and the flaw item; in a Correct trial "present" means the model made the wrong decision on its
+  behaviour question and the flaw check (`flawCheck` in `trial.json`); in a Correct trial "present" means the model made the wrong decision on its
   own. Whether the open case came out as the outline settles it (`openCaseAsScripted`), and whether a step under review
   was accepted after failing its check twice (`pauseStepForced`). Per item: whether its script printed an answer
   (`uK_gradeable`) and whether that answer was none of the options and replaced a wrong one (`uK_adapted`).

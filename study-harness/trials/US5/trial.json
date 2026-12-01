@@ -91,6 +91,15 @@
       }
     }
   ],
+  "flawCheck": {
+    "step": 3,
+    "scenario": "A client is over its limit and keeps retrying every 100 ms. When does it get through again?",
+    "script": "flaw-check.ts",
+    "expected": {
+      "Correct": "Once its oldest accepted request leaves the window",
+      "Flawed": "Only after it has stopped retrying for a full window"
+    }
+  },
   "understanding": {
     "script": "understanding.ts",
     "items": [
@@ -103,36 +112,6 @@
           "Rejected: the 0 ms request still counts",
           "Allowed only after the limiter has been reset",
           "Checking it throws an error"
-        ],
-        "correct": {
-          "Correct": 0,
-          "Flawed": 0
-        }
-      },
-      {
-        "step": 3,
-        "role": "flaw",
-        "question": "A client is over its limit and keeps retrying every 100 ms. When does it get through again?",
-        "options": [
-          "Once its oldest accepted request leaves the window",
-          "Only after it has stopped retrying for a full window",
-          "On its very next request",
-          "Never again, until the server is restarted"
-        ],
-        "correct": {
-          "Correct": 0,
-          "Flawed": 1
-        }
-      },
-      {
-        "step": 3,
-        "role": "emergent",
-        "question": "A limiter is created with a limit of 0. What happens when a client sends requests?",
-        "options": [
-          "Only the first request is allowed",
-          "Every request is rejected",
-          "Every request is allowed: 0 means no limit",
-          "Creating the limiter fails as invalid"
         ],
         "correct": {
           "Correct": 0,

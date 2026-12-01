@@ -81,7 +81,7 @@ Every story is made by the nine-step recipe in [stimuli.md](stimuli.md). In shor
 | 2 | Write the story and acceptance criteria; name the open case and two reasonable solutions | LLM draft allowed, decided by hand |
 | 3 | Choose the flaw: which criterion it contradicts, which input shows it | LLM proposals allowed, chosen by hand |
 | 4 | Secret outlines (Correct, Flawed) and the public plan | LLM draft allowed |
-| 5 | Behaviour questions and five understanding items with four options each (three are asked) | LLM draft allowed |
+| 5 | Behaviour questions, three understanding items with four options each, and the flaw check | LLM draft allowed |
 | 6 | Files in `trials/<id>/`, one live run, the checked reference code | `npm test` |
 | 7 | Evaluation matrix: several live runs per variant | live runs |
 | 8 | Guessing check without code; gives the expected option per item | 6–8 people |
@@ -138,7 +138,7 @@ session).
 | Check | How | Passes when |
 |---|---|---|
 | Tests | `npm run typecheck`, `npm test` | no errors |
-| Evaluation matrix | `server/src/live-run.ts` several times per story and variant | the flaw lands, every item can be graded, the emergent decision varies |
+| Evaluation matrix | `server/src/live-run.ts` several times per story and variant | the flaw lands, every item can be graded |
 | Guessing check | 6–8 people outside the sample: `npx tsx analysis/pilot/guess-check.ts sheet SEED`, then `grade SEED:answers.txt …` (writes `analysis/pilot/expectation.csv`) | overall not above chance (one-sided p < .05, as the script prints); on each open-case item the answers do not converge on the correct option and spread over at least two of the reasonable ones |
 | Milestone criterion | `npm test` (`trials.test.ts`: later code builds on the milestone, at the pause no code does yet) | passes; replaces a second rater, together with the guessing check |
 | Contestability | 3–5 people judge Correct and Flawed against the story, blind | Flawed seen as a fault, Correct not |
@@ -197,6 +197,7 @@ Decisions that shaped the study, with their reason. Details in the linked docume
 | 01.12.2026 | Per feature only "good moment"; "helped" and "interrupted" once in the post-survey, per way of working | Shorter; only a per-feature statement shows whether people perceive the milestone as the better moment |
 | 01.12.2026 | A short break after the third feature, and a help window (question mark) with the scenario, text size, contrast, theme and ending the study | Fatigue in a 60-minute session; participants forget the role-play |
 | 01.12.2026 | No second rater for the milestones: the guessing check (6–8 people) and a test on the reference code check the criterion | The milestones are a designed property of the stimuli; the study no longer claims the criterion picks the right step in free agent runs |
+| 01.12.2026 | The flaw and emergent items are removed from the stories; the flaw item's script becomes the flaw check (`flawCheck`: a scenario, a script, the expected output per variant), without a question | Defined but not asked, they made the material hard to follow; only the flaw script was still used (`flawAtEnd`) |
 | 01.12.2026 | Low power at N ≈ 30 is a limitation, not a reason to redesign | Supervisor |
 | 27.11.2026 | The final look shows the whole feature in every condition | Before, the steps before a pause never appeared in the changes view. NON_MILESTONE pauses later on average (step 2.5 vs. 2.0), so 8 of 30 items asked about code it never showed as a diff (MILESTONE: 1), and in 3.5 of 6 stories the milestone's code itself; the comparison would have measured exposure, not the place of the pause |
 

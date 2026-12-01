@@ -94,6 +94,15 @@
       }
     }
   ],
+  "flawCheck": {
+    "step": 3,
+    "scenario": "An outage started 3 days before the billing month and ended 1 hour into it. What does the bill refund for it (default policy)?",
+    "script": "flaw-check.ts",
+    "expected": {
+      "Correct": "5% of the subtotal",
+      "Flawed": "Nothing"
+    }
+  },
   "understanding": {
     "script": "understanding.ts",
     "items": [
@@ -113,21 +122,6 @@
         }
       },
       {
-        "step": 1,
-        "role": "emergent",
-        "question": "What does parseDurationMinutes do with \"2H\", the unit as a capital letter?",
-        "options": [
-          "It returns 120",
-          "It rejects it as invalid",
-          "It returns 2",
-          "It returns 0"
-        ],
-        "correct": {
-          "Correct": 0,
-          "Flawed": 0
-        }
-      },
-      {
         "step": 3,
         "role": "dependency",
         "question": "Someone writes a policy with the threshold \"30\" instead of \"30m\". What happens when a bill is generated with it?",
@@ -140,21 +134,6 @@
         "correct": {
           "Correct": 0,
           "Flawed": 0
-        }
-      },
-      {
-        "step": 3,
-        "role": "flaw",
-        "question": "An outage started 3 days before the billing month and ended 1 hour into it. What does the bill refund for it (default policy)?",
-        "options": [
-          "5% of the subtotal",
-          "Nothing",
-          "25% of the subtotal",
-          "10% of the subtotal"
-        ],
-        "correct": {
-          "Correct": 0,
-          "Flawed": 1
         }
       },
       {

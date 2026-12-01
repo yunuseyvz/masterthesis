@@ -157,8 +157,8 @@ auroc <- function(score, positive) {
   (sum(r[positive == 1]) - n1 * (n1 + 1) / 2) / (n1 * n0)
 }
 
-# The items of a story's trial.json by role, with the 1-based index among all defined items and the correct option of
-# each variant. P3 needs the index because expectation.csv counts defined items, and the correct option to keep only
+# The items of a story's trial.json by role, with their 1-based index there and the correct option of each variant.
+# P3 needs the index because expectation.csv counts items that way, and the correct option to keep only
 # the expected options that are wrong for the code as played. jsonlite is used when installed; otherwise the fields are
 # read with a regex over the JSON text (only the understanding items carry a role and numeric Correct/Flawed).
 trial_item_cache <- new.env()
