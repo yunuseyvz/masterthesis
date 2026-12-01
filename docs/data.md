@@ -8,25 +8,26 @@ Each session writes to `exports/`:
 |---|---|
 | `<id>_<seed>.events.jsonl` | Every event as `{t, type, data}`, written as it happens |
 | `<id>_<seed>.recording.jsonl` | Screen recording (rrweb), every 5 s; off with `--no-recording` |
-| `<id>_<seed>.code.jsonl` | The code as played, one line per trial as it ends (`TrialCode` in `machine.ts`): the files that changed at each passed step check, at the first decision and at grading, each since the snapshot before; about 100 KB per session |
-| `<id>_<seed>.json` | At Finish: session plan, trial results, surveys, full event log |
-| `trials.csv` | At Finish: one row per measured trial, appended across sessions |
+| `<id>_<seed>.code.jsonl` | The code as played, one line per feature as it ends (`TrialCode` in `machine.ts`): the files that changed at each passed step check, at the first decision and at grading, each since the snapshot before; about 100 KB per session |
+| `<id>_<seed>.json` | At Finish: session plan, feature results, surveys, full event log |
+| `trials.csv` | At Finish: one row per measured feature, appended across sessions |
 
 A session that is aborted has a log but no bundle and no CSV rows. All timestamps are server receipt times. A pod that
-the platform starts again appends to the same log: `session_refused` when an earlier run got as far as a trial (the
+the platform starts again appends to the same log: `session_refused` when an earlier run got as far as a feature (the
 session isn't played again), `session_restarted` when it ended during the questionnaire. `session_start` carries the
 harness's git commit (`version`).
 
-Answers are graded on the code as played. When a question's script prints no answer on that code, the answer is
-missing (`null` in the bundle, an empty cell in `trials.csv`), not wrong.
+Answers are graded on the code as played. When a question's grading script prints no answer on that code, the answer
+is missing (`null` in the bundle, an empty cell in `trials.csv`), not wrong.
 
 ## Direct
 
 - **Before:** consent (online on Conditioner's entry page, locally in the questionnaire), demographics, NCS-6,
   attention check, S-TIAS.
-- **Per story:** plan approval, accept/reject, behaviour question, reversal, answer to the agent after a rejection,
-  three understanding questions with confidence (open case, dependency, interplay; `u1`–`u3` in `trials.csv`, in step
-  order), mental effort (Paas), "The agent stopped for my review at a good moment" (`pauseTiming`).
+- **Per feature:** plan approval, accept/reject, pause question, changed decision, answer to the agent after a
+  rejection, three end questions with confidence (the critical-point question, the builds-on question, the combination
+  question; `u1`–`u3` in `trials.csv`, in step order), mental effort (Paas), "The agent stopped for my review at a good
+  moment" (`pauseTiming`).
 - **After:** which of the two ways of working (a pause partway, or a review at the end) the participant preferred
   (`ranking`, favourite first) and how strongly (`strength`: 1 slightly, 2 clearly, 3 strongly), the order the two were
   shown in (`shown`, swapped for half the participants), per way of working "Reviewing at that point helped me
@@ -41,21 +42,22 @@ missing (`null` in the bundle, an empty cell in `trials.csv`), not wrong.
 
 ## Indirect
 
-- **Times:** plan, first decision, behaviour question, final review, per question.
+- **Times:** plan, first decision, pause question, final look, per question.
 - **Review behaviour:** changes view open, scroll coverage, files opened, hunks on screen for at least 1 s,
   terminal commands, test runs and failures, unfocused time, idle time (beyond 30 s), chat scroll-backs, tool
   expansions, clicks.
 - **Agent and server:** every model call (with the model that answered), checkpoint, hidden reminder, opencode event
   and blocked API request.
-- **Measurement windows:** `stage1` (scored review), `probe` (behaviour question), `final` (finished feature).
-- **The trial as played:** whether the code had the flaw at the first decision (`flawAtDecision`: present, absent,
-  unwritten when its step came after the pause, unknown) and in the graded code (`flawAtEnd`), from the flaw step's
-  behaviour question and the flaw check (`flawCheck` in `trial.json`); in a Correct trial "present" means the model made the wrong decision on its
-  own. Whether the open case came out as the outline settles it (`openCaseAsScripted`), and whether a step under review
-  was accepted after failing its check twice (`pauseStepForced`). Per item: whether its script printed an answer
-  (`uK_gradeable`) and whether that answer was none of the options and replaced a wrong one (`uK_adapted`).
+- **Measurement windows:** `stage1` (review before the first decision), `probe` (pause question), `final` (final look).
+- **The feature as played:** whether the code had the bug at the first decision (`flawAtDecision`: `present`, `absent`,
+  `unwritten` when its step came after the pause, `unknown`) and in the graded code (`flawAtEnd`), from the bug step's
+  pause question and the bug check (`flawCheck` in `trial.json`); in the `Correct` variant "present" means the model
+  made the wrong decision on its own. Whether the critical point came out as the agent's script settles it
+  (`openCaseAsScripted`), and whether a step under review was accepted after failing its check twice
+  (`pauseStepForced`). Per question: whether its grading script printed an answer (`uK_gradeable`) and whether that
+  answer was none of the options and replaced a wrong one (`uK_adapted`).
 
-"On screen" is not "read": the code-on-screen measures are an upper bound on attention. How long the flaw was on screen
+"On screen" is not "read": the code-on-screen measures are an upper bound on attention. How long the bug was on screen
 is not measured live: the per-hunk times in each `review_window` event, with the code as played (`code.jsonl`), give it
 afterwards.
 
@@ -73,7 +75,7 @@ database:
   a second (`recording_chunks`).
 - **Model traffic:** LiteLLM logs each request's time, tokens, cost and status under Conditioner's user ID
   (`LiteLLM_SpendLogs`), but not its text (`store_prompts_in_spend_logs: false`); the harness's own log has the calls.
-- **Session:** consent time, pod starts and stops, completion, and the study app's progress reports (phase and trial,
+- **Session:** consent time, pod starts and stops, completion, and the study app's progress reports (phase and feature,
   never answers).
 - **Compensation:** PayPal e-mail or matriculation number, in tables without the user ID or a timestamp.
 

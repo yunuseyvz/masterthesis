@@ -2,11 +2,11 @@
 
 Code for a master's thesis study on where a coding agent should pause for review. Participants work with an AI coding
 agent in [opencode](https://opencode.ai) v2: the real agent and its own web app, in a study build. A real model plays
-the agent live, following a hidden script per story (the Drehbuch), and stops for review where the condition says.
+the agent live, following a script per feature (the Drehbuch), and stops for review where the condition says.
 
 | Folder | What |
 |---|---|
-| `study-harness/` | The study harness: study server, the study build of opencode's web app, the project, the trials, the Docker image |
+| `study-harness/` | The study harness: study server, the study build of opencode's web app, the project, the features, the Docker image |
 | `shared/` | The study's types and the session plan generator |
 | `docs/` | [The study on one page](docs/overview.md), [study design](docs/study-design.md), [analysis plan](docs/analysis-plan.md), [stimuli](docs/stimuli.md), [harness](docs/harness.md), [Conditioner fork](docs/conditioner-fork.md), [data collected](docs/data.md) |
 | `conditioner/` | Submodule: the [Conditioner](https://github.com/mimuc/conditioner) fork that runs the online study (`git submodule update --init`) |
@@ -41,21 +41,21 @@ PARTICIPANT_ID=P1 STUDY_SEED=1 STUDY_GROUP=1 EXPORT_DIR=./exports ALLOW_READABLE
   npx -w study-harness/server tsx src/main.ts      # http://localhost:5185
 ```
 
-- `TRY_TRIAL=US1,MILESTONE,Flawed` puts one trial in place of the practice story.
-- `npx tsx src/live-run.ts --story US1 --variant Flawed` (in `study-harness/server`) plays one story without a
-  participant and reports how the agent kept to the Drehbuch.
+- `TRY_TRIAL=US1,MILESTONE,Flawed` replaces the practice feature with a measured one.
+- `npx tsx src/live-run.ts --story US1 --variant Flawed` (in `study-harness/server`) plays one feature without a
+  participant and reports how the agent kept to its script.
 - `npx tsx src/session-run.ts` (in `study-harness/server`) plays a whole session with the real agent and no browser;
   `study-harness/scripts/play-session.py` clicks through a running session in Chromium (Playwright). Both are
   mechanical tests of the flow; their data mean nothing.
-- `AGENT=fake` runs the study flow without opencode or a model (no agent UI): the fake agent writes each story's
+- `AGENT=fake` runs the study flow without opencode or a model (no agent UI): the fake agent writes each feature's
   reference code. For working on the flow, and in tests.
 
 ## Documentation
 
-- [docs/study-design.md](docs/study-design.md): research question, why critical points, milestone criterion, conditions,
-  hypotheses.
+- [docs/study-design.md](docs/study-design.md): research question, why critical points, critical-point criterion,
+  conditions, hypotheses.
 - [docs/analysis-plan.md](docs/analysis-plan.md): the planned analysis, fixed before data collection.
-- [docs/stimuli.md](docs/stimuli.md): how stories and questions are made, and the provenance of the existing ones.
+- [docs/stimuli.md](docs/stimuli.md): how features and questions are made, and the provenance of the existing ones.
 - [docs/harness.md](docs/harness.md): how the harness is built, isolation, deployment.
 - [docs/conditioner-fork.md](docs/conditioner-fork.md): what the Conditioner fork adds to upstream, and why.
 - [docs/data.md](docs/data.md): what is recorded.

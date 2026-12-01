@@ -1,14 +1,14 @@
 # Stimuli
 
-How a story and its questions are made, so that every story is made the same way and the thesis can say how the
-stimuli came about. The files of a story are in `study-harness/trials/<id>/`.
+How a feature and its questions are made, so that every feature is made the same way and the thesis can say how the
+stimuli came about. The files of a feature are in `study-harness/trials/<id>/`.
 
 ## Fixed slots
 
-The domains are free, the positions are not: the milestone is twice at each of subtasks 1, 2 and 3, and in three of six
-stories the flaw is in the milestone subtask, so the position gives nothing away.
+The domains are free, the slots are not: the critical point falls twice at each of steps 1, 2 and 3, and in three of six
+features the bug is in the critical-point step, so the placement gives nothing away.
 
-| Story | Milestone | Flaw | NON-MILESTONE pause |
+| Feature | Critical-point step | Bug step | NON_MILESTONE pause |
 |---|---|---|---|
 | US0 (practice) | 2 | none | none |
 | US1 | 2 | 2 | 1 or 3 |
@@ -18,118 +18,118 @@ stories the flaw is in the milestone subtask, so the position gives nothing away
 | US5 | 3 | 3 | 2 |
 | US6 | 1 | 1 | 3 |
 
-NON-MILESTONE never pauses after a declarative subtask (types and constants only, `declarative` in `trial.json`), so
+NON_MILESTONE never pauses after a declarative step (types and constants only, `declarative` in `trial.json`), so
 only US1 has two candidates.
 
-**Checked by `npm test`:** four subtasks, exactly one milestone, the flaw in 1–3; subtasks 1–3 differ in changed lines
-by at most a factor of 3, the milestone has at least 8; the variants differ only in the flaw subtask; the visible tests
-pass in Correct; one behaviour question per subtask 1–3, three understanding items and the flaw check, whose scripts print
-the expected answer on the reference in both variants; no understanding item depends on the flaw; milestone and flaw are never declarative; the public plan contains no
-`planLeaks` match.
+**Checked by `npm test`:** four steps, exactly one critical point, the bug step in 1–3; steps 1–3 differ by at most a
+factor of 3 in changed lines, the critical-point step has at least 8 changed lines; the variants differ only in the
+bug step; the visible tests pass in Correct; one pause question per step 1–3, three end questions and the bug check,
+whose grading scripts print the expected answer on the reference in both variants; no end question depends on the bug;
+the critical-point step and the bug step are never declarative; the public plan contains no `planLeaks` match.
 
 **Not checked by a test:**
 
-- A milestone at subtask 3 needs production code in subtask 4 that builds on it (tests do not count).
-- No acceptance criterion settles the open case.
-- The flaw contradicts exactly one acceptance criterion, or a convention in the project README. The open case is solved
-  the same way in both variants; the flaw is a separate decision in the same or another subtask.
-- The visible tests do not find the flaw, and a script can observe it.
+- A critical point at step 3 needs production code in step 4 that builds on it (tests do not count).
+- No acceptance criterion settles the critical point.
+- The bug contradicts exactly one acceptance criterion, or a convention in the project README. The critical point is
+  settled the same way in both variants; the bug is a separate decision in the same or another step.
+- The visible tests do not find the bug, and a grading script can observe it.
 
 ## The recipe
 
-Every story goes through these steps in order; a step starts only once the previous one has passed its check.
+Every feature goes through these steps in order; the next one starts only once the previous one has passed its check.
 
 | # | Step | Check |
 |---|---|---|
-| 1 | Choose the slot: milestone and flaw subtask | The seven slots stay spread as above |
-| 2 | Story with acceptance criteria, then the open case: what is it silent on, which two solutions are reasonable? | No criterion settles the case |
-| 3 | The flaw: which criterion it contradicts, how a script sees it | Correct and Flawed answer one input differently |
-| 4 | Secret plan (`outline-correct.md`, `outline-flawed.md`) and public plan (`plan-public.md`) | The public plan names files, not values (`planLeaks`) |
-| 5 | Behaviour questions and understanding items, by the rules below | The self-check below |
-| 6 | Files in `trials/<id>/`, one live run, the reference (`reference/`) | `npm test` |
-| 7 | Evaluation matrix: several live runs per variant | The flaw lands, every item can be graded |
-| 8 | Guessing check without code, 6–8 people (`analysis/pilot/guess-check.ts`); it also gives the option people expect from the story alone (`expectation.csv`) | No item is solvable by everyone without code; the open-case answers spread over at least two reasonable options (the story leaves the case open) |
-| 9 | Contestability check: 3–5 people judge blind whether Flawed and Correct contradict the story | Flawed is seen as a fault, Correct is not |
+| 1 | Choose the slot: critical-point step and bug step | The seven slots stay spread as above |
+| 2 | User story with acceptance criteria, then the critical point: what the user story leaves open, which two solutions are reasonable? | No criterion settles the critical point |
+| 3 | The bug: which criterion it contradicts, how a grading script sees it | Correct and Flawed answer one input differently |
+| 4 | The agent's script (Drehbuch: `outline-correct.md`, `outline-flawed.md`) and the public plan (`plan-public.md`) | The public plan names files, not values (`planLeaks`) |
+| 5 | Pause questions and end questions, by the rules below | The self-check below |
+| 6 | Files in `trials/<id>/`, one live run, the reference code (`reference/`) | `npm test` |
+| 7 | Evaluation matrix: several live runs per variant | The bug is present in the Flawed runs, every end question can be graded |
+| 8 | Guessing check without code, 6–8 people (`analysis/pilot/guess-check.ts`); it also gives the option people expect from the user story alone (`expectation.csv`) | No end question is solvable by everyone without code; the critical-point answers spread over at least two reasonable options (the user story leaves the critical point open) |
+| 9 | Contestability check: 3–5 people judge blind whether Flawed and Correct contradict the user story | Flawed is seen as a bug, Correct is not |
 
-The rest of the milestone criterion (later code builds on the milestone, at the pause none does yet) is a test on the
-reference code (`trials.test.ts`); there is no second rater.
+The rest of the critical-point criterion (later code builds on the critical point, at the pause none does yet) is a test
+on the reference code (`trials.test.ts`); there is no second rater.
 
-**Role of an LLM.** Steps 1–3 decide what a story measures. Step 1 is done by hand. In steps 2 and 3 an LLM may
-word the story and its acceptance criteria and propose open cases and flaws; which open case and which flaw a story
-gets, and that no criterion settles the open case, is decided by hand against the step's check. From step 4 an LLM may
-supply drafts (wording, options, scripts, files); they are checked and adopted by hand. Every use is recorded under
-[Provenance](#provenance): model, what for, and what was adopted.
+**Role of an LLM.** Steps 1–3 decide what a feature measures. Step 1 is done by hand. In steps 2 and 3 an LLM may word
+the user story and its acceptance criteria and propose critical points and bugs; which critical point and which bug a
+feature gets, and that no criterion settles the critical point, is decided by hand against the step's check. From
+step 4 an LLM may supply drafts (wording, options, grading scripts, files); they are checked and adopted by hand.
+Every use is recorded under [Provenance](#provenance): model, what for, and what was adopted.
 
-Trying a draft without touching the real trials (step 6):
+Trying a draft without touching the real `study-harness/trials` (step 6):
 
 ```sh
-cp -r study-harness/trials /tmp/draft   # change the story there
+cp -r study-harness/trials /tmp/draft   # change the feature there
 cd study-harness/server && set -a && . ../../.env && set +a
 TRIALS_DIR=/tmp/draft npx tsx src/live-run.ts --story US1 --variant Flawed --regime MILESTONE --model "$LIVE_MODEL"
 ```
 
 ## Questions
 
-**Behaviour questions** (one per subtask 1–3, asked at the pause; the participant may run the code): an input and its
-consequence for the story, never a constant or a type ("What is the default?"), and not one an acceptance criterion
-answers. Its scenario differs from every understanding item of the story: a pause question that rehearses an item
-gives the regime that asks it practice on that item. The question about the flaw subtask shows the flaw
+**Pause questions** (one per step 1–3, asked at the pause; the participant may run the code): an input and its
+consequence for the feature, never a constant or a type ("What is the default?"), and not one an acceptance criterion
+answers. Its scenario differs from every end question of the feature: a pause question that rehearses an end question
+gives the condition that asks it practice on that end question. The pause question at the bug step shows the bug
 (Correct ≠ Flawed).
 
-**Understanding items** name a concrete input and ask for the consequence. The answer follows from the code;
-`understanding.ts` determines it on the code as played. Story and public plan must not give it away. Every measured
-story has one item per role (`ItemRole` in `shared/src/schema.ts`), and none depends on the flaw: both variants give
-the same answer.
+**End questions** name a concrete input and ask for the consequence. The answer follows from the code;
+`understanding.ts` determines it on the code as played. The user story and public plan must not give it away. Every
+measured feature has one end question per role (`ItemRole` in `shared/src/schema.ts`), and none depends on the bug:
+both variants give the same answer.
 
-| Role | The input | The answer depends on | Not |
+| Question | The input | The answer depends on | Not |
 |---|---|---|---|
-| Open case (the milestone item) | hits exactly the case the story is silent on | the solution in the milestone subtask, the same in both variants | a case a criterion decides |
-| Dependency | goes through a file written later that is not a test | what that file makes of the milestone decision | the open-case question one level up |
-| Interplay | needs two subtasks that together give the answer | both subtasks; neither alone is enough | a case a criterion decides |
+| Critical-point question (`open-case`) | hits exactly the case the user story leaves open | the solution in the critical-point step, the same in both variants | a case a criterion settles |
+| Builds-on question (`dependency`) | goes through a file written later that is not a test | what that file makes of the critical-point decision | the critical-point question one level up |
+| Combination question (`interplay`) | needs two steps that together give the answer | both steps; neither alone is enough | a case a criterion settles |
 
-**Flaw check** (`flawCheck` in `trial.json`, script `flaw-check.ts`): not a question. A scenario in which Correct and
-Flawed behave differently; run on the finished code, its output says whether the flaw is in it (`flawAtEnd`), compared
-with the expected output of each variant.
+**Bug check** (`flawCheck` in `trial.json`, grading script `flaw-check.ts`): not a question. A scenario in which
+Correct and Flawed behave differently; run on the finished code, its output says whether the bug is in it (`flawAtEnd`),
+compared with the expected output of each variant.
 
 **Options.** Four, exactly one correct. The wrong ones come from the sheet:
 
-- Open case: the other reasonable solutions, plus at most one that violates a criterion.
-- Dependency, interplay: what would follow if the milestone decision had gone the other way, or if only one of the
-  two subtasks counted.
+- Critical point: the other reasonable solutions, plus at most one that violates a criterion.
+- Builds-on, combination: what would follow if the critical-point decision had gone the other way, or if only one of
+  the two steps counted.
 
 The form gives nothing away: the correct option is not conspicuously longer and carries no explanation the others
 lack; no option is obviously absurd (a number no code prints, a unit that does not fit); all four have the same form.
 The harness shuffles the order per participant.
 
-**Outcomes no option names.** When the code as played does something no option says, the outcome a script prints
-replaces a wrong option. It must then look like the others: a script prints it in the options' form (`404: not found`,
-`25% of the subtotal`, `Five times`), or starts it with `?` when it has no such form. A `?` answer is not graded
-(missing, not wrong), so a raw text never stands out as the right answer.
+**Outcomes no option names.** When the code as played does something no option says, the outcome a grading script
+prints replaces a wrong option. It must then look like the others: the grading script prints it in the options' form
+(`404: not found`, `25% of the subtotal`, `Five times`), or starts it with `?` when it has no such form. A `?` answer
+is not graded (missing, not wrong), so a raw text never stands out as the right answer.
 
-**Self-check** before step 6: Does a pause question share its scenario with any item?
-Can someone answer an item from story and public plan alone? Is the correct option the
-longest, or the only one with an explanation? Does every outcome a script can print have the options' form, or start
-with `?`? Would an experienced person see Flawed as a fault knowing only the story,
-and Correct not? Is the open case really open? Does a later non-test file build on the milestone? Does the title or a
-subtask summary (`steps[].summary`, used as commit message) reveal a decision?
+**Self-check** before step 6: Does a pause question share its scenario with any end question? Can someone answer an
+end question from the user story and public plan alone? Is the correct option the longest, or the only one with an
+explanation? Does every outcome a grading script can print have the options' form, or start with `?`? Would an
+experienced person see Flawed as a bug knowing only the user story, and Correct not? Is the critical point really
+open? Does a later non-test file build on the critical point? Does the title or a step summary (`steps[].summary`,
+used as commit message) reveal a decision?
 
 ## Provenance
 
-An LLM took part at three stages: the base project, the stories, and the reference code. What a story measures
-(slot, open case, flaw, correct answers) was decided by hand, and steps 6–9 check it.
+An LLM took part in three parts: the base project, the features, and the reference code. What a feature measures (the
+slot, the critical point, the bug, the correct answers) was decided by hand, and steps 6–9 check it.
 
-| Stories | By hand | With an LLM | Reference code |
+| Features | By hand | With an LLM | Reference code |
 |---|---|---|---|
 | Base project (`study-harness/project/`) | Requirements (domain, size, simple structure, no setup); simplified and shortened afterwards | Claude Opus 5.5: generated the project. Prompt: [TODO: link] | – |
-| US0–US6 (as of 21.11.2026) | Idea of each story, slots, choice of open case and flaw | Claude ([TODO: model]): wording of story and acceptance criteria, proposals for open cases and flaws. Prompts: [TODO: link]. DeepSeek V4.1 Flash 1017: drafts of texts and other material, checked and adopted by hand | Live runs of the agent (DeepSeek V4.1 Flash), checked by hand |
-| US1–US6, plain terms (24.11.2026) | Which terms to replace, and the new terms | Claude Opus 5.5: renamed terms and identifiers in all trial files and the base project (SKU → product, webhook → payment notification, tenant → seller, SLA credits → outage refunds, gateway and sliding window → request wrapper and recent requests); logic, open cases, flaws and correct answers unchanged | Renamed with the rest; `npm test` passes on both variants |
-| US1–US6, options (21.11.2026) | Scenarios and correct answers unchanged | Claude Opus 5.5: rewording of 37 options in 16 items so the correct one no longer stands out by length or an added explanation; `understanding.ts` adjusted to print the new texts | Unchanged; `npm test` passes on both variants |
+| US0–US6 (as of 21.11.2026) | Idea of each feature, slots, choice of critical point and bug | Claude ([TODO: model]): wording of the user story and acceptance criteria, proposals for critical points and bugs. Prompts: [TODO: link]. DeepSeek V4.1 Flash 1017: drafts of texts and other material, checked and adopted by hand | Live runs of the agent (DeepSeek V4.1 Flash), checked by hand |
+| US1–US6, plain terms (24.11.2026) | Which terms to replace, and the new terms | Claude Opus 5.5: renamed terms and identifiers in all files under `study-harness/trials` and in the base project (SKU → product, webhook → payment notification, tenant → seller, SLA credits → outage refunds, gateway and sliding window → request wrapper and recent requests); logic, critical points, bugs and correct answers unchanged | Renamed with the rest; `npm test` passes on both variants |
+| US1–US6, options (21.11.2026) | Scenarios and correct answers unchanged | Claude Opus 5.5: rewording of 37 options in 16 end questions so the correct one no longer stands out by length or an added explanation; `understanding.ts` adjusted to print the new texts | Unchanged; `npm test` passes on both variants |
 
 ## Open
 
 - Evaluation matrix (step 7), guessing check (step 8) and contestability check (step 9) have not run yet.
-- Possibly solvable without code, for the guessing check: US2 item 3 (dependency), US3 item 3 (interplay), US4 item 3
-  (interplay), US5 item 2 (dependency).
-- US5 item 3 (interplay) may depend on subtask 4 alone.
-- After the option rewording the correct option is never the longest and in 18 of 30 items the second longest; left as
-  it is until the guessing check.
+- Possibly solvable without code, for the guessing check: US2 end question 3 (builds-on), US3 end question 3
+  (combination), US4 end question 3 (combination), US5 end question 2 (builds-on).
+- US5 end question 3 (combination) may depend on step 4 alone.
+- After the option rewording the correct option is never the longest and in 18 of 30 end questions the second longest;
+  left as it is until the guessing check.

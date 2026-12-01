@@ -208,7 +208,7 @@ export function StudyGate(props: ParentProps) {
         </Match>
         <Match when={active()}>
           <Show when={view()!.debugTag}>
-            <div data-study-tag title="regime · variant (experimenter view)">
+            <div data-study-tag title="condition · variant (experimenter view)">
               {view()!.participantId} {view()!.debugTag}
             </div>
           </Show>

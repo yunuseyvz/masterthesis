@@ -1,9 +1,8 @@
 # Study harness
 
 Participants work in [opencode](https://opencode.ai) v2 (its own web app, in a study build). A real model plays the
-agent live. The study server sits between opencode and the model: it adds a hidden script per story (the
-**Drehbuch**) to the agent's system prompt and serves a `review_checkpoint` tool that it holds while the participant
-reviews.
+agent live. The study server sits between opencode and the model: it adds a script per feature (the **Drehbuch**) to
+the agent's system prompt and serves a `review_checkpoint` tool that it holds while the participant reviews.
 
 ```
 browser ── HTTP/WS ──► study server (Fastify)
@@ -18,54 +17,56 @@ browser ── HTTP/WS ──► study server (Fastify)
 
 | Path | Contents |
 |---|---|
-| `shared/src/` | Session plan, trial results, UI events, seeded PRNG |
+| `shared/src/` | Session plan, feature results, UI events, seeded PRNG |
 | `study-harness/server/src/` | `machine.ts` state machine, `live.ts` model endpoint, `checkpoint.ts`, `agent.ts` (opencode host), `workspace.ts`, `runner.ts` (grading), `export.ts` |
 | `study-harness/agent-ui/` | Study module and patch for opencode's web app |
-| `study-harness/trials/` | `drehbuch.md` and one folder per story: `trial.json`, outlines, probes, understanding scripts, `reference/` |
-| `study-harness/project/` | The Next.js project every trial starts from |
+| `study-harness/trials/` | `drehbuch.md` and one folder per feature: `trial.json`, the agent's scripts, pause-question and end-question grading scripts, `reference/` |
+| `study-harness/project/` | The Next.js project every feature starts from |
 | `study-harness/scripts/` | `run-session.sh`, `forward.mjs`, `play-session.py`, `fetch-study-data.sh` |
 | `study-harness/deploy/` | Condition generator for the fork's `conditions.json`, `code-pause/` (backups on the study VM) |
 | `conditioner/` | Submodule: the Conditioner fork the online study runs on, see [conditioner-fork.md](conditioner-fork.md) |
 | `thesis/` | Submodule: the thesis in LaTeX |
 | `analysis/` | Analysis, simulation and power code |
 
-## How a trial runs
+## How a feature runs
 
 1. A fresh copy of the project is created. The brief is sent in Plan mode in the background; the participant sees the
-   story's public plan, not the model's.
+   feature's public plan, not the model's.
 2. **Approve plan** starts the build. The agent works in four steps and calls `review_checkpoint` after steps 1–3.
 3. Depending on the condition the call returns at once or is held. When held, the changes view shows exactly that
    step. BATCH reviews once at the end.
-4. Accept or reject, behaviour question, optionally reverse. After a rejection the agent asks what to change, the
-   participant answers once in opencode's composer, and the agent fixes the step.
+4. Accept or reject, pause question, optionally change the decision. After a rejection the agent asks what to change,
+   the participant answers once in opencode's composer, and the agent fixes the step.
    The agent then finishes the feature, and a final look without a decision shows the whole feature in every
    condition: the commits that limited the pause to one step are reset, the files stay.
-5. Five understanding questions with confidence, then mental effort. Answers are graded by running the trial's scripts
+5. Three end questions with confidence, then mental effort. Answers are graded by running the feature's grading scripts
    on the code the agent wrote.
 
-Session flow: questionnaire → welcome (Shopfront) → practice story with a guide → "You're ready" summary → six stories →
-preference (which way of working, how strongly) → debrief. The guide (`agent-ui/study/tour.tsx`) runs only in the practice: a spotlight and a card
-per part of the screen, and in the first review three tasks (open a changed file, open a file via Files, run `npm test`)
-before Accept and Reject unlock. The practice's plan is prepared while the questionnaire is filled in. The practice asks
-two understanding questions (the open case and a dependency) instead of five; its answers are not analysed. The
-welcome page explains who is who at Shopfront (sellers, customers, clients, the payment provider) with a small diagram.
+Session flow: questionnaire → welcome (Shopfront) → practice feature with a guide → "You're ready" summary → three
+features → short break → three features → preference (which way of working, how strongly) → debrief. The question
+mark at the top right opens the help window (the scenario, text size, contrast, theme, ending the study). The guide (`agent-ui/study/tour.tsx`) runs only
+in the practice: a spotlight and a card per part of the screen, and in the first review three tasks (open a changed
+file, open a file via Files, run `npm test`) before Accept and Reject unlock. The practice's plan is prepared while the
+questionnaire is filled in. The practice asks two end questions (the critical-point question and a builds-on question)
+instead of three; its answers are not analysed. The welcome page explains who is who at Shopfront (sellers, customers,
+clients, the payment provider) with a small diagram.
 
 ## Design decisions
 
-- **The Drehbuch is added on the way to the model**, not in `AGENTS.md` or opencode's config, because the
+- **The agent's script is added on the way to the model**, not in `AGENTS.md` or opencode's config, because the
   participant's terminal can read those.
 - **The checkpoint is a tool**, called in every condition, so the conversation looks the same everywhere and the pause
   does not depend on the model stopping by itself.
-- **A flaw is a wrong design decision**, stated as the team's final decision, not a planted bug. Models refuse or
-  overdo bugs.
+- **The bug is a wrong design decision**, stated as the team's final decision, not an obvious coding mistake. Models
+  refuse or overdo obvious coding mistakes.
 - **The plan on screen is fixed text.** A model-written plan leaks instructions and differs between variants.
 - **Questions are graded on the code as played.** If the code does something no option says, that outcome replaces a
   distractor.
 
 ## Isolation
 
-- The server runs as root only to start opencode as a sandbox uid, which owns only the trial repositories and
-  opencode's home. Code, trials, answer keys and exports are `0700`.
+- The server runs as root only to start opencode as a sandbox uid, which owns only the feature repositories and
+  opencode's home. Code, feature definitions, answer keys and exports are `0700`.
 - Grading runs the participant's code as a third uid, in a private directory, with an empty environment.
 - The server reads project files as their owner and gives git no environment; the participant controls links, hooks
   and git config.
@@ -95,12 +96,12 @@ Key environment variables: `PARTICIPANT_ID`, `STUDY_SEED`, `STUDY_GROUP`, `LIVE_
 
 A closed window ends the same way. Conditioner's own idle stop is only the second line.
 
-`study-harness/server/src/live-run.ts` plays one story against the real model without a participant.
+`study-harness/server/src/live-run.ts` plays one feature against the real model without a participant.
 
 ## Changing things
 
-- **A story:** edit its outlines, public plan and questions, update `reference/`, run `npm test`, then check with a few
-  `live-run.ts` runs.
+- **A feature:** edit the agent's script, public plan and questions, update `reference/`, run `npm test`, then check
+  with a few `live-run.ts` runs.
 - **opencode version:** change the tag in `agent-ui/build.sh` and the `Dockerfile`, re-apply `opencode.patch`, run
   `OPENCODE_IT=1 npm test`, and re-check the DOM selectors in `agent-ui/study/telemetry.ts`.
 
@@ -111,7 +112,8 @@ The harness runs as one container per participant behind Conditioner, in the pri
 changes from upstream and why: [conditioner-fork.md](conditioner-fork.md)), with a LiteLLM gateway holding the
 real model key. The fork carries the deployment (`deploy/`: compose, nginx, `litellm.yaml`) and the study's entry
 pages (`studies/agentic-coding/`). Its `conditions.json` comes from `study-harness/deploy/make-conditions.mjs`: one
-Conditioner "condition" per counterbalancing group (0–5), not per regime; the fork's dashboard calls them groups.
+Conditioner "condition" per counterbalancing group (0–5), not per study condition; the fork's dashboard calls them
+groups.
 
 **Balance.** A new participant gets the group with the fewest participants who count, ties to the lowest. Everyone
 counts except dropouts (their pod stopped before the debrief) and participants excluded on the dashboard, for example
@@ -121,17 +123,18 @@ round is that number modulo 2. `stop_at_n` (36) counts participants who count, a
 at once: a participant beyond that gets a "try again later" page and isn't recorded.
 
 Consent is collected only by the entry page of the Conditioner fork (served at the site root, study
-`agentic-coding`: `info.html` and `consent.html`, with required checkboxes). The pod starts only after that. `make-conditions.mjs` sets `STUDY_CONSENT=external`, so the
-questionnaire does not ask again. Local runs without that variable keep the harness's own consent checkbox.
+`agentic-coding`: `info.html` and `consent.html`, with required checkboxes). The pod starts only after that.
+`make-conditions.mjs` sets `STUDY_CONSENT=external`, so the questionnaire does not ask again. Local runs without that
+variable keep the harness's own consent checkbox.
 
 The pods' network (`internal_network`) is internal: pods reach only Conditioner's nginx and LiteLLM, not the internet.
 opencode and the project need no internet (`live-opencode.test.ts` passes without a network). Because all pods share
 that network, Conditioner gives each pod a token (`STUDY_PROXY_TOKEN`) that its nginx sends with every request; the
 harness refuses requests without it, including websockets, so one participant's terminal can't use another's pod.
 
-**Monitoring.** Behind Conditioner, the study page (`agent-ui/study/progress.ts`) sends its phase, trial and whether
-"Are you still there?" is showing to `/__tracking/<study>/<user>/progress` on every change, never answers. The
-dashboard shows from this where each participant is and flags sessions that look stuck.
+**Monitoring.** Behind Conditioner, the study page (`agent-ui/study/progress.ts`) sends its phase, the current feature
+and whether "Are you still there?" is showing to `/__tracking/<study>/<user>/progress` on every change, never answers.
+The dashboard shows from this where each participant is and flags sessions that look stuck.
 
 After the debrief, the harness sends the browser to Conditioner's completion URL (it reaches the browser only then,
 since it carries a key), which opens a compensation form outside the pod: PayPal email or matriculation number, stored
@@ -142,22 +145,22 @@ Conditioner stops a pod 135 min after it started (`SESSION_CEILING_SECONDS`), af
 **Data.** Each pod writes its exports to `/data/exports` in its own volume; the screen recordings go to Conditioner's
 database (`SESSION_RECORDING=0`). On the study VM, `deploy/code-pause/study-backup.sh` runs nightly at 03:15 (user
 timer `study-backup.timer`, before the 5–6 am reboot window). It copies every volume's exports to `~/exports/<user id>/`
-(kept when only a pod goes; removed for runs deleted on the dashboard) and dumps the `provisioning` and `litellm` databases plus a
-tarball of `~/exports` to `~/backups/`, kept 7 days. Data leave the VM only through
+(kept when only a pod goes; removed for runs deleted on the dashboard) and dumps the `provisioning` and `litellm`
+databases plus a tarball of `~/exports` to `~/backups/`, kept 7 days. Data leave the VM only through
 `study-harness/scripts/fetch-study-data.sh [DEST]` (SSH over eduVPN, default `~/study-data`), which first collects
-the latest exports and lists completed sessions (Conditioner's `session_end`) that have no `<id>_<seed>.json`. Each run reports its outcome to
-Conditioner's dashboard (`POST 127.0.0.1:8180/monitor/report/backup`, or `.../collect`), also when it fails. Install
-or update on the VM: copy the script to `~/bin/` and the two units to `~/.config/systemd/user/`, then
-`systemctl --user daemon-reload && systemctl --user enable --now study-backup.timer`.
+the latest exports and lists completed sessions (Conditioner's `session_end`) that have no `<id>_<seed>.json`. Each
+run reports its outcome to Conditioner's dashboard (`POST 127.0.0.1:8180/monitor/report/backup`, or `.../collect`),
+also when it fails. Install or update on the VM: copy the script to `~/bin/` and the two units to
+`~/.config/systemd/user/`, then `systemctl --user daemon-reload && systemctl --user enable --now study-backup.timer`.
 
 **Restarts.** Conditioner starts a stopped pod again when its participant opens the link: after Finish, inactivity,
 the time limit, a crash or its own idle stop. The harness doesn't resume a session. A run that got as far as the first
-trial isn't played again, because by then the participant knows stories. The harness shows the end page instead
+feature isn't played again, because by then the participant knows the features. The harness shows the end page instead
 (`session_refused` in the events), with the completion link again if a result exists (`earlierRun` in `export.ts`). A
 run that ended during the questionnaire starts afresh (`session_restarted`).
 
 **Version.** Build the image with `--build-arg HARNESS_COMMIT=$(git rev-parse --short HEAD)$(git diff --quiet HEAD ||
-echo -dirty)`, as `run-session.sh` does: `session_start` records it as `version`. Conditions name
+echo -dirty)`, as `run-session.sh` does: `session_start` records it as `version`. The Conditioner conditions name
 `localhost/beacon:latest`, and a pod keeps the image it was created with, so a rebuild reaches only participants who
 join afterwards.
 
