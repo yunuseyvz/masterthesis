@@ -478,6 +478,19 @@ describe("a participant who has gone (server protection)", () => {
     expect(s.events.find((e) => e.type === "session_abandoned")!.data).toMatchObject({ reason: "session_limit" });
   });
 
+  it("lets the participant end the study from the help window, keeping the data so far as withdrawn", async () => {
+    const clock = { t: 0 };
+    const s = mk(clock);
+    expect(() => s.withdraw()).toThrow(); // not before the introduction
+    await s.act(PRESURVEY);
+    await s.act({ type: "begin" });
+    await s.act({ type: "approvePlan" });
+    expect(s.withdraw()).toBe("abandoned");
+    expect(s.view()).toMatchObject({ phase: "abandoned", withdrawn: true });
+    expect(s.events.find((e) => e.type === "session_abandoned")!.data).toMatchObject({ reason: "withdrawn" });
+    expect(() => s.withdraw()).toThrow();
+  });
+
   it("finishes normally when the participant leaves at the debrief, since everything is recorded", async () => {
     const clock = { t: 0 };
     const s = mk(clock);

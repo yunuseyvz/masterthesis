@@ -33,8 +33,12 @@ missing (`null` in the bundle, an empty cell in `trials.csv`), not wrong.
   shown in (`shown`, swapped for half the participants), per way of working "Reviewing at that point helped me
   understand the code" and "Stopping for the review interrupted my work" (`statements.PAUSE` / `statements.END`, 1–7),
   optional comment.
-- **Break and scenario:** the break after the third feature (`break_shown`, `break_done` with its length), and each
-  time the scenario was opened or closed with the info button (`ui_info`, with the phase).
+- **Break and help window:** the break after the third feature (`break_shown`, `break_done` with its length); each
+  time the help window (question mark, top right) was opened or closed (`ui_info`, with the phase); each change of
+  text size, contrast or theme there (`ui_a11y`: text size can change reading times).
+- **Ended by the participant:** "End the study" in the help window, after a confirmation, closes the session as
+  `session_abandoned` with `reason: "withdrawn"`; the data so far are kept, and the participant is replaced like any
+  dropout.
 
 ## Indirect
 

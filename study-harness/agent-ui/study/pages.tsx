@@ -174,15 +174,16 @@ function ShopMap() {
   )
 }
 
-// The role-play: shown on the welcome page and again behind the info button (ScenarioButton), so it names no decision
-// of a story.
-export function Scenario() {
+// The role-play: shown on the welcome page and again in the help window (gate.tsx), so it names no decision of a story.
+// columns: side by side, for the help window, so that it fits without scrolling.
+export function Scenario(props: { columns?: boolean }) {
   return (
     <>
       <p data-study-intro>
         You have just joined <b>Shopfront</b> as a developer. An AI coding agent implements the team's user stories, and
         a developer reviews its work before it ships. This week, that developer is you.
       </p>
+      <div data-study-scenario data-columns={props.columns === true}>
       <section data-study-panel>
         <div data-study-step>Who is who at Shopfront</div>
         <p>Shopfront is an online marketplace, similar to eBay or Etsy. Your team builds and runs the platform.</p>
@@ -202,6 +203,7 @@ export function Scenario() {
           </div>
         </div>
       </section>
+      <div data-study-scenario-side>
       <section data-study-panel>
         <div data-study-step>Your job for each feature</div>
         <ol data-study-steps>
@@ -237,6 +239,8 @@ export function Scenario() {
             a feature. Take the time you would take at work.
           </p>
         </section>
+      </div>
+      </div>
       </div>
     </>
   )
@@ -630,6 +634,14 @@ export function StudyPage() {
               <Button variant="submit" size="large" onClick={() => window.location.assign("/")}>Start again</Button>
             </div>
           </Show>
+        </Card>
+      </Match>
+      <Match when={view()!.phase === "abandoned" && view()!.withdrawn}>
+        <Card title="You have ended the study">
+          <p>
+            Thank you for your time. What you did so far is kept under your participant ID, <code>{view()!.participantId}</code>.
+            If you want it deleted, or have questions, write to <Contact /> and give that ID. You can close this window.
+          </p>
         </Card>
       </Match>
       <Match when={view()!.phase === "abandoned"}>

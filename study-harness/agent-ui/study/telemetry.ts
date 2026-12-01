@@ -16,6 +16,7 @@ type UiEvent =
   | { type: "chat_scroll"; data: { back: boolean } }
   | { type: "tool_expand"; data: { label: string } }
   | { type: "info"; data: { open: boolean } }
+  | { type: "a11y"; data: { setting: "textSize" | "contrast" | "theme"; value: string } }
 
 function send(e: UiEvent) {
   // The practice guide (tour.tsx) listens too.
@@ -23,8 +24,9 @@ function send(e: UiEvent) {
   void fetch("/_study/event", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(e), keepalive: true }).catch(() => {})
 }
 
-// The scenario window (info button) opened or closed: its time is not reading time.
+// The help window (question mark) opened or closed: its time is not reading time.
 export const logInfo = (open: boolean) => send({ type: "info", data: { open } })
+export const logA11y = (setting: "textSize" | "contrast" | "theme", value: string) => send({ type: "a11y", data: { setting, value } })
 
 const REVIEW = '[data-component="session-review-v2"], [data-component="session-review"]'
 // The changes view only: the file browser ("Open file") uses the same panel component, and both stay in the page.

@@ -131,7 +131,7 @@ body[data-study] [data-slot="titlebar-tab-item"]:not([data-active="true"]) {
 [data-study-card] p {
   margin: 0;
   line-height: 1.6;
-  color: var(--text-weak);
+  color: var(--text-base);
   max-width: 64ch;
 }
 [data-study-card] p[data-study-question] {
@@ -551,8 +551,28 @@ body[data-study] [data-slot="titlebar-tab-item"]:not([data-active="true"]) {
   color: var(--text-base);
 }
 
-/* Info button (top right, in the empty end of opencode's title bar): the scenario again, on demand. */
-[data-study-info] {
+/* Readable labels and panel text: the weak grey was hard to read on the raised panels. */
+[data-study-step] {
+  color: var(--text-base);
+  font-weight: 600;
+}
+[data-study-panel] p,
+[data-study-roles] span,
+[data-study-steps] li > span {
+  color: var(--text-base);
+}
+
+/* High contrast (help window): the study's grey text becomes the strongest text colour, borders get stronger. */
+html[data-study-contrast="high"] {
+  --text-weak: var(--text-strong);
+  --text-weaker: var(--text-strong);
+  --text-base: var(--text-strong);
+  --border-weak-base: var(--text-weak);
+  --border-base: var(--text-strong);
+}
+
+/* Help window: question mark at the empty end of opencode's title bar. */
+[data-study-help] {
   position: fixed;
   top: 8px;
   right: 16px;
@@ -562,17 +582,195 @@ body[data-study] [data-slot="titlebar-tab-item"]:not([data-active="true"]) {
   border-radius: 50%;
   border: 1px solid var(--border-base, #8884);
   background: var(--background-base, var(--background-weak));
-  color: var(--text-base);
-  font: 600 14px/1 Georgia, serif;
-  font-style: italic;
+  color: var(--text-strong);
+  font: 700 15px/1 var(--font-family-sans, system-ui, sans-serif);
   cursor: pointer;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
 }
-[data-study-info]:hover {
-  background: var(--background-weak, #8882);
+[data-study-help]:hover,
+[data-study-help]:focus-visible {
+  background: var(--surface-raised-base, #8882);
+  outline: 2px solid var(--border-selected, var(--text-strong));
+  outline-offset: 2px;
 }
-[data-study-info-dialog] [data-study-card] {
-  max-width: 760px;
+[data-study-help-backdrop] {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--background-base, #000) 75%, transparent);
+}
+[data-study-help-dialog] {
+  width: min(1120px, 100%);
   max-height: calc(100vh - 32px);
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 24px;
+  border-radius: 14px;
+  border: 1px solid var(--border-base);
+  background: var(--background-base, var(--background-weak));
+  color: var(--text-base);
+  box-shadow: 0 16px 60px rgb(0 0 0 / 0.45);
+  outline: none;
+}
+[data-study-help-dialog] header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+[data-study-help-dialog] h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+[data-study-help-x] {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border-base);
+  background: none;
+  color: var(--text-strong);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+[data-study-help-dialog] p[data-study-intro] {
+  margin: 0;
+  font-size: 15px;
+}
+[data-study-scenario] {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+[data-study-scenario-side] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* Side by side in the help window: who is who on the left, the job on the right; the notes stack. */
+[data-study-scenario][data-columns="true"] {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 14px;
+  align-items: start;
+}
+/* who is who | the job on top, the two notes side by side across the full width below: no column runs long */
+[data-study-scenario][data-columns="true"] [data-study-scenario-side] {
+  display: contents;
+}
+[data-study-scenario][data-columns="true"] [data-study-notes] {
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr 1fr;
+}
+[data-study-scenario][data-columns="true"] [data-study-roles] {
+  grid-template-columns: repeat(3, 1fr);
+}
+[data-study-help-dialog] [data-study-panel] p,
+[data-study-help-dialog] [data-study-roles] span,
+[data-study-help-dialog] [data-study-steps] li > span {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+@media (max-width: 860px) {
+  [data-study-scenario][data-columns="true"] {
+    grid-template-columns: 1fr;
+  }
+}
+[data-study-help-dialog] footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-weak-base);
+}
+[data-study-help-dialog] footer [data-study-actions] {
+  margin: 0;
+}
+[data-study-a11y] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+[data-study-a11y-group] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-base);
+}
+[data-study-segmented] {
+  display: inline-flex;
+  border: 1px solid var(--border-base);
+  border-radius: 8px;
+  overflow: hidden;
+}
+[data-study-segmented] button {
+  padding: 5px 11px;
+  border: none;
+  background: none;
+  color: var(--text-base);
+  font-size: 13px;
+  cursor: pointer;
+}
+[data-study-segmented] button + button {
+  border-left: 1px solid var(--border-base);
+}
+[data-study-segmented] button[data-picked="true"] {
+  background: var(--text-strong);
+  color: var(--background-base);
+  font-weight: 600;
+}
+[data-study-segmented] button:focus-visible,
+[data-study-end]:focus-visible,
+[data-study-danger]:focus-visible {
+  outline: 2px solid var(--border-selected, var(--text-strong));
+  outline-offset: 2px;
+}
+[data-study-end],
+[data-study-danger] {
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+[data-study-end] {
+  border: 1px solid #e5484d;
+  background: none;
+  color: #e5484d;
+}
+[data-study-danger] {
+  border: 1px solid #e5484d;
+  background: #e5484d;
+  color: #fff;
+  font-weight: 600;
+}
+[data-study-endconfirm] {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #e5484d;
+}
+[data-study-endconfirm] > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 680px;
+  font-size: 14px;
+}
+[data-study-endconfirm] b {
+  color: var(--text-strong);
 }

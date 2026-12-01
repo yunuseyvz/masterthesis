@@ -78,6 +78,10 @@ class Window {
 }
 type WindowSummary = ReturnType<Window["summary"]>;
 
+// Phases from which the participant can end the study: not before the introduction, and not once everything is
+// recorded (the debrief only needs Finish).
+const WITHDRAWABLE: Phase[] = ["intro", "plan", "working", "stage1", "stage2", "feedback", "reviewing", "understanding", "ready", "break", "postsurvey"];
+
 // measured features before the short break
 export const BREAK_AFTER = 3;
 
@@ -180,6 +184,7 @@ export type WatchOutcome = "finish" | "abandoned" | null;
 
 export class StudySession {
   private _phase: Phase = "presurvey";
+  private withdrawn = false;
   // an agent turn that ends after abandonment must not revive the session
   private get phase(): Phase {
     return this._phase;
@@ -272,9 +277,17 @@ export class StudySession {
     return null;
   }
 
-  private end(reason: "inactive" | "session_limit"): WatchOutcome {
+  // The participant ends the study from the help window. Their data so far stay (the event log) and are marked as
+  // withdrawn; like any session that does not reach Finish, it is replaced.
+  withdraw(): WatchOutcome {
+    this.require(...WITHDRAWABLE);
+    return this.end("withdrawn");
+  }
+
+  private end(reason: "inactive" | "session_limit" | "withdrawn"): WatchOutcome {
     this.afkPromptAt = null;
     if (this.phase === "debrief") return "finish";
+    if (reason === "withdrawn") this.withdrawn = true;
     this.log("session_abandoned", {
       reason,
       phase: this.phase,
@@ -638,6 +651,7 @@ export class StudySession {
       sessions: this.sessionsSoFar(),
     };
     if (this.run.ended) base.earlier = true;
+    if (this.withdrawn) base.withdrawn = true;
     if (!this.current || ["intro", "presurvey", "ready", "break", "postsurvey", "debrief", "finished", "abandoned"].includes(this.phase)) return base;
 
     const story = this.story;

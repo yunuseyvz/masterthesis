@@ -207,6 +207,12 @@ export async function buildApp(cfg: ServerConfig) {
     return reply;
   });
   app.post("/_study/presence", async (req) => session.presence(req.body));
+  // The participant ends the study (help window, after a confirmation): as an abandoned session, data so far kept.
+  app.post("/_study/withdraw", async () => {
+    const v = decorate(session.view());
+    onWatch(session.withdraw());
+    return { ...v, phase: "abandoned", withdrawn: true };
+  });
   // ends sessions nobody finishes; only the event log stays unless ended at the debrief. Exit is delayed so the browser gets the end page.
   const onWatch = (outcome: WatchOutcome) => {
     if (outcome === null) return;

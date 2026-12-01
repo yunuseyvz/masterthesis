@@ -105,7 +105,8 @@ Every use of an LLM is recorded under Provenance in [stimuli.md](stimuli.md).
 
 Session flow: consent (Conditioner's entry page) → questionnaire → introduction → guided practice (US0) → summary page →
 three features → short break → three features → preference (which way of working, how strongly) and two statements
-per way of working → debrief. A button at the top right shows the scenario from the introduction again.
+per way of working → debrief. A question mark at the top right opens a help window: the scenario from the
+introduction, text size, contrast and theme, and ending the study (with a confirmation; data so far kept).
 
 | When | What |
 |---|---|
@@ -194,7 +195,7 @@ Decisions that shaped the study, with their reason. Details in the linked docume
 | 01.12.2026 | The argument is critical points: engineers need the decisions the story leaves open and later code builds on, not every line. H2 (the open-case item) is primary; H1 runs on the other items and asks whether the pause costs anything elsewhere | The milestone criterion was derived from where intervening pays off, but the outcome is understanding; this links the two. "Timing" left the subtitle: the study varies which step, not when |
 | 01.12.2026 | Three understanding items asked instead of five (open case, dependency, interplay); the flaw and emergent items are not shown, their scripts still run (`flawAtEnd`) | Session length: 14 answers per feature were too many. The flaw item is answerable from the criterion in Correct, the emergent item depends on the agent; interplay stands for the risk of reading only critical points |
 | 01.12.2026 | Per feature only "good moment"; "helped" and "interrupted" once in the post-survey, per way of working | Shorter; only a per-feature statement shows whether people perceive the milestone as the better moment |
-| 01.12.2026 | A short break after the third feature, and an info button that shows the scenario again | Fatigue in a 60-minute session; participants forget the role-play |
+| 01.12.2026 | A short break after the third feature, and a help window (question mark) with the scenario, text size, contrast, theme and ending the study | Fatigue in a 60-minute session; participants forget the role-play |
 | 01.12.2026 | No second rater for the milestones: the guessing check (6–8 people) and a test on the reference code check the criterion | The milestones are a designed property of the stimuli; the study no longer claims the criterion picks the right step in free agent runs |
 | 01.12.2026 | Low power at N ≈ 30 is a limitation, not a reason to redesign | Supervisor |
 | 27.11.2026 | The final look shows the whole feature in every condition | Before, the steps before a pause never appeared in the changes view. NON_MILESTONE pauses later on average (step 2.5 vs. 2.0), so 8 of 30 items asked about code it never showed as a diff (MILESTONE: 1), and in 3.5 of 6 stories the milestone's code itself; the comparison would have measured exposure, not the place of the pause |

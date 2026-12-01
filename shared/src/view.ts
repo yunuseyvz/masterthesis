@@ -22,6 +22,8 @@ export interface ViewState {
   externalConsent?: boolean;
   // the session ended in an earlier run of the pod; this one only shows that end
   earlier?: boolean;
+  // the participant ended the study themselves (help window)
+  withdrawn?: boolean;
   debugTag?: string;
   sessions: { trial: number; title: string; project: string }[];
   story?: { title: string; brief: string; project: string };
@@ -112,7 +114,9 @@ export const UiEvent = z.discriminatedUnion("type", [
   z.object({ type: z.literal("idle"), data: z.object({ idle: z.boolean() }) }),
   z.object({ type: z.literal("chat_scroll"), data: z.object({ back: z.boolean() }) }),
   z.object({ type: z.literal("tool_expand"), data: z.object({ label: z.string().max(200) }) }),
-  // the scenario (info button, top right) opened or closed
+  // the help window (question mark, top right) opened or closed
   z.object({ type: z.literal("info"), data: z.object({ open: z.boolean() }) }),
+  // an accessibility setting changed in the help window; text size can change reading times
+  z.object({ type: z.literal("a11y"), data: z.object({ setting: z.enum(["textSize", "contrast", "theme"]), value: z.string().max(20) }) }),
 ]);
 export type UiEvent = z.infer<typeof UiEvent>;

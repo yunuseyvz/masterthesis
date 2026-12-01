@@ -29,6 +29,8 @@ export interface StudyView {
   externalConsent?: boolean
   // the session ended in an earlier run of the pod (restarted by the platform)
   earlier?: boolean
+  // the participant ended the study themselves (help window)
+  withdrawn?: boolean
   completionUrl?: string
   story?: { title: string; brief: string; project: string }
   agentSessionId?: string
@@ -117,6 +119,20 @@ export async function finish() {
   // Behind a study platform: back to it, which records the completion.
   const completion = view()?.completionUrl
   if (completion && !error()) location.assign(completion)
+}
+
+// Ends the study at the participant's request (help window, after a confirmation); the server keeps the data so far.
+export async function withdraw() {
+  setBusy(true)
+  try {
+    setView(await call<StudyView>("withdraw", {}))
+  } catch (e) {
+    // The server may shut down right after answering.
+    if (!(e instanceof TypeError)) setError(String(e))
+    else setView((v) => v && { ...v, phase: "abandoned", withdrawn: true })
+  } finally {
+    setBusy(false)
+  }
 }
 
 export const composerOpen = () => view()?.phase === "feedback"
