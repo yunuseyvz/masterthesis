@@ -1,17 +1,48 @@
-import { Match, Show, Switch, createEffect, onCleanup, onMount, type ParentProps } from "solid-js"
+import { Match, Show, Switch, createEffect, createSignal, onCleanup, onMount, type ParentProps } from "solid-js"
 import { useLocation, useNavigate } from "@solidjs/router"
 import { useLanguage } from "@/runtime/i18n/language"
 import { ServerConnection } from "@/runtime/server/registry"
 import { sessionHref } from "@/shell/routes/session"
-import { StudyPage } from "./pages"
+import { Scenario, StudyPage } from "./pages"
 import { PracticeTour } from "./tour"
 import { startProgress } from "./progress"
 import { active, afk, error, load, stillHere, view } from "./store"
 import { Button } from "@opencode/ui/button"
-import { markRecording, resetCoverage, startRecording, startTelemetry } from "./telemetry"
+import { logInfo, markRecording, resetCoverage, startRecording, startTelemetry } from "./telemetry"
 import "./study.css"
 
 const timeline = () => document.querySelector<HTMLElement>('[data-slot="session-timeline-scroll"] > .scroll-view__viewport')
+
+// From the first feature on: the role-play from the welcome page again, on demand. Before that the welcome page shows it.
+const INFO_HIDDEN = ["presurvey", "intro", "debrief", "finished", "abandoned"]
+
+function ScenarioButton() {
+  const [open, setOpen] = createSignal(false)
+  const toggle = (on: boolean) => {
+    setOpen(on)
+    logInfo(on)
+  }
+  return (
+    <>
+      <button type="button" data-study-info title="The scenario: Shopfront and your role" aria-label="Show the scenario" onClick={() => toggle(true)}>
+        i
+      </button>
+      <Show when={open()}>
+        <div data-study-afk data-study-info-dialog role="dialog" aria-labelledby="study-info-title" onClick={(e) => e.target === e.currentTarget && toggle(false)}>
+          <div data-study-card>
+            <h1 id="study-info-title">Your role at Shopfront</h1>
+            <Scenario />
+            <div data-study-actions>
+              <Button variant="submit" size="large" onClick={() => toggle(false)}>
+                Close
+              </Button>
+            </div>
+          </div>
+        </div>
+      </Show>
+    </>
+  )
+}
 
 export function StudyGate(props: ParentProps) {
   const navigate = useNavigate()
@@ -82,6 +113,9 @@ export function StudyGate(props: ParentProps) {
 
   return (
     <>
+      <Show when={view() && !INFO_HIDDEN.includes(view()!.phase)}>
+        <ScenarioButton />
+      </Show>
       <Show when={afk()}>
         <div data-study-afk role="alertdialog" aria-labelledby="study-afk-title">
           <div data-study-card>

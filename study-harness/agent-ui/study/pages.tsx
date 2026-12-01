@@ -174,10 +174,11 @@ function ShopMap() {
   )
 }
 
-function Intro() {
+// The role-play: shown on the welcome page and again behind the info button (ScenarioButton), so it names no decision
+// of a story.
+export function Scenario() {
   return (
-    <Show when={!busy()} fallback={<Preparing />}>
-    <Card title="Welcome to Shopfront">
+    <>
       <p data-study-intro>
         You have just joined <b>Shopfront</b> as a developer. An AI coding agent implements the team's user stories, and
         a developer reviews its work before it ships. This week, that developer is you.
@@ -237,6 +238,15 @@ function Intro() {
           </p>
         </section>
       </div>
+    </>
+  )
+}
+
+function Intro() {
+  return (
+    <Show when={!busy()} fallback={<Preparing />}>
+    <Card title="Welcome to Shopfront">
+      <Scenario />
       <p data-study-lead>First a practice feature: a guide shows you around the interface step by step.</p>
       <div data-study-actions>
         <Button variant="submit" size="large" disabled={busy()} onClick={() => act({ type: "begin" })}>
@@ -283,6 +293,26 @@ function Ready() {
         <div data-study-actions>
           <Button variant="submit" size="large" disabled={busy()} onClick={() => act({ type: "continue" })}>
             Start feature 1
+          </Button>
+        </div>
+      </Card>
+    </Show>
+  )
+}
+
+function Break() {
+  const v = () => view()!
+  return (
+    <Show when={!busy()} fallback={<Preparing />}>
+      <Card step={`${v().trial - 1} of ${v().nTrials} features done`} title="Halfway: take a short break">
+        <p data-study-intro>
+          Stand up, look away from the screen, get a drink. Two or three minutes are enough; the next feature is being
+          prepared meanwhile.
+        </p>
+        <p data-study-lead>The remaining {v().nTrials - (v().trial - 1)} features work the same way. Continue when you are ready.</p>
+        <div data-study-actions>
+          <Button variant="submit" size="large" disabled={busy()} onClick={() => act({ type: "resume" })}>
+            Continue with feature {v().trial}
           </Button>
         </div>
       </Card>
@@ -393,12 +423,14 @@ function Preparing() {
   )
 }
 
-const REVIEW_ITEMS = [
-  { key: "timing", label: "The agent stopped for my review at a good moment." },
+// After each feature only this statement: whether the moment felt right is what the regimes differ in. "Helped" and
+// "interrupted" are asked once at the end, per way of working (POST_STATEMENTS).
+const TIMING_ITEM = "The agent stopped for my review at a good moment."
+const POST_STATEMENTS = [
   { key: "helped", label: "Reviewing at that point helped me understand the code." },
   { key: "disrupted", label: "Stopping for the review interrupted my work." },
 ] as const
-type ReviewKey = (typeof REVIEW_ITEMS)[number]["key"]
+type PostKey = (typeof POST_STATEMENTS)[number]["key"]
 
 function Quiz() {
   const items = () => view()!.understanding!.items
@@ -406,7 +438,7 @@ function Quiz() {
   const [answers, setAnswers] = createStore<(number | undefined)[]>([])
   const [confs, setConfs] = createStore<(number | undefined)[]>([])
   const [paas, setPaas] = createSignal<number | undefined>()
-  const [review, setReview] = createStore<Partial<Record<ReviewKey, number>>>({})
+  const [timing, setTiming] = createSignal<number | undefined>()
   const onEffort = () => step() >= items().length
   const itemMs = items().map(() => 0)
   const changes = items().map(() => 0)
@@ -432,11 +464,7 @@ function Quiz() {
           fallback={
             <>
               <Scale label="How much mental effort did you invest in reviewing this feature?" values={[1, 2, 3, 4, 5, 6, 7, 8, 9]} ends={["Very, very low", "Very, very high"]} value={paas()} onChange={setPaas} />
-              <For each={REVIEW_ITEMS}>
-                {(it) => (
-                  <Scale label={it.label} values={[1, 2, 3, 4, 5, 6, 7]} ends={["Strongly disagree", "Strongly agree"]} value={review[it.key]} onChange={(n) => setReview(it.key, n)} />
-                )}
-              </For>
+              <Scale label={TIMING_ITEM} values={[1, 2, 3, 4, 5, 6, 7]} ends={["Strongly disagree", "Strongly agree"]} value={timing()} onChange={setTiming} />
             </>
           }
         >
@@ -462,9 +490,9 @@ function Quiz() {
             <Button
               variant="submit"
               size="large"
-              disabled={paas() === undefined || REVIEW_ITEMS.some((it) => review[it.key] === undefined) || items().some((_, i) => answers[i] === undefined || confs[i] === undefined)}
+              disabled={paas() === undefined || timing() === undefined || items().some((_, i) => answers[i] === undefined || confs[i] === undefined)}
               onClick={() =>
-                act({ type: "understanding", answers: items().map((_, i) => answers[i]), confidences: items().map((_, i) => confs[i]), paas: paas(), review: { ...review }, itemMs: itemMs.map(Math.round), answerChanges: changes })
+                act({ type: "understanding", answers: items().map((_, i) => answers[i]), confidences: items().map((_, i) => confs[i]), paas: paas(), pauseTiming: timing(), itemMs: itemMs.map(Math.round), answerChanges: changes })
               }
             >
               Next
@@ -480,6 +508,8 @@ function PostSurvey() {
   const [choice, setChoice] = createSignal<"END" | "PAUSE">()
   const [strength, setStrength] = createSignal<number>()
   const [comment, setComment] = createSignal("")
+  const [statements, setStatements] = createStore<Record<"END" | "PAUSE", Partial<Record<PostKey, number>>>>({ END: {}, PAUSE: {} })
+  const rated = () => (["END", "PAUSE"] as const).every((st) => POST_STATEMENTS.every((it) => statements[st][it.key] !== undefined))
   // Half the participants see the two the other way round, fixed by their ID.
   const flip = [...view()!.participantId].reduce((n, c) => n + c.charCodeAt(0), 0) % 2 === 1
   const shown = flip ? [...STYLES].reverse() : STYLES
@@ -491,6 +521,7 @@ function PostSurvey() {
       strength: strength()!,
       shown: shown.map((s) => s.value),
       comment: comment().trim() || undefined,
+      statements: { END: { ...statements.END }, PAUSE: { ...statements.PAUSE } },
     })
   }
   return (
@@ -521,12 +552,30 @@ function PostSurvey() {
           </For>
         </div>
       </div>
+      <For each={shown}>
+        {(st) => (
+          <section data-study-panel>
+            <div data-study-step>{st.title}</div>
+            <For each={POST_STATEMENTS}>
+              {(it) => (
+                <Scale
+                  label={it.label}
+                  values={[1, 2, 3, 4, 5, 6, 7]}
+                  ends={["Strongly disagree", "Strongly agree"]}
+                  value={statements[st.value as "END" | "PAUSE"][it.key]}
+                  onChange={(n) => setStatements(st.value as "END" | "PAUSE", it.key, n)}
+                />
+              )}
+            </For>
+          </section>
+        )}
+      </For>
       <div data-study-field>
         <div data-study-label>Anything you'd like to add? (optional)</div>
         <textarea data-study-textarea rows={4} maxLength={2000} value={comment()} onInput={(e) => setComment(e.currentTarget.value)} />
       </div>
       <div data-study-actions>
-        <Button variant="submit" size="large" disabled={busy() || choice() === undefined || strength() === undefined} onClick={submit}>
+        <Button variant="submit" size="large" disabled={busy() || choice() === undefined || strength() === undefined || !rated()} onClick={submit}>
           Submit
         </Button>
       </div>
@@ -603,6 +652,7 @@ export function StudyPage() {
       </Match>
       <Match when={view()!.phase === "intro"}><Intro /></Match>
       <Match when={view()!.phase === "ready"}><Ready /></Match>
+      <Match when={view()!.phase === "break"}><Break /></Match>
       <Match when={view()!.phase === "presurvey"}><PreSurvey /></Match>
       <Match when={view()!.phase === "understanding"}><Quiz /></Match>
       <Match when={view()!.phase === "postsurvey"}><PostSurvey /></Match>

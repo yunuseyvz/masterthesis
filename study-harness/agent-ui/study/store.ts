@@ -11,6 +11,7 @@ export type StudyPhase =
   | "reviewing"
   | "understanding"
   | "ready"
+  | "break"
   | "postsurvey"
   | "debrief"
   | "finished"

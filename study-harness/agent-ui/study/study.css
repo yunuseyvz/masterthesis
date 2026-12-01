@@ -550,3 +550,29 @@ body[data-study] [data-slot="titlebar-tab-item"]:not([data-active="true"]) {
   font-size: 13px;
   color: var(--text-base);
 }
+
+/* Info button (top right, in the empty end of opencode's title bar): the scenario again, on demand. */
+[data-study-info] {
+  position: fixed;
+  top: 8px;
+  right: 16px;
+  z-index: 200;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--border-base, #8884);
+  background: var(--background-base, var(--background-weak));
+  color: var(--text-base);
+  font: 600 14px/1 Georgia, serif;
+  font-style: italic;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+}
+[data-study-info]:hover {
+  background: var(--background-weak, #8882);
+}
+[data-study-info-dialog] [data-study-card] {
+  max-width: 760px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}

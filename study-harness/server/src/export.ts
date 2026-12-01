@@ -41,7 +41,7 @@ const CSV_COLUMNS: (keyof TrialResult)[] = [
   "unfocusedMsStage1", "idleMsStage1", "chatScrollBacksStage1", "toolExpandsStage1",
   "stage2ProbeLatencyMs", "terminalCommandsProbe", "probeAnswer", "probeCorrect", "finalReviewMs", "changesViewMsFinal",
   "hunksFinal", "hunksViewedFinal", "unfocusedMsFinal", "idleMsFinal",
-  "featureComplete", "pauseMissed", "flawAtDecision", "flawAtEnd", "openCaseAsScripted", "pauseStepForced", "understandingScore", "paas", "pauseTiming", "pauseHelped", "pauseDisrupted",
+  "featureComplete", "pauseMissed", "flawAtDecision", "flawAtEnd", "openCaseAsScripted", "pauseStepForced", "understandingScore", "paas", "pauseTiming",
 ];
 
 const ITEM_COLUMNS = (n: number) =>

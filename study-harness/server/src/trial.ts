@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
-import { ItemRole, UNDERSTANDING_ITEMS, type Regime, type Variant } from "@beacon/shared";
+import { ASKED_ROLES, DEFINED_ITEMS, ItemRole, type Regime, type Variant } from "@beacon/shared";
 
 const Four = z.tuple([z.string(), z.string(), z.string(), z.string()]);
 
@@ -50,9 +50,10 @@ export const TrialDef = z.object({
           correct: z.object({ Correct: z.number().int().min(0).max(3), Flawed: z.number().int().min(0).max(3) }),
         }),
       )
-      // Five per measured feature (loadStory checks); the practice asks fewer.
+      // Five per measured feature (loadStory checks), of which three are asked (ASKED_ROLES); the practice defines
+      // and asks two.
       .min(1)
-      .max(UNDERSTANDING_ITEMS),
+      .max(DEFINED_ITEMS),
   }),
 });
 export type TrialDef = z.infer<typeof TrialDef>;
@@ -64,6 +65,8 @@ export interface Story {
   publicPlan: string;
   milestoneStep: number;
   flawStep: number | null;
+  // indexes into def.understanding.items of the items the participant answers, in order
+  asked: number[];
   files(): Map<string, string>;
   // first step whose reference implementation writes the file (both variants)
   fileSteps(): Map<string, number>;
@@ -93,8 +96,8 @@ export function loadStory(trialsDir: string, projectDir: string, id: string): St
   const dir = path.join(trialsDir, id);
   const def = TrialDef.parse(JSON.parse(fs.readFileSync(path.join(dir, "trial.json"), "utf8")));
   if (def.id !== id) throw new Error(`trial ${id}: trial.json says id ${def.id}`);
-  if (id !== "US0" && def.understanding.items.length !== UNDERSTANDING_ITEMS)
-    throw new Error(`trial ${id}: a measured feature needs ${UNDERSTANDING_ITEMS} understanding items, found ${def.understanding.items.length}`);
+  if (id !== "US0" && def.understanding.items.length !== DEFINED_ITEMS)
+    throw new Error(`trial ${id}: a measured feature needs ${DEFINED_ITEMS} understanding items, found ${def.understanding.items.length}`);
   const read = (rel: string) => fs.readFileSync(path.join(dir, rel), "utf8");
   const where = (s: string) => `${id}: ${s}`;
 
@@ -141,6 +144,7 @@ export function loadStory(trialsDir: string, projectDir: string, id: string): St
     publicPlan: read(def.publicPlan).trim(),
     milestoneStep,
     flawStep: def.flawStep,
+    asked: items.flatMap((it, k) => (ASKED_ROLES.includes(it.role) ? [k] : [])),
     files: () => (project ??= readTree(projectDir)),
     fileSteps,
     probeFor(regime, pauseStep) {

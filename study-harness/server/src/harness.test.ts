@@ -34,10 +34,11 @@ const POSTSURVEY = {
   ranking: ["PAUSE", "END"],
   strength: 2,
   comment: "fine",
+  statements: { PAUSE: { helped: 5, disrupted: 2 }, END: { helped: 3, disrupted: 1 } },
 };
 
-const UNDERSTANDING = { type: "understanding", answers: [0, 0, 0, 0, 0], confidences: [25, 55, 85, 100, 40], paas: 6, review: { timing: 6, helped: 5, disrupted: 2 }, itemMs: [4000, 3000, 5000, 2000, 1000], answerChanges: [0, 1, 0, 0, 2] };
-// The answers for the questions on the page: five in a measured feature, two in the practice.
+const UNDERSTANDING = { type: "understanding", answers: [0, 0, 0], confidences: [25, 55, 85], paas: 6, pauseTiming: 6, itemMs: [4000, 3000, 5000], answerChanges: [0, 1, 0] };
+// The answers for the questions on the page: three in a measured feature, two in the practice.
 const answerFor = (view: { understanding?: { items: unknown[] } }) => {
   const n = view.understanding!.items.length;
   return { ...UNDERSTANDING, answers: UNDERSTANDING.answers.slice(0, n), confidences: UNDERSTANDING.confidences.slice(0, n), itemMs: UNDERSTANDING.itemMs.slice(0, n), answerChanges: UNDERSTANDING.answerChanges.slice(0, n) };
@@ -155,7 +156,7 @@ describe("study flow", () => {
       expect((await app.inject({ method: "POST", url: "/_study/action", payload: UNDERSTANDING })).statusCode).toBe(409); // not before "I've reviewed"
       view = await post("/_study/action", { type: "reviewed" });
       expect(view.phase).toBe("understanding");
-      expect(view.understanding.items).toHaveLength(i === 0 ? 2 : 5); // the practice asks two
+      expect(view.understanding.items).toHaveLength(i === 0 ? 2 : 3); // the practice asks two
       for (const it of view.understanding.items) expect(it.options).toHaveLength(4);
       const answers = answerFor(view);
       expect((await app.inject({ method: "POST", url: "/_study/action", payload: { ...answers, confidences: answers.confidences.slice(1) } })).statusCode).toBe(400);
@@ -166,6 +167,13 @@ describe("study flow", () => {
         expect(view.sessions).toHaveLength(1);
         expect((await app.inject({ method: "POST", url: "/_study/action", payload: { type: "approvePlan" } })).statusCode).toBe(409);
         view = await post("/_study/action", { type: "continue" });
+      }
+      if (i === 3) {
+        // After the third measured feature, a short break.
+        expect(view.phase).toBe("break");
+        expect(view.sessions).toHaveLength(4);
+        expect((await app.inject({ method: "POST", url: "/_study/action", payload: { type: "approvePlan" } })).statusCode).toBe(409);
+        view = await post("/_study/action", { type: "resume" });
       }
     }
     expect(view.phase).toBe("postsurvey");
@@ -183,11 +191,13 @@ describe("study flow", () => {
     expect(bundle.survey.pre.scores.ncs6).toBeCloseTo((4 + 3 + 4 + 4 + 5 + 4) / 6); // items 3,4 reverse-keyed: 6-2=4
     expect(bundle.survey.pre.attentionCheckPassed).toBe(true);
     expect(bundle.survey.post.ranking).toEqual(["PAUSE", "END"]);
+    expect(bundle.survey.post.statements.PAUSE).toEqual({ helped: 5, disrupted: 2 });
     expect(new Set(bundle.trials.map((t: { regime: string }) => t.regime))).toEqual(new Set(["BATCH", "MILESTONE", "NON_MILESTONE"]));
     for (const t of bundle.trials) {
       expect(t.paas).toBe(6);
-      expect([t.pauseTiming, t.pauseHelped, t.pauseDisrupted]).toEqual([6, 5, 2]);
-      expect(t.understandingConfidences).toEqual([25, 55, 85, 100, 40]);
+      expect(t.pauseTiming).toBe(6);
+      expect(t.understandingConfidences).toEqual([25, 55, 85]);
+      expect([...t.understandingRoles].sort()).toEqual(["dependency", "interplay", "open-case"]); // in step order
       expect(t.reviewedLines).toBeGreaterThan(0);
       expect(t.finalReviewMs).toBeGreaterThanOrEqual(0);
       if (t.regime === "BATCH") expect(t.pauseStep).toBe(4);
@@ -204,8 +214,8 @@ describe("study flow", () => {
       expect(t.flawAtEnd).toBe(t.variant === "Flawed" ? "present" : "absent");
       expect(t.openCaseAsScripted).toBe(true);
       expect(t.pauseStepForced).toBe(false);
-      expect(t.understandingGradeable).toEqual([true, true, true, true, true]);
-      expect(t.understandingAdapted).toEqual([false, false, false, false, false]);
+      expect(t.understandingGradeable).toEqual([true, true, true]);
+      expect(t.understandingAdapted).toEqual([false, false, false]);
     }
     const batch = bundle.trials.filter((t: { regime: string }) => t.regime === "BATCH");
     const paused = bundle.trials.filter((t: { regime: string }) => t.regime !== "BATCH");
@@ -216,7 +226,8 @@ describe("study flow", () => {
     expect(csv[0]).toContain("reviewedLines");
     expect(csv[0]).toContain("u1_answer,u1_correct,u1_confidence,u1_role,u1_step,u1_milestone,u1_ms,u1_changes,u1_gradeable,u1_adapted,u2_answer");
     expect(csv[0]).toContain("pauseMissed,flawAtDecision,flawAtEnd,openCaseAsScripted,pauseStepForced");
-    expect(bundle.trials[0].understandingAnswers).toHaveLength(5);
+    expect(bundle.trials[0].understandingAnswers).toHaveLength(3);
+    expect(csv[0]).not.toContain("u4_answer");
     // Each trial asks one milestone item, about its milestone step, and one about what builds on it.
     for (const t of bundle.trials) {
       expect(t.understandingSteps[t.understandingRoles.indexOf("open-case")]).toBe(t.milestoneStep);
@@ -304,6 +315,7 @@ describe("completion URL", () => {
         case "understanding": view = await post(answerFor(view)); break;
         case "postsurvey": view = await post(POSTSURVEY); break;
         case "ready": view = await post({ type: "continue" }); break;
+        case "break": view = await post({ type: "resume" }); break;
       }
     }
     expect(view.phase).toBe("debrief");
@@ -331,6 +343,7 @@ describe("demo mode", () => {
         case "understanding": view = await post("/_study/action", answerFor(view)); break;
         case "postsurvey": view = await post("/_study/action", POSTSURVEY); break;
         case "ready": view = await post("/_study/action", { type: "continue" }); break;
+        case "break": view = await post("/_study/action", { type: "resume" }); break;
       }
     }
     expect(view.phase).toBe("debrief");
@@ -480,6 +493,7 @@ describe("a participant who has gone (server protection)", () => {
         case "understanding": view = await s.act(answerFor(view)); break;
         case "postsurvey": view = await s.act(POSTSURVEY); break;
         case "ready": view = await s.act({ type: "continue" }); break;
+        case "break": view = await s.act({ type: "resume" }); break;
       }
     }
     expect(view.phase).toBe("debrief");
@@ -558,6 +572,7 @@ describe("code regions for review telemetry", () => {
       await s.act({ type: "reviewed" });
       await s.act(answerFor(s.view()));
       if (i === 0) await s.act({ type: "continue" });
+      if (i === 3) await s.act({ type: "resume" });
     }
     const hunks = loadReference(loader(trials[k]!.story)).hunks(trials[k]!.variant, 1, 4);
     const seen = hunks[0]!;

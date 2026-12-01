@@ -113,16 +113,22 @@ try {
     await phase("reviewing");
     await act({ type: "reviewed" });
     await phase("understanding");
-    await act({ type: "understanding", answers: [0, 0, 0, 0, 0], confidences: [55, 55, 55, 55, 55], paas: 5, review: { timing: 4, helped: 4, disrupted: 4 }, itemMs: [1000, 1000, 1000, 1000, 1000], answerChanges: [0, 0, 0, 0, 0] });
+    const n = study.view().understanding!.items.length;
+    const each = <T,>(v: T) => Array.from({ length: n }, () => v);
+    await act({ type: "understanding", answers: each(0), confidences: each(55), paas: 5, pauseTiming: 4, itemMs: each(1000), answerChanges: each(0) });
     if (i === 0) {
       await phase("ready");
       await act({ type: "continue" });
+    }
+    if (i === 3) {
+      await phase("break");
+      await act({ type: "resume" });
     }
     if (i < 6) await phase("plan");
   }
 
   await phase("postsurvey");
-  await act({ type: "postsurvey", ranking: ["PAUSE", "END"], strength: 2, comment: "mechanical run" });
+  await act({ type: "postsurvey", ranking: ["PAUSE", "END"], strength: 2, comment: "mechanical run", statements: { PAUSE: { helped: 4, disrupted: 4 }, END: { helped: 4, disrupted: 4 } } });
   await phase("debrief");
   const bundle = study.finish();
   writeBundle(exportDir, bundle);

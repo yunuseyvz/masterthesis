@@ -1,12 +1,17 @@
 import { z } from "zod";
 
-// Per measured feature; the practice asks fewer (its answers are not analysed).
-export const UNDERSTANDING_ITEMS = 5;
-
 // dependency is not a milestone item: the code that decides it is usually written in a later step.
 export const ItemRole = z.enum(["open-case", "dependency", "flaw", "behaviour", "interplay", "emergent"]);
 export type ItemRole = z.infer<typeof ItemRole>;
 export const MILESTONE_ROLES: readonly ItemRole[] = ["open-case"];
+
+// A measured feature defines five items (trial.json) but asks only these three: the critical point (open case), what
+// later code relies on in it (dependency) and how two steps work together (interplay). The others are not shown; their
+// scripts still run on the finished code (the flaw item's gives flawAtEnd).
+export const ASKED_ROLES: readonly ItemRole[] = ["open-case", "dependency", "interplay"];
+export const DEFINED_ITEMS = 5;
+// Asked per measured feature; the practice asks fewer (its answers are not analysed).
+export const UNDERSTANDING_ITEMS = ASKED_ROLES.length;
 
 export const Regime = z.enum(["BATCH", "MILESTONE", "NON_MILESTONE"]);
 export type Regime = z.infer<typeof Regime>;
@@ -122,9 +127,9 @@ export const TrialResult = z.object({
   understandingItemMs: z.array(z.number().nonnegative()).min(1).max(UNDERSTANDING_ITEMS),
   understandingAnswerChanges: z.array(z.number().int().nonnegative()).min(1).max(UNDERSTANDING_ITEMS),
   paas: z.number().int().min(1).max(9),
+  // "The agent stopped for my review at a good moment." (1-7); "helped" and "interrupted" are asked once, in the
+  // postsurvey, per way of working.
   pauseTiming: z.number().int().min(1).max(7),
-  pauseHelped: z.number().int().min(1).max(7),
-  pauseDisrupted: z.number().int().min(1).max(7),
 });
 export type TrialResult = z.infer<typeof TrialResult>;
 

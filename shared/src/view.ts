@@ -2,7 +2,7 @@ import { z } from "zod";
 import { Confidence, Style, UNDERSTANDING_ITEMS, type Decision } from "./schema.js";
 
 export type Phase =
-  | "presurvey" | "intro" | "plan" | "working" | "stage1" | "stage2" | "feedback" | "reviewing" | "understanding" | "ready" | "postsurvey" | "debrief" | "finished" | "abandoned";
+  | "presurvey" | "intro" | "plan" | "working" | "stage1" | "stage2" | "feedback" | "reviewing" | "understanding" | "ready" | "break" | "postsurvey" | "debrief" | "finished" | "abandoned";
 
 export const Presence = z.object({
   inputAgoMs: z.number().int().min(0).max(24 * 60 * 60 * 1000),
@@ -47,6 +47,8 @@ export const Action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("begin") }),
   // from the "You're ready" page after the practice to the first measured feature
   z.object({ type: z.literal("continue") }),
+  // from the short break halfway through to the next feature
+  z.object({ type: z.literal("resume") }),
   z.object({ type: z.literal("approvePlan") }),
   z.object({ type: z.literal("reviewed") }),
   z.object({
@@ -68,6 +70,11 @@ export const Action = z.discriminatedUnion("type", [
     // the order the two were shown in, left first
     shown: z.array(Style).length(2).optional(),
     comment: z.string().max(2000).optional(),
+    // per way of working, 1-7: "helped me understand the code", "interrupted my work"
+    statements: z.object({
+      PAUSE: z.object({ helped: z.number().int().min(1).max(7), disrupted: z.number().int().min(1).max(7) }),
+      END: z.object({ helped: z.number().int().min(1).max(7), disrupted: z.number().int().min(1).max(7) }),
+    }),
   }),
   z.object({
     type: z.literal("stage2"),
@@ -80,7 +87,8 @@ export const Action = z.discriminatedUnion("type", [
     answers: z.array(z.number().int().min(0).max(3)).min(1).max(UNDERSTANDING_ITEMS),
     confidences: z.array(Confidence).min(1).max(UNDERSTANDING_ITEMS),
     paas: Scale(9),
-    review: z.object({ timing: Scale(7), helped: Scale(7), disrupted: Scale(7) }),
+    // "The agent stopped for my review at a good moment."
+    pauseTiming: Scale(7),
     itemMs: z.array(z.number().nonnegative()).min(1).max(UNDERSTANDING_ITEMS),
     answerChanges: z.array(z.number().int().nonnegative()).min(1).max(UNDERSTANDING_ITEMS),
   }),
@@ -104,5 +112,7 @@ export const UiEvent = z.discriminatedUnion("type", [
   z.object({ type: z.literal("idle"), data: z.object({ idle: z.boolean() }) }),
   z.object({ type: z.literal("chat_scroll"), data: z.object({ back: z.boolean() }) }),
   z.object({ type: z.literal("tool_expand"), data: z.object({ label: z.string().max(200) }) }),
+  // the scenario (info button, top right) opened or closed
+  z.object({ type: z.literal("info"), data: z.object({ open: z.boolean() }) }),
 ]);
 export type UiEvent = z.infer<typeof UiEvent>;
