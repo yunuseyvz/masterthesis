@@ -720,12 +720,6 @@ html[data-study-contrast="high"] {
   margin: 0;
   padding: 0;
 }
-[data-study-a11y-hint] {
-  flex-basis: 100%;
-  margin-top: -6px;
-  font-size: calc(12px * var(--study-text, 1));
-  color: var(--text-base);
-}
 [data-study-a11y] {
   display: flex;
   flex-wrap: wrap;

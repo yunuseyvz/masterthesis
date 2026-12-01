@@ -81,7 +81,6 @@ function HelpButton() {
                     logA11y("theme", v)
                   }}
                 />
-                <span data-study-a11y-hint>Text size changes the study's text. To make the code larger, use your browser's zoom (Ctrl + or Cmd +).</span>
               </div>
               <div data-study-actions>
                 <Button variant="outline" size="large" data-study-end onClick={() => setEnding(true)}>End the study…</Button>
