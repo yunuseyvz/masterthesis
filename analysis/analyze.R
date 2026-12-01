@@ -1,7 +1,9 @@
 # The planned analysis. Runs on the harness's trials.csv, real or simulated.
 #
-# Usage: Rscript analysis/analyze.R trials.csv [excluded participant IDs, comma-separated]
-# As a library (power.R): source("analysis/analyze.R"); fit_feature(items_long(read_trials(path)))
+# Usage: Rscript analysis/analyze.R trials.csv [excluded participant IDs, comma-separated] [expectation.csv]
+# expectation.csv is the optional P3 file (story, item, role, expected, share, n); by default
+# analysis/pilot/expectation.csv, or the path in EXPECTATION_CSV. If it is missing, P3 is skipped with a note.
+# As a library (power.R): source("analysis/analyze.R"); fit_decision(items_long(read_trials(path)))
 suppressPackageStartupMessages({
   library(lme4)
   library(lmerTest)
@@ -46,10 +48,14 @@ items_long <- function(d, quiet = FALSE) {
     participant_id = d$participant_id, story = d$story, regime = d$regime, position_c = d$position_c, item = k,
     role = d[[paste0("u", k, "_role")]],
     correct = as.integer(d[[paste0("u", k, "_correct")]]),
+    answer = d[[paste0("u", k, "_answer")]],
     confidence = d[[paste0("u", k, "_confidence")]],
     item_type = factor(ifelse(d[[paste0("u", k, "_milestone")]], "milestone", "other"), levels = c("milestone", "other")),
     reviewed = as.integer(d$regime != "BATCH" & d$pauseStep == d[[paste0("u", k, "_step")]]),
-    adapted = as.logical(d[[paste0("u", k, "_adapted")]])
+    adapted = as.logical(d[[paste0("u", k, "_adapted")]]),
+    gradeable = as.logical(d[[paste0("u", k, "_gradeable")]]),
+    variant = d$variant,
+    open_case_as_scripted = d$openCaseAsScripted
   )))
   missing <- is.na(items$correct)
   if (any(missing) && !quiet) message(sprintf("left out %d ungraded answer(s): %s", sum(missing),
@@ -68,14 +74,25 @@ regime_contrasts <- function(m) {
              p = s[, "Pr(>|z|)"], p_holm = holm(s[, "Pr(>|z|)"]), row.names = NULL)
 }
 
-# H1 (primary): all items of the feature.
-fit_feature <- function(items) {
-  glmer(correct ~ regime + position_c + (1 | participant_id) + (1 | story) + (1 | story:item),
+# H2 (primary): the critical-point item (open case). Milestone is the reference item type, so the regime
+# coefficients are the contrasts on it.
+fit_decision <- function(items) {
+  glmer(correct ~ regime * item_type + position_c + (1 | participant_id) + (1 | story) + (1 | story:item),
         data = items, family = binomial, control = ctrl)
 }
 
-# H1b beyond the paused step: the two pause regimes only, with "the pause followed the item's step" as a covariate.
-# MILESTONE has more items about its paused step (14 of 30) than NON_MILESTONE (10), so H1b could come from that alone.
+# H1 (secondary): the items that do not ask about the critical point (dependency, interplay). "other" is the
+# reference item type, so the regime coefficients are the contrasts on those items; a positive value means MILESTONE
+# answers more of them correctly.
+fit_other <- function(items) {
+  items$item_type <- relevel(items$item_type, ref = "other")
+  glmer(correct ~ regime * item_type + position_c + (1 | participant_id) + (1 | story) + (1 | story:item),
+        data = items, family = binomial, control = ctrl)
+}
+
+# Exploratory beyond the paused step: the two pause regimes only, with "the pause followed the item's step" as a
+# covariate. MILESTONE has more items about its paused step than NON_MILESTONE, so the regime contrast could come from
+# that alone. Now an exploratory check that the critical point is more than "something was reviewed".
 fit_beyond <- function(items) {
   paused <- droplevels(items[items$regime != "BATCH", ])
   glmer(correct ~ regime + reviewed + position_c + (1 | participant_id) + (1 | story) + (1 | story:item),
@@ -88,9 +105,9 @@ beyond_contrast <- function(m) {
              p = s[, "Pr(>|z|)"], row.names = NULL)
 }
 
-# Equivalence (two one-sided tests) for the H1 contrasts, so that a non-significant one can be read: the contrast is
-# equivalent when its 90 % CI lies within +-SESOI_POINTS, turned into log-odds at MILESTONE's share correct for a
-# typical participant and item (random effects at zero, centred position).
+# Equivalence (two one-sided tests) for the H1 contrasts (the other items), so that a non-significant one can be read:
+# the contrast is equivalent when its 90 % CI lies within +-SESOI_POINTS, turned into log-odds at MILESTONE's share
+# correct for a typical participant and other item (random effects at zero, centred position).
 equivalence <- function(m) {
   p0 <- plogis(fixef(m)[["(Intercept)"]])
   low <- qlogis(p0) - qlogis(min(p0 + SESOI_POINTS / 100, 0.999)) # the other regime 5 points better
@@ -102,12 +119,6 @@ equivalence <- function(m) {
   data.frame(contrast = c("MILESTONE vs BATCH", "MILESTONE vs NON_MILESTONE"), log_odds = est,
              ci90_low = est - qnorm(0.95) * se, ci90_high = est + qnorm(0.95) * se, bound_low = low, bound_high = high,
              p_tost = p, equivalent = p < 0.05, row.names = NULL)
-}
-
-# H2: the milestone item. Milestone is the reference item type, so the regime coefficients are the contrasts on it.
-fit_decision <- function(items) {
-  glmer(correct ~ regime * item_type + position_c + (1 | participant_id) + (1 | story) + (1 | story:item),
-        data = items, family = binomial, control = ctrl)
 }
 
 # H3. Equal-variance signal detection as a probit model: the flawed coefficient is d', the intercept is -c.
@@ -146,34 +157,138 @@ auroc <- function(score, positive) {
   (sum(r[positive == 1]) - n1 * (n1 + 1) / 2) / (n1 * n0)
 }
 
-report <- function(d) {
+# The items of a story's trial.json by role, with the 1-based index among all defined items and the correct option of
+# each variant. P3 needs the index because expectation.csv counts defined items, and the correct option to keep only
+# the expected options that are wrong for the code as played. jsonlite is used when installed; otherwise the fields are
+# read with a regex over the JSON text (only the understanding items carry a role and numeric Correct/Flawed).
+trial_item_cache <- new.env()
+trial_items <- function(story) {
+  if (!is.null(trial_item_cache[[story]])) return(trial_item_cache[[story]])
+  path <- file.path("study-harness/trials", story, "trial.json")
+  if (!file.exists(path)) return(NULL)
+  out <- NULL
+  if (requireNamespace("jsonlite", quietly = TRUE)) {
+    j <- tryCatch(jsonlite::fromJSON(path, simplifyVector = FALSE), error = function(e) NULL)
+    items <- j$understanding$items
+    if (!is.null(items)) out <- data.frame(
+      story = story, item = seq_along(items),
+      role = vapply(items, function(it) it$role, ""),
+      correct_Correct = vapply(items, function(it) as.integer(it$correct$Correct), 0L),
+      correct_Flawed = vapply(items, function(it) as.integer(it$correct$Flawed), 0L),
+      stringsAsFactors = FALSE)
+  } else {
+    txt <- paste(readLines(path, warn = FALSE), collapse = "\n")
+    roles <- regmatches(txt, gregexpr('"role"[[:space:]]*:[[:space:]]*"[^"]+"', txt))[[1]]
+    roles <- sub('.*"([^"]+)"$', '\\1', roles)
+    corr <- regmatches(txt, gregexpr('"Correct"[[:space:]]*:[[:space:]]*[0-3]', txt))[[1]]
+    flaw <- regmatches(txt, gregexpr('"Flawed"[[:space:]]*:[[:space:]]*[0-3]', txt))[[1]]
+    n <- length(roles)
+    if (n > 0 && length(corr) >= n && length(flaw) >= n) out <- data.frame(
+      story = story, item = seq_len(n), role = roles[seq_len(n)],
+      correct_Correct = as.integer(sub('.*:[[:space:]]*', '', corr[seq_len(n)])),
+      correct_Flawed = as.integer(sub('.*:[[:space:]]*', '', flaw[seq_len(n)])),
+      stringsAsFactors = FALSE)
+  }
+  trial_item_cache[[story]] <- out
+  out
+}
+
+read_expectation <- function(path) {
+  e <- read.csv(path, stringsAsFactors = FALSE, na.strings = c("NA", ""))
+  if (!all(c("story", "expected") %in% names(e))) stop("expectation.csv needs the columns story and expected")
+  e$expected <- suppressWarnings(as.integer(e$expected))
+  e[!is.na(e$expected), ]
+}
+
+# P3 (exploratory): wrong answers that follow the story. On the open-case item, when the option a person would expect
+# from the story alone is wrong for the code as played, how often is that option chosen? The expectation file may carry
+# the role (guess-check.ts writes it); without it, its item index is mapped through trial.json.
+p3_errors <- function(items, path) {
+  cat("\n== P3 (exploratory): wrong answers that follow the story\n")
+  if (!file.exists(path)) {
+    cat(sprintf("P3 skipped: %s not found (write it with analysis/pilot/guess-check.ts grade).\n", path))
+    return(invisible(NULL))
+  }
+  e <- tryCatch(read_expectation(path), error = function(err) { cat(sprintf("P3 skipped: %s\n", conditionMessage(err))); NULL })
+  if (is.null(e) || nrow(e) == 0) return(invisible(NULL))
+  meta <- do.call(rbind, lapply(unique(items$story), trial_items))
+  if (is.null(meta) || nrow(meta) == 0) {
+    cat("P3 skipped: could not read the understanding items from study-harness/trials/<story>/trial.json.\n")
+    return(invisible(NULL))
+  }
+  if (!"role" %in% names(e) || all(is.na(e$role))) e <- merge(e, meta[, c("story", "item", "role")], by = c("story", "item"), all.x = TRUE)
+  e <- e[!is.na(e$role) & e$role == "open-case", c("story", "role", "expected")]
+  e <- e[!duplicated(e$story), ]
+  if (nrow(e) == 0) {
+    cat("P3 skipped: expectation.csv has no open-case item.\n")
+    return(invisible(NULL))
+  }
+
+  x <- items[items$role == "open-case" & items$gradeable %in% TRUE & !(items$adapted %in% TRUE) & !is.na(items$answer), ]
+  x <- merge(x, e, by = c("story", "role"))
+  ref <- meta[meta$role == "open-case", c("story", "correct_Correct", "correct_Flawed")]
+  x <- merge(x, ref, by = "story")
+  x$reference <- ifelse(x$variant == "Flawed", x$correct_Flawed, x$correct_Correct)
+  # The open case has to have come out as scripted, and the story-only option has to be wrong for the code as played.
+  x <- x[is.na(x$open_case_as_scripted) | x$open_case_as_scripted, ]
+  x <- x[!is.na(x$reference) & x$expected != x$reference, ]
+  if (nrow(x) == 0) {
+    cat("P3 skipped: no open-case answer where the story-only option is wrong for the code as played.\n")
+    return(invisible(NULL))
+  }
+  x$chose_expected <- as.integer(x$answer == x$expected)
+
+  cat(sprintf("%d eligible open-case answer(s); the expected option is wrong for the code as played\n", nrow(x)))
+  rows <- lapply(REGIMES, function(r) {
+    z <- x[x$regime == r, ]
+    wrong <- z[z$correct == 0, ]
+    data.frame(regime = r, n = nrow(z), expected = if (nrow(z)) pct(z$chose_expected) else "–",
+               among_wrong = if (nrow(wrong)) sprintf("%s (%d/%d)", pct(wrong$chose_expected), sum(wrong$chose_expected), nrow(wrong)) else "–",
+               p_vs_third = if (nrow(wrong)) sprintf("%.3f", binom.test(sum(wrong$chose_expected), nrow(wrong), p = 1 / 3,
+                                                                           alternative = "greater")$p.value) else "–",
+               row.names = NULL)
+  })
+  print(do.call(rbind, rows), row.names = FALSE)
+  if (all(table(factor(x$regime, levels = REGIMES)) >= 10)) {
+    m <- tryCatch(suppressMessages(glmer(chose_expected ~ regime + position_c + (1 | participant_id) + (1 | story),
+                                         data = x, family = binomial, control = ctrl)), error = function(e) NULL)
+    if (is.null(m)) cat("model did not fit\n") else print(regime_contrasts(m), digits = 3)
+  } else {
+    cat(sprintf("fewer than 10 eligible answers in a regime (%s): descriptive only\n",
+                paste(sprintf("%s %d", REGIMES, as.integer(table(factor(x$regime, levels = REGIMES)))), collapse = ", ")))
+  }
+}
+
+report <- function(d, expectation = "analysis/pilot/expectation.csv") {
   items <- items_long(d)
   cat(sprintf("%d participants, %d trials, %d understanding items\n\n", length(unique(d$participant_id)), nrow(d), nrow(items)))
 
   cat("== Understanding: share correct (regime x item type)\n")
   print(with(items, tapply(correct, list(regime, item_type), function(x) round(100 * mean(x)))))
-  cat("\n== H1 (primary): all items of the feature\n")
-  print(regime_contrasts(fit_feature(items)), digits = 3)
-  cat("\nSensitivity: without the flaw item\n")
-  print(regime_contrasts(fit_feature(items[items$role != "flaw", ])), digits = 3)
-  cat("\nSensitivity: without items whose options the code as played changed\n")
-  print(regime_contrasts(fit_feature(items[!items$adapted, ])), digits = 3)
-  cat("\nSensitivity: H1b beyond the paused step (pause regimes only)\n")
-  print(beyond_contrast(fit_beyond(items)), digits = 3)
-  cat(sprintf("\nEquivalence (TOST, +-%d points; read a non-significant H1 contrast only through this)\n", SESOI_POINTS))
-  print(equivalence(fit_feature(items)), digits = 3)
 
-  cat("\n== H2: the milestone item\n")
+  cat("\n== H2 (primary): the critical-point item (open case)\n")
   print(regime_contrasts(fit_decision(items)), digits = 3)
 
-  cat("\n== Exploratory: milestone or just reviewed? (items of the pause regimes)\n")
+  cat("\n== H1 (secondary): the other items (dependency, interplay) - does the pause cost understanding elsewhere?\n")
+  m1 <- fit_other(items)
+  print(regime_contrasts(m1), digits = 3)
+  cat("\nSensitivity: without items whose options the code as played changed (H2, then H1)\n")
+  unadapted <- items[!(items$adapted %in% TRUE), ]
+  print(regime_contrasts(fit_decision(unadapted)), digits = 3)
+  print(regime_contrasts(fit_other(unadapted)), digits = 3)
+  cat("\nExploratory: beyond the paused step (pause regimes only; regime + reviewed)\n")
+  print(beyond_contrast(fit_beyond(items)), digits = 3)
+  cat(sprintf("\nEquivalence for H1 (TOST, +-%d points; read a non-significant H1 contrast only through this)\n", SESOI_POINTS))
+  print(equivalence(m1), digits = 3)
+
+  cat("\n== Exploratory: the critical point, or just having reviewed the item's step? (pause regimes)\n")
   m1b <- glmer(correct ~ reviewed * item_type + position_c + (1 | participant_id) + (1 | story) + (1 | story:item),
                data = items[items$regime != "BATCH", ], family = binomial, control = ctrl)
   print(coef(summary(m1b))[-1, ], digits = 3)
 
   cat("\n== Exploratory: share correct by item role\n")
   print(with(items, tapply(correct, list(regime, role), function(x) round(100 * mean(x)))))
-  cat("\n== Exploratory: what builds on the milestone (dependency items)\n")
+  cat("\n== Exploratory: what builds on the critical point (dependency items)\n")
   dep <- items[items$role == "dependency", ]
   m1c <- tryCatch(suppressMessages(glmer(correct ~ regime + position_c + (1 | participant_id) + (1 | story), data = dep, family = binomial, control = ctrl)),
                   error = function(e) NULL)
@@ -220,20 +335,31 @@ report <- function(d) {
     print(coef(summary(m4))[-1, ], digits = 3)
   } else cat("fewer than 10 reversals: descriptive only\n")
 
-  cat("\n== Descriptive: time (median minutes), mental effort (Paas 1-9) and the review statements (1-7), means\n")
-  avg <- function(x) tapply(x, d$regime, function(v) round(mean(v), 1))
+  cat("\n== Descriptive: reading at the pause and in the final review (medians), effort and the review statement\n")
+  d$stage1Per100 <- ifelse(d$reviewedLines > 0, 100 * d$stage1DwellMs / d$reviewedLines, NA)
+  mins <- function(x) round(median(x, na.rm = TRUE) / 60000, 1)
+  avg <- function(x) round(mean(x, na.rm = TRUE), 1)
   print(data.frame(
-    review_before_decision = tapply(d$stage1DwellMs, d$regime, function(x) round(median(x) / 60000, 1)),
-    final_review = tapply(d$finalReviewMs, d$regime, function(x) round(median(x) / 60000, 1)),
-    paas = avg(d$paas), good_moment = avg(d$pauseTiming), helped = avg(d$pauseHelped), interrupted = avg(d$pauseDisrupted)
+    stage1_min = tapply(d$stage1DwellMs, d$regime, mins),
+    stage1_min_per_100_lines = tapply(d$stage1Per100, d$regime, mins),
+    final_review_min = tapply(d$finalReviewMs, d$regime, mins),
+    changes_stage1_min = tapply(d$changesViewMsStage1, d$regime, mins),
+    changes_final_min = tapply(d$changesViewMsFinal, d$regime, mins),
+    hunks_not_viewed_stage1 = tapply(d$hunksViewedStage1 == 0, d$regime, pct),
+    paas = tapply(d$paas, d$regime, avg),
+    pause_timing = tapply(d$pauseTiming, d$regime, avg)
   ))
   cat("\nFinal decision correct (reject flawed, accept correct):",
       paste(sapply(REGIMES, function(r) { x <- d[d$regime == r, ]; paste(r, pct((x$finalDecision == "reject") == (x$variant == "Flawed"))) }), collapse = ", "), "\n")
+
+  p3_errors(items, expectation)
 }
 
 if (sys.nframe() == 0) {
   args <- commandArgs(trailingOnly = TRUE)
-  if (length(args) < 1) stop("usage: Rscript analysis/analyze.R trials.csv [excluded,ids]")
+  if (length(args) < 1) stop("usage: Rscript analysis/analyze.R trials.csv [excluded,ids] [expectation.csv]")
   exclude <- if (length(args) >= 2) strsplit(args[2], ",")[[1]] else character()
-  report(read_trials(args[1], exclude))
+  env <- Sys.getenv("EXPECTATION_CSV", "")
+  expectation <- if (length(args) >= 3) args[3] else if (nzchar(env)) env else "analysis/pilot/expectation.csv"
+  report(read_trials(args[1], exclude), expectation)
 }

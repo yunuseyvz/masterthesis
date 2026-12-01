@@ -18,16 +18,19 @@ that lives, and how it is checked. Details are in the linked documents; this fil
 
 ## 1. Question and conditions
 
-1. **Research question:** does *where* a coding agent pauses for review affect how well developers understand and judge
-   the code it writes?
+1. **Research question:** does a review pause at a critical point (a decision the user story leaves open and later code
+   builds on) strengthen reviewers' understanding of that point, compared with an equal pause elsewhere and with a
+   review of the whole feature at the end? The argument (engineers need the critical points, not every line) is in
+   [study-design.md](study-design.md).
 2. **Define the milestone** with three criteria that must all hold: an open case is settled (the story is silent, more
    than one outcome is reasonable), later code builds on it (tests do not count), and that code does not exist yet.
 3. **Fix the conditions**, one mandatory pause per feature:
    - BATCH: one review at the end
    - MILESTONE: a pause right after the milestone subtask
    - NON_MILESTONE: a pause after another subtask of similar size
-4. **Fix the comparison that carries the claim:** MILESTONE vs. NON_MILESTONE (same number of pauses, similar amount of
-   code, different place). MILESTONE vs. BATCH changes place and amount together and only answers "partway vs. end".
+4. **Fix the comparisons:** MILESTONE vs. NON_MILESTONE asks whether it is the critical point or any small pause (same
+   number of pauses, similar amount of code, different place). MILESTONE vs. BATCH asks whether targeting the critical
+   point beats the status quo; place and amount change together.
 5. **Fix the design:** within participants, six measured features, two per condition, in each condition one Correct
    and one Flawed variant, plus one practice feature.
 
@@ -78,11 +81,11 @@ Every story is made by the nine-step recipe in [stimuli.md](stimuli.md). In shor
 | 2 | Write the story and acceptance criteria; name the open case and two reasonable solutions | LLM draft allowed, decided by hand |
 | 3 | Choose the flaw: which criterion it contradicts, which input shows it | LLM proposals allowed, chosen by hand |
 | 4 | Secret outlines (Correct, Flawed) and the public plan | LLM draft allowed |
-| 5 | Behaviour questions and five understanding items with four options each | LLM draft allowed |
+| 5 | Behaviour questions and five understanding items with four options each (three are asked) | LLM draft allowed |
 | 6 | Files in `trials/<id>/`, one live run, the checked reference code | `npm test` |
 | 7 | Evaluation matrix: several live runs per variant | live runs |
-| 8 | Guessing check without code | 2 people |
-| 9 | Contestability check and second rater for the milestone | 3–5 people |
+| 8 | Guessing check without code; gives the expected option per item | 6–8 people |
+| 9 | Contestability check | 3–5 people |
 
 Every use of an LLM is recorded under Provenance in [stimuli.md](stimuli.md).
 
@@ -101,14 +104,15 @@ Every use of an LLM is recorded under Provenance in [stimuli.md](stimuli.md).
 ## 6. Instruments and data
 
 Session flow: consent (Conditioner's entry page) → questionnaire → introduction → guided practice (US0) → summary page →
-six features → preference (which way of working, how strongly) → debrief.
+three features → short break → three features → preference (which way of working, how strongly) and two statements
+per way of working → debrief. A button at the top right shows the scenario from the introduction again.
 
 | When | What |
 |---|---|
 | Before | Demographics and experience; Need for Cognition (6 items) with an attention check; trust in AI coding assistants (3 items, 1–7) |
 | Per feature, at the review | Accept or reject; behaviour question (may run the code, "I don't know" allowed); optional reversal; after a rejection one message to the agent |
-| Per feature, after it, code hidden | Five understanding items, each with confidence (25–100 %); mental effort (Paas, 1–9); three statements about the review (1–7) |
-| After | Which way of working they preferred and how strongly, free text; debrief |
+| Per feature, after it, code hidden | Three understanding items (open case, dependency, interplay), each with confidence (25–100 %); mental effort (Paas, 1–9); "The agent stopped for my review at a good moment" (1–7) |
+| After | Which way of working they preferred and how strongly; per way of working "helped me understand the code" and "interrupted my work" (1–7); free text; debrief |
 | Throughout | Timings, interactions in the changes view, files, terminal, the agent session, a screen recording |
 
 Everything recorded is listed in [data.md](data.md); exports go to `exports/` (`trials.csv`, a bundle and events per
@@ -116,7 +120,8 @@ session).
 
 ## 7. Analysis plan and power
 
-1. **Write the plan before data:** [analysis-plan.md](analysis-plan.md), H1–H5, models, exclusions, stopping rule.
+1. **Write the plan before data:** [analysis-plan.md](analysis-plan.md), H2 (primary), H1, H3–H5, models, exclusions,
+   stopping rule.
 2. **Code it:** `analysis/analyze.R` runs the planned models on `trials.csv`.
 3. **Test it on fictitious data:**
    ```sh
@@ -133,18 +138,25 @@ session).
 |---|---|---|
 | Tests | `npm run typecheck`, `npm test` | no errors |
 | Evaluation matrix | `server/src/live-run.ts` several times per story and variant | the flaw lands, every item can be graded, the emergent decision varies |
-| Guessing check | `npx tsx analysis/pilot/guess-check.ts sheet SEED`, then `grade SEED:answers.txt …` | below 22 of 60 correct without code |
+| Guessing check | 6–8 people outside the sample: `npx tsx analysis/pilot/guess-check.ts sheet SEED`, then `grade SEED:answers.txt …` (writes `analysis/pilot/expectation.csv`) | overall not above chance (one-sided p < .05, as the script prints); on each open-case item the answers do not converge on the correct option and spread over at least two of the reasonable ones |
+| Milestone criterion | `npm test` (`trials.test.ts`: later code builds on the milestone, at the pause no code does yet) | passes; replaces a second rater, together with the guessing check |
 | Contestability | 3–5 people judge Correct and Flawed against the story, blind | Flawed seen as a fault, Correct not |
-| Second rater | a second person judges each milestone against the criteria (phase 1) | every milestone meets them |
 | Walkthrough | one whole session clicked through in a browser as a participant (`run-session.sh --demo`) | every phase works, the review shows the right code |
 
 ## 9. Pilot
 
 1. A few sessions with real people, run exactly as the study.
 2. Read them with `npx tsx analysis/pilot/pilot-check.ts EXPORT_DIR`: session length, difficulty per item and role,
-   idle stretches per phase.
-3. Change only stimuli and limits, never the hypotheses; rerun power with the pilot's baseline and variances only.
-4. Pilot data are not analysed with the study data.
+   share correct per position, idle stretches per phase, and the premise check.
+3. **The premise (fixed rule):** the open-case item in BATCH and NON_MILESTONE (no pause at the critical point) must be
+   answered correctly clearly less than almost always, below 90 % overall. A story whose open-case item everyone gets
+   right there is too easy: rework the item or the open case. At 90 % or more overall the premise is not met for this
+   material; it must get harder before data collection. Also look at the reading times at the pause and in the final
+   look.
+4. **If the session is too long:** median over 75 min: move "good moment" to the post-survey as well; over 90 min:
+   decide with the supervisor.
+5. Change only stimuli and limits, never the hypotheses; rerun power with the pilot's baseline and variances only.
+6. Pilot data are not analysed with the study data.
 
 ## 10. Data collection and analysis
 
@@ -179,9 +191,15 @@ Decisions that shaped the study, with their reason. Details in the linked docume
 | 27.11.2026 | H3 uses the flaw as played at the decision; the assigned variant is a sensitivity analysis | A flaw the agent did not write, or wrote unasked in a Correct trial, decides what there was to detect |
 | 27.11.2026 | H1 is also reported beyond the paused step, power is simulated for a pause that only helps what it shows, and a null H1b is read through an equivalence test (±5 points) | MILESTONE pauses after the step of more items (14 vs. 10 of 30); at about 50 % power a plain null on H1b would say nothing |
 | 27.11.2026 | Scripts print an outcome no option names in the options' form, or with `?` (not graded) | Raw outputs such as `It answers 404` replaced a wrong option and stood out as the right one |
+| 01.12.2026 | The argument is critical points: engineers need the decisions the story leaves open and later code builds on, not every line. H2 (the open-case item) is primary; H1 runs on the other items and asks whether the pause costs anything elsewhere | The milestone criterion was derived from where intervening pays off, but the outcome is understanding; this links the two. "Timing" left the subtitle: the study varies which step, not when |
+| 01.12.2026 | Three understanding items asked instead of five (open case, dependency, interplay); the flaw and emergent items are not shown, their scripts still run (`flawAtEnd`) | Session length: 14 answers per feature were too many. The flaw item is answerable from the criterion in Correct, the emergent item depends on the agent; interplay stands for the risk of reading only critical points |
+| 01.12.2026 | Per feature only "good moment"; "helped" and "interrupted" once in the post-survey, per way of working | Shorter; only a per-feature statement shows whether people perceive the milestone as the better moment |
+| 01.12.2026 | A short break after the third feature, and an info button that shows the scenario again | Fatigue in a 60-minute session; participants forget the role-play |
+| 01.12.2026 | No second rater for the milestones: the guessing check (6–8 people) and a test on the reference code check the criterion | The milestones are a designed property of the stimuli; the study no longer claims the criterion picks the right step in free agent runs |
+| 01.12.2026 | Low power at N ≈ 30 is a limitation, not a reason to redesign | Supervisor |
 | 27.11.2026 | The final look shows the whole feature in every condition | Before, the steps before a pause never appeared in the changes view. NON_MILESTONE pauses later on average (step 2.5 vs. 2.0), so 8 of 30 items asked about code it never showed as a diff (MILESTONE: 1), and in 3.5 of 6 stories the milestone's code itself; the comparison would have measured exposure, not the place of the pause |
 
 ## Open
 
-- Evaluation matrix, guessing check, contestability check and second rater have not run yet.
+- Evaluation matrix, guessing check and contestability check have not run yet.
 - Before going online: see "Still missing" in [harness.md](harness.md).

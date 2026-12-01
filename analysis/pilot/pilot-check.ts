@@ -1,5 +1,6 @@
-// The pilot's checks on its exports: session length, how hard each understanding item is,
-// and how long people stay without input, to check the limits of "Are you still there?" (STUDY_AFK_WARN_MIN).
+// The pilot's checks on its exports: session length, how hard each understanding item is, whether the premise holds
+// (the open-case item without a pause at the critical point), fatigue over the session, and how long people stay
+// without input, to check the limits of "Are you still there?" (STUDY_AFK_WARN_MIN).
 //
 // Usage: npx tsx analysis/pilot/pilot-check.ts EXPORT_DIR
 // Reads EXPORT_DIR/trials.csv and EXPORT_DIR/*.events.jsonl. The practice feature is not in trials.csv, so the item
@@ -9,6 +10,7 @@ import path from "node:path";
 
 const dir = process.argv[2];
 if (!dir) throw new Error("usage: pilot-check.ts EXPORT_DIR");
+const REGIMES = ["BATCH", "MILESTONE", "NON_MILESTONE"];
 
 type Event = { t: number; type: string; data: Record<string, unknown> };
 const logs = fs
@@ -35,12 +37,13 @@ if (fs.existsSync(csv)) {
   const cols = head!.split(",");
   const rows = lines.map((l) => Object.fromEntries(l.split(",").map((v, i) => [cols[i], v])) as Record<string, string>);
   const nItems = cols.filter((c) => /^u\d+_correct$/.test(c)).length;
-  type Item = { story: string; k: number; role: string; regime: string; correct: boolean; confidence: number; ms: number };
+  type Item = { story: string; k: number; role: string; regime: string; position: number; correct: boolean; confidence: number; ms: number };
   // An answer its script could not grade is empty in the CSV: missing, not wrong.
   const items: Item[] = rows.flatMap((r) =>
     Array.from({ length: nItems }, (_, i) => ({
-      story: r.story!, k: i + 1, role: r[`u${i + 1}_role`]!, regime: r.regime!, graded: r[`u${i + 1}_correct`] !== "",
-      correct: r[`u${i + 1}_correct`] === "true", confidence: Number(r[`u${i + 1}_confidence`]), ms: Number(r[`u${i + 1}_ms`]),
+      story: r.story!, k: i + 1, role: r[`u${i + 1}_role`]!, regime: r.regime!, position: Number(r.position),
+      graded: r[`u${i + 1}_correct`] !== "", correct: r[`u${i + 1}_correct`] === "true",
+      confidence: Number(r[`u${i + 1}_confidence`]), ms: Number(r[`u${i + 1}_ms`]),
     })).filter((x) => x.graded),
   );
   const ungraded = rows.length * nItems - items.length;
@@ -57,10 +60,63 @@ if (fs.existsSync(csv)) {
       console.log(`  ${story}   ${k}    ${xs[0]!.role.padEnd(10)} ${String(xs.length).padStart(2)}  ${pct(xs)}    ${String(conf).padStart(3)} %     ${(median(xs.map((x) => x.ms)) / 1000).toFixed(0).padStart(4)}${flag}`);
     }
   console.log("\n  By role and regime (share correct):");
-  const regimes = ["BATCH", "MILESTONE", "NON_MILESTONE"];
-  console.log(`  ${"role".padEnd(10)} ${regimes.map((r) => r.padStart(14)).join("")}`);
+  console.log(`  ${"role".padEnd(10)} ${REGIMES.map((r) => r.padStart(14)).join("")}`);
   for (const role of [...new Set(items.map((x) => x.role))])
-    console.log(`  ${role.padEnd(10)} ${regimes.map((g) => { const xs = items.filter((x) => x.role === role && x.regime === g); return (xs.length ? `${pct(xs)} (${xs.length})` : "–").padStart(14); }).join("")}`);
+    console.log(`  ${role.padEnd(10)} ${REGIMES.map((g) => { const xs = items.filter((x) => x.role === role && x.regime === g); return (xs.length ? `${pct(xs)} (${xs.length})` : "–").padStart(14); }).join("")}`);
+
+  // The premise: without a pause at the critical point (BATCH and NON_MILESTONE), the open-case item is not answered
+  // correctly by almost everyone. Go on below 90 % overall; a story everyone gets right is too easy, and 90 % or more
+  // overall means the material must get harder before the main study.
+  console.log("\n== Premise: open-case item without a pause at the critical point (BATCH + NON_MILESTONE)");
+  const noPause = items.filter((x) => x.role === "open-case" && (x.regime === "BATCH" || x.regime === "NON_MILESTONE"));
+  if (noPause.length === 0) console.log("  no graded open-case answers in BATCH or NON_MILESTONE");
+  else {
+    const tooEasy: string[] = [];
+    console.log("  story  n  correct");
+    for (const story of [...new Set(noPause.map((x) => x.story))].sort()) {
+      const xs = noPause.filter((x) => x.story === story);
+      const right = xs.filter((x) => x.correct).length;
+      if (right === xs.length) tooEasy.push(story);
+      console.log(`  ${story}   ${String(xs.length).padStart(2)}  ${pct(xs)} (${right}/${xs.length})${right === xs.length ? "  ← everyone right: too easy" : ""}`);
+    }
+    const right = noPause.filter((x) => x.correct).length;
+    console.log(`  overall ${right}/${noPause.length} = ${Math.round((100 * right) / noPause.length)} %`);
+    if (right / noPause.length >= 0.9)
+      console.log("  Verdict: premise not met (overall >= 90 %): the material is too easy, make the open case harder before the main study.");
+    else console.log("  Verdict: go on (overall < 90 %).");
+    if (tooEasy.length) console.log(`  Too easy (everyone right): ${tooEasy.join(", ")} - revise the item or the open case.`);
+  }
+
+  // A rough fatigue curve: understanding answers over the six measured positions.
+  console.log("\n== Correct by position (rough fatigue curve, all graded items)");
+  console.log("  position  n  correct");
+  for (let position = 1; position <= 6; position++) {
+    const xs = items.filter((x) => x.position === position);
+    if (xs.length) console.log(`  ${String(position).padStart(8)}  ${String(xs.length).padStart(2)}  ${pct(xs)}`);
+  }
+}
+
+// Length of a measured feature, from trial_start to trial_end (the practice feature is left out).
+const featureMs: { regime: string; ms: number }[] = [];
+for (const { events } of logs) {
+  let start: { t: number; regime: string } | null = null;
+  for (const e of events) {
+    const practice = e.data.practice === true;
+    if (e.type === "trial_start" && !practice) start = { t: e.t, regime: String(e.data.regime) };
+    else if (e.type === "trial_end" && !practice && start) {
+      featureMs.push({ regime: start.regime, ms: e.t - start.t });
+      start = null;
+    }
+  }
+}
+console.log("\n== Length of a measured feature (minutes, trial_start to trial_end)");
+if (featureMs.length === 0) console.log("  no trial_start/trial_end pairs in the events");
+else {
+  console.log(`  all: ${min(median(featureMs.map((x) => x.ms)))} min (${featureMs.length} features)`);
+  for (const g of REGIMES) {
+    const ms = featureMs.filter((x) => x.regime === g).map((x) => x.ms);
+    if (ms.length) console.log(`  ${g.padEnd(14)} ${min(median(ms)).padStart(4)} min (${ms.length})`);
+  }
 }
 
 // Stretches without input while the participant is to act. The client reports `idle` after 30 s without input and

@@ -52,7 +52,8 @@ PARTICIPANT_ID=P1 STUDY_SEED=1 STUDY_GROUP=1 EXPORT_DIR=./exports ALLOW_READABLE
 
 ## Documentation
 
-- [docs/study-design.md](docs/study-design.md): research question, milestone criterion, conditions, hypotheses.
+- [docs/study-design.md](docs/study-design.md): research question, why critical points, milestone criterion, conditions,
+  hypotheses.
 - [docs/analysis-plan.md](docs/analysis-plan.md): the planned analysis, fixed before data collection.
 - [docs/stimuli.md](docs/stimuli.md): how stories and questions are made, and the provenance of the existing ones.
 - [docs/harness.md](docs/harness.md): how the harness is built, isolation, deployment.

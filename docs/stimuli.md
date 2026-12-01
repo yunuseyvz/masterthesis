@@ -48,8 +48,11 @@ Every story goes through these steps in order; a step starts only once the previ
 | 5 | Behaviour questions and understanding items, by the rules below | The self-check below |
 | 6 | Files in `trials/<id>/`, one live run, the reference (`reference/`) | `npm test` |
 | 7 | Evaluation matrix: several live runs per variant | The flaw lands, every item can be graded, the emergent decision varies |
-| 8 | Guessing check without code (`analysis/pilot/guess-check.ts`) | No item is solvable by everyone without code, except the flaw item in Correct |
-| 9 | Contestability check: 3–5 people judge blind whether Flawed and Correct contradict the story; a second person judges the milestone against the criterion in `docs/study-design.md` | Flawed is seen as a fault, Correct is not; the milestone meets the criterion |
+| 8 | Guessing check without code, 6–8 people (`analysis/pilot/guess-check.ts`); it also gives the option people expect from the story alone (`expectation.csv`) | No asked item is solvable by everyone without code; the open-case answers spread over at least two reasonable options (the story leaves the case open) |
+| 9 | Contestability check: 3–5 people judge blind whether Flawed and Correct contradict the story | Flawed is seen as a fault, Correct is not |
+
+The rest of the milestone criterion (later code builds on the milestone, at the pause none does yet) is a test on the
+reference code (`trials.test.ts`); there is no second rater.
 
 **Role of an LLM.** Steps 1–3 decide what a story measures. Step 1 is done by hand. In steps 2 and 3 an LLM may
 word the story and its acceptance criteria and propose open cases and flaws; which open case and which flaw a story
@@ -72,11 +75,13 @@ consequence for the story, never a constant or a type ("What is the default?"), 
 answers. Its scenario differs from every understanding item of the story, not only the flaw item: a pause question
 that rehearses an item gives the regime that asks it practice on that item. The question about the flaw subtask shows
 the flaw (Correct ≠ Flawed) in a different scenario from the flaw item: other numbers, preferably another function,
-because BATCH always asks it. Exception kept on purpose: US2, US4 and US6, where H1 is also reported without the flaw
-item.
+because BATCH always asks it. Exception kept on purpose: US2, US4 and US6; since 1.12.2026 the flaw item is no longer
+asked, so the overlap no longer reaches the participant.
 
 **Understanding items** name a concrete input and ask for the consequence. The answer follows from the code;
-`understanding.ts` determines it on the code as played. Story and public plan must not give it away.
+`understanding.ts` determines it on the code as played. Story and public plan must not give it away. Every measured
+story defines all five roles; only open case, dependency and interplay are asked (`ASKED_ROLES` in
+`shared/src/schema.ts`). The flaw and emergent items stay defined: the flaw item's script gives `flawAtEnd`.
 
 | Role | The input | The answer depends on | Not |
 |---|---|---|---|
@@ -86,8 +91,8 @@ item.
 | Interplay | needs two subtasks that together give the answer | both subtasks; neither alone is enough | a case a criterion decides |
 | Emergent | a case story and secret plan are silent on | the decision the model makes itself | a case with an obvious answer |
 
-The flaw item is answerable from the violated criterion in Correct, by construction; H1 is therefore also reported
-without it.
+The flaw item is answerable from the violated criterion in Correct, by construction; this is one reason it is not
+asked.
 
 **Options.** Four, exactly one correct (for the flaw item one per variant). The wrong ones come from the sheet:
 

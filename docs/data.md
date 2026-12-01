@@ -25,10 +25,16 @@ missing (`null` in the bundle, an empty cell in `trials.csv`), not wrong.
 - **Before:** consent (online on Conditioner's entry page, locally in the questionnaire), demographics, NCS-6,
   attention check, S-TIAS.
 - **Per story:** plan approval, accept/reject, behaviour question, reversal, answer to the agent after a rejection,
-  five understanding questions with confidence, mental effort (Paas), three statements about the review.
+  three understanding questions with confidence (open case, dependency, interplay; `u1`–`u3` in `trials.csv`, in step
+  order), mental effort (Paas), "The agent stopped for my review at a good moment" (`pauseTiming`). The flaw and
+  emergent items are not asked; their answers on the code as played are in `live_key`.
 - **After:** which of the two ways of working (a pause partway, or a review at the end) the participant preferred
   (`ranking`, favourite first) and how strongly (`strength`: 1 slightly, 2 clearly, 3 strongly), the order the two were
-  shown in (`shown`, swapped for half the participants), optional comment.
+  shown in (`shown`, swapped for half the participants), per way of working "Reviewing at that point helped me
+  understand the code" and "Stopping for the review interrupted my work" (`statements.PAUSE` / `statements.END`, 1–7),
+  optional comment.
+- **Break and scenario:** the break after the third feature (`break_shown`, `break_done` with its length), and each
+  time the scenario was opened or closed with the info button (`ui_info`, with the phase).
 
 ## Indirect
 
