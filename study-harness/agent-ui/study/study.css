@@ -44,7 +44,7 @@ body[data-study] [data-slot="titlebar-tab-item"]:not([data-active="true"]) {
 [data-study-lead] {
   margin: 0 0 10px;
   color: var(--text-weak);
-  font-size: 13px;
+  font-size: calc(13px * var(--study-text, 1));
 }
 
 [data-study-working] {
@@ -55,7 +55,7 @@ body[data-study] [data-slot="titlebar-tab-item"]:not([data-active="true"]) {
   border-radius: 12px;
   border: 1px solid var(--border-weak-base);
   color: var(--text-weak);
-  font-size: 13px;
+  font-size: calc(13px * var(--study-text, 1));
 }
 
 [data-study-spinner] {
@@ -108,8 +108,17 @@ body[data-study] [data-slot="titlebar-tab-item"]:not([data-active="true"]) {
   box-shadow: 0 10px 40px rgb(0 0 0 / 0.35);
 }
 
+/* Text size from the help window (a11y.ts): only the study's own text grows, through --study-text; opencode keeps its
+   layout (a zoom of the whole window misplaced the guide and pushed the diff out of view). */
+[data-study-card],
+[data-study-help-dialog],
+[data-study-confirm],
+[data-study-dock],
+[data-study-tour-card] {
+  font-size: calc(14px * var(--study-text, 1));
+}
 [data-study-card] {
-  max-width: 680px;
+  max-width: calc(680px * var(--study-text, 1));
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -117,14 +126,14 @@ body[data-study] [data-slot="titlebar-tab-item"]:not([data-active="true"]) {
 }
 [data-study-card] h1 {
   margin: 0;
-  font-size: 22px;
+  font-size: calc(22px * var(--study-text, 1));
   font-weight: 600;
   color: var(--text-strong);
   text-wrap: balance;
 }
 [data-study-card] h2 {
   margin: 14px 0 0;
-  font-size: 15px;
+  font-size: calc(15px * var(--study-text, 1));
   font-weight: 600;
   color: var(--text-strong);
 }
@@ -136,17 +145,17 @@ body[data-study] [data-slot="titlebar-tab-item"]:not([data-active="true"]) {
 }
 [data-study-card] p[data-study-question] {
   color: var(--text-strong);
-  font-size: 15px;
+  font-size: calc(15px * var(--study-text, 1));
 }
 [data-study-step] {
-  font-size: 12px;
+  font-size: calc(12px * var(--study-text, 1));
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-weaker, var(--text-weak));
 }
 
 [data-study-card] p[data-study-intro] {
-  font-size: 15px;
+  font-size: calc(15px * var(--study-text, 1));
   color: var(--text-base);
 }
 [data-study-panel] {
@@ -184,7 +193,7 @@ body[data-study] [data-slot="titlebar-tab-item"]:not([data-active="true"]) {
   height: 24px;
   border-radius: 50%;
   border: 1px solid var(--border-base);
-  font-size: 12px;
+  font-size: calc(12px * var(--study-text, 1));
   font-weight: 600;
   color: var(--text-strong);
 }
@@ -248,7 +257,7 @@ body[data-study] [data-slot="titlebar-tab-item"]:not([data-active="true"]) {
 }
 [data-study-roles] span {
   color: var(--text-weak);
-  font-size: 13px;
+  font-size: calc(13px * var(--study-text, 1));
 }
 
 [data-study-notes] {
@@ -322,7 +331,7 @@ body[data-study] [data-slot="titlebar-tab-item"]:not([data-active="true"]) {
   font-variant-numeric: tabular-nums;
 }
 [data-study-scale] small {
-  font-size: 11px;
+  font-size: calc(11px * var(--study-text, 1));
   line-height: 1.3;
   color: var(--text-weak);
   text-align: center;
@@ -330,7 +339,7 @@ body[data-study] [data-slot="titlebar-tab-item"]:not([data-active="true"]) {
 [data-study-ends] {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: calc(12px * var(--study-text, 1));
   color: var(--text-weak);
 }
 
@@ -398,7 +407,7 @@ body[data-study] [data-slot="titlebar-tab-item"]:not([data-active="true"]) {
 }
 [data-study-pref-desc] {
   color: var(--text-weak);
-  font-size: 13px;
+  font-size: calc(13px * var(--study-text, 1));
   line-height: 1.5;
 }
 [data-study-timeline] {
@@ -464,20 +473,20 @@ body[data-study] [data-slot="titlebar-tab-item"]:not([data-active="true"]) {
   color: var(--text-base);
   border: 1px solid var(--border-base);
   box-shadow: 0 10px 32px rgba(0, 0, 0, 0.28);
-  font-size: 13px;
+  font-size: calc(13px * var(--study-text, 1));
   line-height: 1.5;
   transition: top 0.2s, left 0.2s;
 }
 [data-study-tour-card] h2 {
   margin: 2px 0 6px;
-  font-size: 15px;
+  font-size: calc(15px * var(--study-text, 1));
   color: var(--text-strong);
 }
 [data-study-tour-card] p {
   margin: 0;
 }
 [data-study-tour-count] {
-  font-size: 11px;
+  font-size: calc(11px * var(--study-text, 1));
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -523,7 +532,7 @@ body[data-study] [data-slot="titlebar-tab-item"]:not([data-active="true"]) {
   background: none;
   padding: 4px 0;
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--study-text, 1));
   color: var(--text-weak);
   text-decoration: underline;
   cursor: pointer;
@@ -547,7 +556,7 @@ body[data-study] [data-slot="titlebar-tab-item"]:not([data-active="true"]) {
   border-radius: 8px;
   border-left: 3px solid #00883a;
   background: rgba(0, 136, 58, 0.07);
-  font-size: 13px;
+  font-size: calc(13px * var(--study-text, 1));
   color: var(--text-base);
 }
 
@@ -624,24 +633,13 @@ html[data-study-contrast="high"] {
 }
 [data-study-help-dialog] h1 {
   margin: 0;
-  font-size: 20px;
+  font-size: calc(20px * var(--study-text, 1));
   font-weight: 600;
   color: var(--text-strong);
 }
-[data-study-help-x] {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  border: 1px solid var(--border-base);
-  background: none;
-  color: var(--text-strong);
-  font-size: 20px;
-  line-height: 1;
-  cursor: pointer;
-}
 [data-study-help-dialog] p[data-study-intro] {
   margin: 0;
-  font-size: 15px;
+  font-size: calc(15px * var(--study-text, 1));
 }
 [data-study-scenario] {
   display: flex;
@@ -653,34 +651,51 @@ html[data-study-contrast="high"] {
   flex-direction: column;
   gap: 12px;
 }
-/* Side by side in the help window: who is who on the left, the job on the right; the notes stack. */
+/* Layout in the help window: who is who across the full width (map left, roles right), below it the job and the two
+   notes as three equal columns. */
 [data-study-scenario][data-columns="true"] {
   display: grid;
-  grid-template-columns: 1.1fr 1fr;
   gap: 14px;
-  align-items: start;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  align-items: stretch;
 }
-/* who is who | the job on top, the two notes side by side across the full width below: no column runs long */
-[data-study-scenario][data-columns="true"] [data-study-scenario-side] {
+[data-study-scenario][data-columns="true"] [data-study-scenario-side],
+[data-study-scenario][data-columns="true"] [data-study-notes] {
   display: contents;
 }
-[data-study-scenario][data-columns="true"] [data-study-notes] {
+[data-study-scenario][data-columns="true"] > [data-study-panel]:first-child {
   grid-column: 1 / -1;
-  grid-template-columns: 1fr 1fr;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  grid-template-rows: auto auto 1fr;
+  column-gap: 24px;
+  row-gap: 8px;
 }
-[data-study-scenario][data-columns="true"] [data-study-roles] {
-  grid-template-columns: repeat(3, 1fr);
+[data-study-scenario][data-columns="true"] > [data-study-panel]:first-child [data-study-roles] {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  grid-template-columns: 1fr;
+  align-content: center;
+  gap: 10px;
+}
+[data-study-scenario][data-columns="true"] > [data-study-panel]:first-child [data-study-shopmap] {
+  max-width: 460px;
 }
 [data-study-help-dialog] [data-study-panel] p,
 [data-study-help-dialog] [data-study-roles] span,
 [data-study-help-dialog] [data-study-steps] li > span {
   margin: 0;
-  font-size: 14px;
+  font-size: calc(14px * var(--study-text, 1));
   line-height: 1.45;
 }
 @media (max-width: 860px) {
-  [data-study-scenario][data-columns="true"] {
+  [data-study-scenario][data-columns="true"],
+  [data-study-scenario][data-columns="true"] > [data-study-panel]:first-child {
     grid-template-columns: 1fr;
+  }
+  [data-study-scenario][data-columns="true"] > [data-study-panel]:first-child [data-study-roles] {
+    grid-column: auto;
+    grid-row: auto;
   }
 }
 [data-study-help-dialog] footer {
@@ -692,8 +707,24 @@ html[data-study-contrast="high"] {
   padding-top: 12px;
   border-top: 1px solid var(--border-weak-base);
 }
+[data-study-help-dialog] footer {
+  flex-wrap: nowrap;
+  align-items: flex-end;
+}
+[data-study-help-dialog] footer [data-study-a11y] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 [data-study-help-dialog] footer [data-study-actions] {
+  flex: none;
   margin: 0;
+  padding: 0;
+}
+[data-study-a11y-hint] {
+  flex-basis: 100%;
+  margin-top: -6px;
+  font-size: calc(12px * var(--study-text, 1));
+  color: var(--text-base);
 }
 [data-study-a11y] {
   display: flex;
@@ -704,7 +735,7 @@ html[data-study-contrast="high"] {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: calc(13px * var(--study-text, 1));
   color: var(--text-base);
 }
 [data-study-segmented] {
@@ -718,7 +749,7 @@ html[data-study-contrast="high"] {
   border: none;
   background: none;
   color: var(--text-base);
-  font-size: 13px;
+  font-size: calc(13px * var(--study-text, 1));
   cursor: pointer;
 }
 [data-study-segmented] button + button {
@@ -735,42 +766,50 @@ html[data-study-contrast="high"] {
   outline: 2px solid var(--border-selected, var(--text-strong));
   outline-offset: 2px;
 }
-[data-study-end],
-[data-study-danger] {
-  padding: 8px 14px;
-  border-radius: 8px;
-  font-size: 14px;
-  cursor: pointer;
+/* Same opencode button as Close, only red: outlined to open the confirmation, filled to confirm. */
+button[data-study-end] {
+  border-color: #e5484d;
+  box-shadow: inset 0 0 0 1px #e5484d;
+  color: #ff6b70;
 }
-[data-study-end] {
-  border: 1px solid #e5484d;
-  background: none;
-  color: #e5484d;
-}
-[data-study-danger] {
-  border: 1px solid #e5484d;
+button[data-study-danger] {
+  border-color: #e5484d;
   background: #e5484d;
   color: #fff;
-  font-weight: 600;
 }
-[data-study-endconfirm] {
-  flex: 1;
+button[data-study-danger]:hover {
+  background: #d13b40;
+}
+[data-study-confirm-backdrop] {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  border: 1px solid #e5484d;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 0.55);
 }
-[data-study-endconfirm] > div:first-child {
+[data-study-confirm] {
+  width: min(460px, 100%);
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  max-width: 680px;
-  font-size: 14px;
+  gap: 10px;
+  padding: 20px 22px;
+  border-radius: 14px;
+  border: 1px solid var(--border-base);
+  background: var(--background-base, var(--background-weak));
+  color: var(--text-base);
+  box-shadow: 0 16px 60px rgb(0 0 0 / 0.5);
+  outline: none;
 }
-[data-study-endconfirm] b {
+[data-study-confirm] h2 {
+  margin: 0;
+  font-size: calc(17px * var(--study-text, 1));
   color: var(--text-strong);
+}
+[data-study-confirm] p {
+  margin: 0;
+  font-size: calc(14px * var(--study-text, 1));
+  line-height: 1.5;
 }

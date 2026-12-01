@@ -1,7 +1,9 @@
 import { createSignal } from "solid-js"
 import { logA11y } from "./telemetry"
 
-// Accessibility settings from the help window. Text size zooms the whole window (opencode included), contrast makes
+// Accessibility settings from the help window. Text size enlarges the study's own text (questions, study pages, guide,
+// help window; --study-text in study.css), not opencode's: for the code the help window points to the browser zoom,
+// which, unlike a CSS zoom, lays opencode out anew. Contrast makes
 // the study's grey text white and its borders stronger; the theme is opencode's own (set in the help window). Kept in
 // localStorage, which is cleared for each new participant (store.ts). Every change is logged: text size can change
 // reading times.
@@ -24,7 +26,7 @@ const [settings, setSettings] = createSignal<Settings>(read())
 export { settings }
 
 function apply(s: Settings) {
-  document.documentElement.style.setProperty("zoom", s.textSize === "100" ? "" : `${Number(s.textSize) / 100}`)
+  document.documentElement.style.setProperty("--study-text", `${Number(s.textSize) / 100}`)
   document.documentElement.dataset.studyContrast = s.contrast
 }
 

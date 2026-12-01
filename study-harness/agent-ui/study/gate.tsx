@@ -41,6 +41,7 @@ function HelpButton() {
   const [open, setOpen] = createSignal(false)
   const [ending, setEnding] = createSignal(false)
   let dialog: HTMLDivElement | undefined
+  let confirm: HTMLDivElement | undefined
   const toggle = (on: boolean) => {
     setOpen(on)
     setEnding(false)
@@ -55,6 +56,7 @@ function HelpButton() {
   onMount(() => document.addEventListener("keydown", onKey, true))
   onCleanup(() => document.removeEventListener("keydown", onKey, true))
   createEffect(() => open() && queueMicrotask(() => dialog?.focus()))
+  createEffect(() => ending() && queueMicrotask(() => confirm?.focus()))
   const scheme = () => (theme.colorScheme() === "light" ? "light" : theme.colorScheme() === "dark" ? "dark" : theme.mode())
   return (
     <>
@@ -64,48 +66,44 @@ function HelpButton() {
       <Show when={open()}>
         <div data-study-help-backdrop onClick={(e) => e.target === e.currentTarget && toggle(false)}>
           <div data-study-help-dialog ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="study-help-title">
-            <header>
-              <h1 id="study-help-title">Your role at Shopfront</h1>
-              <button type="button" data-study-help-x aria-label="Close" title="Close (Esc)" onClick={() => toggle(false)}>
-                ×
-              </button>
-            </header>
+            <h1 id="study-help-title">Your role at Shopfront</h1>
             <Scenario columns />
             <footer>
-              <Show
-                when={!ending()}
-                fallback={
-                  <div data-study-endconfirm role="alertdialog" aria-labelledby="study-end-title">
-                    <div>
-                      <b id="study-end-title">End the study now?</b>
-                      <span>You can stop at any time, without giving a reason. The session closes and cannot be resumed; what you have done so far is kept, and you can ask for it to be deleted with your participant ID, <code>{view()!.participantId}</code>.</span>
-                    </div>
-                    <div data-study-actions>
-                      <Button variant="neutral" size="large" onClick={() => setEnding(false)}>Go back</Button>
-                      <button type="button" data-study-danger disabled={busy()} onClick={() => void withdraw()}>End the study</button>
-                    </div>
-                  </div>
-                }
-              >
-                <div data-study-a11y>
-                  <Segmented label="Text size" options={TEXT_SIZES} value={settings().textSize} onChange={(v) => setA11y("textSize", v)} />
-                  <Segmented label="Contrast" options={[{ value: "normal", label: "Normal" }, { value: "high", label: "High" }]} value={settings().contrast} onChange={(v) => setA11y("contrast", v as "normal" | "high")} />
-                  <Segmented
-                    label="Theme"
-                    options={[{ value: "dark", label: "Dark" }, { value: "light", label: "Light" }]}
-                    value={scheme()}
-                    onChange={(v) => {
-                      theme.setColorScheme(v as "light" | "dark")
-                      logA11y("theme", v)
-                    }}
-                  />
-                </div>
-                <div data-study-actions>
-                  <button type="button" data-study-end onClick={() => setEnding(true)}>End the study…</button>
-                  <Button variant="submit" size="large" onClick={() => toggle(false)}>Close</Button>
-                </div>
-              </Show>
+              <div data-study-a11y>
+                <Segmented label="Text size" options={TEXT_SIZES} value={settings().textSize} onChange={(v) => setA11y("textSize", v)} />
+                <Segmented label="Contrast" options={[{ value: "normal", label: "Normal" }, { value: "high", label: "High" }]} value={settings().contrast} onChange={(v) => setA11y("contrast", v as "normal" | "high")} />
+                <Segmented
+                  label="Theme"
+                  options={[{ value: "dark", label: "Dark" }, { value: "light", label: "Light" }]}
+                  value={scheme()}
+                  onChange={(v) => {
+                    theme.setColorScheme(v as "light" | "dark")
+                    logA11y("theme", v)
+                  }}
+                />
+                <span data-study-a11y-hint>Text size changes the study's text. To make the code larger, use your browser's zoom (Ctrl + or Cmd +).</span>
+              </div>
+              <div data-study-actions>
+                <Button variant="outline" size="large" data-study-end onClick={() => setEnding(true)}>End the study…</Button>
+                <Button variant="submit" size="large" onClick={() => toggle(false)}>Close</Button>
+              </div>
             </footer>
+          </div>
+        </div>
+      </Show>
+      <Show when={open() && ending()}>
+        <div data-study-confirm-backdrop onClick={(e) => e.target === e.currentTarget && setEnding(false)}>
+          <div data-study-confirm ref={confirm} tabIndex={-1} role="alertdialog" aria-modal="true" aria-labelledby="study-end-title" aria-describedby="study-end-text">
+            <h2 id="study-end-title">End the study now?</h2>
+            <p id="study-end-text">
+              You can stop at any time, without giving a reason. The session closes and cannot be resumed. What you have done
+              so far is kept; to have it deleted, write to the contact on the next page with your participant ID,{" "}
+              <code>{view()!.participantId}</code>.
+            </p>
+            <div data-study-actions>
+              <Button variant="neutral" size="large" onClick={() => setEnding(false)}>Go back</Button>
+              <Button variant="danger" size="large" data-study-danger disabled={busy()} onClick={() => void withdraw()}>End the study</Button>
+            </div>
           </div>
         </div>
       </Show>
