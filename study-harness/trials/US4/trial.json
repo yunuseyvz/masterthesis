@@ -2,7 +2,7 @@
   "id": "US4",
   "title": "Outage Refunds",
   "project": "shopfront",
-  "brief": "As a shop owner, I want outages of the shop refunded on our customers' monthly bills, so that customers are compensated when the shop was down for too long.\n\nAcceptance criteria:\n- An outage longer than the allowed outage time earns a refund on the bill; a shorter one earns none.\n- The longer the outage, the higher the refund level it reaches.\n- The part of an outage that lies inside the billing month counts, even if the outage began before the month or ended after it.\n- The refund policy writes its durations the way people do, such as \"30m\" or \"1h 30m\".",
+  "brief": "User story (what to build, and for whom):\nAs a shop owner, I want outages of the shop refunded on our customers' monthly bills, so that customers are compensated when the shop was down for too long.\n\nAcceptance criteria (rules the code must follow):\n- An outage longer than the allowed outage time earns a refund on the bill; a shorter one earns none.\n- The longer the outage, the higher the refund level it reaches.\n- The part of an outage that lies inside the billing month counts, even if the outage began before the month or ended after it.\n- The refund policy writes its durations the way people do, such as \"30m\" or \"1h 30m\".",
   "steps": [
     {
       "n": 1,

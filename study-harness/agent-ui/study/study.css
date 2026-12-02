@@ -807,3 +807,100 @@ button[data-study-danger]:hover {
   font-size: calc(14px * var(--study-text, 1));
   line-height: 1.5;
 }
+
+/* The example of how a feature is described (welcome page): the story on the left with numbered marks, what each
+   part means on the right. */
+[data-study-example] {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 720px) {
+  [data-study-example] {
+    grid-template-columns: 1fr;
+  }
+}
+[data-study-example-story] {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface-interactive-weak, #0b1f4a);
+  color: var(--text-strong);
+  font-size: calc(14px * var(--study-text, 1));
+  line-height: 1.5;
+}
+[data-study-example-story] [data-mark] {
+  position: relative;
+  padding: 4px 6px;
+  border-radius: 6px;
+  outline: 1.5px solid var(--mark);
+}
+[data-study-example-notes] {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: calc(14px * var(--study-text, 1));
+  line-height: 1.45;
+  color: var(--text-base);
+}
+[data-study-example-notes] li {
+  display: flex;
+  gap: 10px;
+}
+[data-study-example-notes] li::before {
+  content: attr(data-mark);
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--mark);
+  color: #111;
+  font-size: calc(11px * var(--study-text, 1));
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+[data-study-example-notes] b {
+  color: var(--text-strong);
+}
+[data-mark="1"] {
+  --mark: #4c8dff;
+}
+[data-mark="2"] {
+  --mark: #3fb950;
+}
+[data-mark="3"] {
+  --mark: #d29922;
+}
+
+/* The same words in short, in the help window. */
+[data-study-words] {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+@media (max-width: 860px) {
+  [data-study-words] {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+[data-study-words] > div {
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-weak-base);
+  background: var(--surface-raised-base, rgba(127, 127, 127, 0.06));
+  font-size: calc(13px * var(--study-text, 1));
+  line-height: 1.4;
+  color: var(--text-base);
+}
+[data-study-words] b {
+  display: block;
+  color: var(--text-strong);
+}

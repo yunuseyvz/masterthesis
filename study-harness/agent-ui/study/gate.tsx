@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "@solidjs/router"
 import { useLanguage } from "@/runtime/i18n/language"
 import { ServerConnection } from "@/runtime/server/registry"
 import { sessionHref } from "@/shell/routes/session"
-import { Scenario, StudyPage } from "./pages"
+import { Scenario, StudyPage, Words } from "./pages"
 import { PracticeTour } from "./tour"
 import { startProgress } from "./progress"
 import { active, afk, busy, error, load, stillHere, view, withdraw } from "./store"
@@ -68,6 +68,7 @@ function HelpButton() {
           <div data-study-help-dialog ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="study-help-title">
             <h1 id="study-help-title">Your role at Shopfront</h1>
             <Scenario columns />
+            <Words />
             <footer>
               <div data-study-a11y>
                 <Segmented label="Text size" options={TEXT_SIZES} value={settings().textSize} onChange={(v) => setA11y("textSize", v)} />

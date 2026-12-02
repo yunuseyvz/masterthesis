@@ -2,7 +2,7 @@
   "id": "US0",
   "title": "Practice: Greeting Formatter",
   "project": "shopfront",
-  "brief": "As a user, I want the app to greet me by name, so that it feels friendly. This is a practice story: take your time to explore the interface.\n\nAcceptance criteria:\n- I am greeted by my preferred name if I have one, otherwise by my first name.\n- A user without a name cannot be greeted: the app reports an invalid request.",
+  "brief": "User story (what to build, and for whom):\nAs a user, I want the app to greet me by name, so that it feels friendly. This is a practice story: take your time to explore the interface.\n\nAcceptance criteria (rules the code must follow):\n- I am greeted by my preferred name if I have one, otherwise by my first name.\n- A user without a name cannot be greeted: the app reports an invalid request.",
   "steps": [
     {
       "n": 1,

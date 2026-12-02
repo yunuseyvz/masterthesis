@@ -68,6 +68,11 @@ cd study-harness/server && set -a && . ../../.env && set +a
 TRIALS_DIR=/tmp/draft npx tsx src/live-run.ts --story US1 --variant Flawed --regime MILESTONE --model "$LIVE_MODEL"
 ```
 
+**Format of the user story** (`brief` in `trial.json`): it starts with "User story (what to build, and for whom):" and
+its criteria with "Acceptance criteria (rules the code must follow):", so participants who do not know the words
+understand them where they meet them. The welcome page explains both on an example that belongs to no feature, and the
+help window repeats them. The agent receives the same text.
+
 ## Questions
 
 **Pause questions** (one per step 1–3, asked at the pause; the participant may run the code): an input and its

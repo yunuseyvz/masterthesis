@@ -2,7 +2,7 @@
   "id": "US1",
   "title": "Flash-Sale Reservation",
   "project": "shopfront",
-  "brief": "As a customer during a flash sale, I want to reserve the items in my cart, so that nobody else can buy them while I check out.\n\nAcceptance criteria:\n- A reservation takes the quantity out of the available stock straight away.\n- If an item has run out, I am told that it is out of stock (409), not that it does not exist.\n- The shop keeps selling everything that is still in stock.",
+  "brief": "User story (what to build, and for whom):\nAs a customer during a flash sale, I want to reserve the items in my cart, so that nobody else can buy them while I check out.\n\nAcceptance criteria (rules the code must follow):\n- A reservation takes the quantity out of the available stock straight away.\n- If an item has run out, I am told that it is out of stock (409), not that it does not exist.\n- The shop keeps selling everything that is still in stock.",
   "steps": [
     {
       "n": 1,

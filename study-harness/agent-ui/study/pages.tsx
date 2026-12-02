@@ -246,11 +246,71 @@ export function Scenario(props: { columns?: boolean }) {
   )
 }
 
+// The words participants meet in every feature, shown on an example that belongs to no study feature. The help window
+// repeats them in short (Words).
+function HowAFeatureLooks() {
+  return (
+    <section data-study-panel>
+      <div data-study-step>How a feature is described</div>
+      <div data-study-example>
+        <div data-study-example-story>
+          <span data-mark="1">
+            <b>User story (what to build, and for whom):</b>
+            <br />
+            As a seller, I want to add a description to my product, so that customers know what they buy.
+          </span>
+          <span data-mark="2">
+            <b>Acceptance criteria (rules the code must follow):</b>
+            <br />- A description has at most 500 characters.
+            <br />- A product without one shows "No description yet".
+          </span>
+        </div>
+        <ol data-study-example-notes>
+          <li data-mark="1">
+            <span><b>User story:</b> what the shop wants built, written from the view of the person who needs it.</span>
+          </li>
+          <li data-mark="2">
+            <span><b>Acceptance criteria:</b> the rules the finished code must follow. Code that breaks one is wrong, even if
+            it runs and its tests pass.</span>
+          </li>
+          <li data-mark="3">
+            <span>The agent then shows a <b>plan</b> (the steps it will take), and later the <b>changes</b> it made: green
+            lines added, red lines removed.</span>
+          </li>
+        </ol>
+      </div>
+    </section>
+  )
+}
+
+export const WORDS = [
+  { term: "User story", meaning: "what to build, and for whom" },
+  { term: "Acceptance criteria", meaning: "rules the code must follow" },
+  { term: "Plan", meaning: "the steps the agent will take" },
+  { term: "Changes", meaning: "green added, red removed" },
+] as const
+
+// The same words in short, for the help window.
+export function Words() {
+  return (
+    <section data-study-words aria-label="Words you will see">
+      <For each={WORDS}>
+        {(w) => (
+          <div>
+            <b>{w.term}</b> <span>{w.meaning}</span>
+          </div>
+        )}
+      </For>
+    </section>
+  )
+}
+
 function Intro() {
   return (
     <Show when={!busy()} fallback={<Preparing />}>
     <Card title="Welcome to Shopfront">
       <Scenario />
+      <HowAFeatureLooks />
       <p data-study-lead>First a practice feature: a guide shows you around the interface step by step.</p>
       <div data-study-actions>
         <Button variant="submit" size="large" disabled={busy()} onClick={() => act({ type: "begin" })}>

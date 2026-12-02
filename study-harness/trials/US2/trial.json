@@ -2,7 +2,7 @@
   "id": "US2",
   "title": "Payment Notifications",
   "project": "shopfront",
-  "brief": "As a shop owner, I want the payment endpoint to credit a customer's account when a payment event arrives, so that customers see their balance update. The payment provider may deliver the same event more than once, and processing can fail temporarily.\n\nAcceptance criteria:\n- The account is credited with exactly the amount the customer paid, to the cent.\n- An event that is delivered more than once credits the account only once.\n- A temporary failure is retried; an invalid event is rejected and never credited.",
+  "brief": "User story (what to build, and for whom):\nAs a shop owner, I want the payment endpoint to credit a customer's account when a payment event arrives, so that customers see their balance update. The payment provider may deliver the same event more than once, and processing can fail temporarily.\n\nAcceptance criteria (rules the code must follow):\n- The account is credited with exactly the amount the customer paid, to the cent.\n- An event that is delivered more than once credits the account only once.\n- A temporary failure is retried; an invalid event is rejected and never credited.",
   "steps": [
     {
       "n": 1,
