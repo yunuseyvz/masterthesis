@@ -130,7 +130,18 @@ slot, the critical point, the bug, the correct answers) was decided by hand, and
 
 ## Open
 
-- Evaluation matrix (step 7), guessing check (step 8) and contestability check (step 9) have not run yet.
+- Guessing check (step 8) and contestability check (step 9) have not run yet.
+- Evaluation matrix (step 7), 2.12.2026, DeepSeek V4.1 Flash, every feature × variant × condition: a first round
+  (36 runs) found US2's critical-point and combination scripts misgrading every run (they read `processEventOnce`'s
+  return value, which the outline leaves open; now graded by the balance). The second round (72 runs, twice each)
+  after the fix: the pause was never missed, no feature was left unfinished, no step was forced, the critical point
+  always came out as the script says, the agent's tests always passed, 214 of 216 end questions matched the
+  reference answer and none needed adapted options. The bug did not land in 3 of 36 runs with the bug (US2, US3, US6;
+  the first round: once more in US2), and once a Correct run of US6 broke `summarizeOrder` (it took the order's items
+  instead of the order): 2 end questions not gradeable and the bug check unknown. The agent's text leaked a decision
+  7 times; every time the harness replaced it before it was shown. Median 2 minutes per feature for the agent.
+- US6's script says `summarizeOrder(catalog, order, coupon?)` without saying that `order` is an `Order` from
+  `createOrder`; one live run took it as the list of items.
 - Possibly solvable without code, for the guessing check: US2 end question 3 (builds-on), US3 end question 3
   (combination), US4 end question 3 (combination), US5 end question 2 (builds-on).
 - US5 end question 3 (combination) may depend on step 4 alone.
