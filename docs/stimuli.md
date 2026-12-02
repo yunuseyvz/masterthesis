@@ -140,8 +140,14 @@ slot, the critical point, the bug, the correct answers) was decided by hand, and
   the first round: once more in US2), and once a Correct run of US6 broke `summarizeOrder` (it took the order's items
   instead of the order): 2 end questions not gradeable and the bug check unknown. The agent's text leaked a decision
   7 times; every time the harness replaced it before it was shown. Median 2 minutes per feature for the agent.
-- US6's script says `summarizeOrder(catalog, order, coupon?)` without saying that `order` is an `Order` from
-  `createOrder`; one live run took it as the list of items.
+- Third round (96 runs; US2 and US6 four times each) after clarifying US6's `summarizeOrder` and stating US2's bug as
+  the team's decision: US6 had no problem in 24 runs. 4 runs read the study's own files outside their project (the
+  reference code and both scripts), because `live-run.ts` runs the agent without the sandbox; inside the Docker image
+  the agent's user cannot read `/app`. Without those 4: the pause was never missed, nothing was unfinished or forced,
+  the critical point always came out as scripted, 271 of 273 end questions were graded as in the reference. The bug
+  did not land in 4 of 44 runs with the bug (US1 twice, US2, US3). In one US2 run the agent counted attempts across
+  deliveries, so a repeated delivery of a given-up event fails: its critical-point and builds-on scripts print "?"
+  (not graded) instead of naming that outcome.
 - Possibly solvable without code, for the guessing check: US2 end question 3 (builds-on), US3 end question 3
   (combination), US4 end question 3 (combination), US5 end question 2 (builds-on).
 - US5 end question 3 (combination) may depend on step 4 alone.
