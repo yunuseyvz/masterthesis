@@ -148,6 +148,13 @@ slot, the critical point, the bug, the correct answers) was decided by hand, and
   did not land in 4 of 44 runs with the bug (US1 twice, US2, US3). In one US2 run the agent counted attempts across
   deliveries, so a repeated delivery of a given-up event fails: its critical-point and builds-on scripts print "?"
   (not graded) instead of naming that outcome.
+- Fourth round (72 runs, twice each), with the agent isolated as in the study (`SANDBOX_UID`; one run still found an
+  old world-readable copy of the scripts in `/tmp/oldrules`, now locked): the pause was never missed, nothing was
+  unfinished or forced, the critical point always came out as scripted, the agent's tests always passed, 215 of 216
+  end questions were graded as in the reference. The bug did not land in 2 of 36 runs (US1 once; US2 once, where the
+  agent used `Math.round`; a test run before used `Math.floor` with a small correction added). The one ungraded
+  question: in US1 `checkout(store, body)` took the parsed body, not the JSON text; the script says only "validates the
+  JSON request body".
 - Possibly solvable without code, for the guessing check: US2 end question 3 (builds-on), US3 end question 3
   (combination), US4 end question 3 (combination), US5 end question 2 (builds-on).
 - US5 end question 3 (combination) may depend on step 4 alone.
