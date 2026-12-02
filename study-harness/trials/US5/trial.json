@@ -2,7 +2,7 @@
   "id": "US5",
   "title": "Request Limit",
   "project": "shopfront",
-  "brief": "User story (what to build, and for whom):\nAs a shop owner, I want each client limited to a number of requests per minute, so that no single client can overload the shop's server.\n\nAcceptance criteria (rules the code must follow):\n- A client that is over its limit gets 429 with a Retry-After header that says when to try again, and its request is not handled.\n- Clients are limited separately: one client over its limit does not slow down another.\n- A client gets through again as soon as its earlier accepted requests have dropped out of the last minute, even if it kept retrying in the meantime.",
+  "brief": "As a shop owner, I want each client limited to a number of requests per minute, so that no single client can overload the shop's server.\n\nAcceptance criteria:\n- A client that is over its limit gets 429 with a Retry-After header that says when to try again, and its request is not handled.\n- Clients are limited separately: one client over its limit does not slow down another.\n- A client gets through again as soon as its earlier accepted requests have dropped out of the last minute, even if it kept retrying in the meantime.",
   "steps": [
     {
       "n": 1,

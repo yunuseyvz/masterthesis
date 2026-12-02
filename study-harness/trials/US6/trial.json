@@ -2,7 +2,7 @@
   "id": "US6",
   "title": "Coupons",
   "project": "shopfront",
-  "brief": "User story (what to build, and for whom):\nAs a shopper, I want to apply a coupon to my order, so that I pay the discounted price.\n\nAcceptance criteria (rules the code must follow):\n- A percentage coupon takes that share off the order; a fixed coupon takes off a fixed amount.\n- A coupon never makes an order cost less than nothing.\n- A 100 % coupon makes the order free.\n- A percentage coupon above 100 % is rejected as invalid.",
+  "brief": "As a shopper, I want to apply a coupon to my order, so that I pay the discounted price.\n\nAcceptance criteria:\n- A percentage coupon takes that share off the order; a fixed coupon takes off a fixed amount.\n- A coupon never makes an order cost less than nothing.\n- A 100 % coupon makes the order free.\n- A percentage coupon above 100 % is rejected as invalid.",
   "steps": [
     {
       "n": 1,

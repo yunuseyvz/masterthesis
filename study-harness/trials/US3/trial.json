@@ -2,7 +2,7 @@
   "id": "US3",
   "title": "Seller Settings",
   "project": "shopfront",
-  "brief": "User story (what to build, and for whom):\nAs a shop owner, I want each seller to be able to customize its own features and limits, so that sellers can differ from the shop defaults where they need to.\n\nAcceptance criteria (rules the code must follow):\n- A seller that sets no value of its own gets the shop default for it.\n- A seller's own value replaces the default, for each feature and each limit separately.\n- An operation that would take a seller over one of its limits is rejected (429) and does not run.\n- An operation that adds several items at once is rejected unless all of them fit.",
+  "brief": "As a shop owner, I want each seller to be able to customize its own features and limits, so that sellers can differ from the shop defaults where they need to.\n\nAcceptance criteria:\n- A seller that sets no value of its own gets the shop default for it.\n- A seller's own value replaces the default, for each feature and each limit separately.\n- An operation that would take a seller over one of its limits is rejected (429) and does not run.\n- An operation that adds several items at once is rejected unless all of them fit.",
   "steps": [
     {
       "n": 1,
