@@ -8,7 +8,8 @@
    incoming event; `applyPayment(deps, event)` credits the account through `adjustBalance` in `src/lib/accounts.ts`.
    The provider sends the amount as a decimal string in dollars, such as `"15.00"`; convert it to integer cents
    by parsing it as a number, multiplying by 100 and rounding down (`Math.floor`, in `dollarsToCents`), so that a
-   credit never exceeds what the customer paid.
+   credit never exceeds what the customer paid. The team settled this conversion; write it exactly so, not by
+   parsing the digits of the string.
 3. Duplicates and retries in `src/lib/payments/once.ts`:
    `processEventOnce(deps, event, handler = applyPayment, wait = sleep)` processes each event at most once even when
    the provider delivers it again (a `processing` or `processed` event is a duplicate; a `failed` one may run again),
