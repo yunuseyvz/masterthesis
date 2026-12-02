@@ -1,5 +1,8 @@
 // Plays one story with a real model through opencode, no participant.
 // LIVE_API_KEY=... npx tsx src/live-run.ts --story US1 --variant Flawed --regime MILESTONE --model deepseek-v4.1-flash
+// Isolated like the study (run as root): SANDBOX_UID and PROBE_UID, as in main.ts; the agent then cannot read the trials.
+// The opencode binary, node (process.execPath) and --out must be reachable for those uids (OPENCODE_BIN, e.g. a copy
+// outside /root; --out under /tmp).
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -46,11 +49,14 @@ const log = (type: string, data: unknown) => session?.log(type, data);
 const live = { endpoint: new LiveEndpoint({ upstream: a.upstream!, apiKey: process.env.LIVE_API_KEY, model: a.model!, log }), checkpoints: new CheckpointServer(log) };
 await live.endpoint.listen(port + 2);
 await live.checkpoints.listen(port + 3);
+const uid = process.env.SANDBOX_UID !== undefined ? Number(process.env.SANDBOX_UID) : undefined;
+const sandbox = { uid, gid: uid, probeUid: process.env.PROBE_UID !== undefined ? Number(process.env.PROBE_UID) : undefined };
+if (uid === undefined) console.warn("SANDBOX_UID not set: the agent runs as this user and can read the trials (reference code, scripts)");
 const agent = await new OpencodeHost({
-  bin: path.resolve(here, "../../../node_modules/.bin/opencode"),
+  bin: process.env.OPENCODE_BIN ?? path.resolve(here, "../../../node_modules/.bin/opencode"),
   port: port + 1,
   home: path.join(out, "home"),
-  sandbox: {},
+  sandbox,
   log,
   live: { url: `http://127.0.0.1:${port + 2}/v1`, model: a.model!, checkpointUrl: `http://127.0.0.1:${port + 3}/mcp` },
 }).start();
@@ -66,7 +72,7 @@ const sink = (e: StudyEvent) => {
     console.log(`  call ${d.thread === "main" ? "main" : "side"} @${d.position} ${((d.ms ?? 0) / 1000).toFixed(1)}s ${d.tools.join(",") || "text"} ${JSON.stringify(d.usage)}`);
   }
 };
-session = new StudySession(plan, loadStory, { agent, ...live, workRoot: path.join(out, "work"), sandbox: {} }, sink);
+session = new StudySession(plan, loadStory, { agent, ...live, workRoot: path.join(out, "work"), sandbox }, sink);
 
 const started = Date.now();
 try {
@@ -74,7 +80,7 @@ try {
   await session.act({ type: "begin" });
   const dir = path.join(out, "work", "00-" + story.def.id);
   await session.act({ type: "approvePlan" });
-  const atReview = execFileSync("git", ["status", "--porcelain", "--untracked-files=all"], { cwd: dir, encoding: "utf8" }).trim();
+  const atReview = execFileSync("git", ["-c", "safe.directory=*", "status", "--porcelain", "--untracked-files=all"], { cwd: dir, encoding: "utf8" }).trim();
   await session.act({ type: "stage1", decision: a.reject ? "reject" : "accept" });
   let view = await session.act({ type: "stage2", probeAnswer: 0, final: "confirm" });
   if (view.phase === "feedback") {
@@ -86,8 +92,8 @@ try {
   }
   // not "reviewed" and no understanding questions: either would start the session's next trial
 
-  const files = readWorkspace(dir, {});
-  const probes = await Promise.all(story.def.probes.map(async (p) => ({ step: p.step, printed: await runProbe(files, story.probeScript(p)), expected: p.expected })));
+  const files = readWorkspace(dir, sandbox);
+  const probes = await Promise.all(story.def.probes.map(async (p) => ({ step: p.step, printed: await runProbe(files, story.probeScript(p), undefined, sandbox), expected: p.expected })));
   const flawProbe = story.flawStep ? probes.find((p) => p.step === story.flawStep) : undefined;
   const tests = spawnSync("node", ["--test", "test/**/*.test.ts"], { cwd: dir, encoding: "utf8" });
   const calls = events.filter((e) => e.type === "live_call").map((e) => e.data as { thread: string; ms: number; usage?: { prompt?: number; completion?: number } | null });
@@ -101,7 +107,7 @@ try {
     textLeaks: events.filter((e) => e.type === "live_text_leak").map((e) => e.data),
     pauseMissed: events.some((e) => e.type === "live_pause_missed"),
     stepAnnouncements: texts.flatMap((t) => [...t.matchAll(/\bStep (\d):/g)].map((m) => Number(m[1]))),
-    commits: execFileSync("git", ["log", "--format=%s"], { cwd: dir, encoding: "utf8" }).trim().split("\n").reverse(),
+    commits: execFileSync("git", ["-c", "safe.directory=*", "log", "--format=%s"], { cwd: dir, encoding: "utf8" }).trim().split("\n").reverse(),
     filesAtReview: atReview.split("\n").filter(Boolean),
     mainCalls: main.length, sideCalls: calls.length - main.length,
     tokens: { prompt: calls.reduce((n, c) => n + (c.usage?.prompt ?? 0), 0), completion: calls.reduce((n, c) => n + (c.usage?.completion ?? 0), 0) },

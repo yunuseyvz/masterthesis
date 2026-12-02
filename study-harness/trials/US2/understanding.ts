@@ -42,7 +42,9 @@ const items: (() => Promise<string> | string)[] = [
       const balance = getAccount(deps.accounts, "a").balanceCents;
       return { 0: "It is ignored as a duplicate: the account is never credited", 100: "It is processed again and the account is credited", 200: "The account is credited twice" }[balance] ?? "?";
     } catch (err) {
-      return (err as { status?: number }).status === 409 ? "It is rejected as a conflict (409)" : "? it throws";
+      if ((err as { status?: number }).status === 409) return "It is rejected as a conflict (409)";
+      // Another failure is an outcome too (e.g. attempts counted across deliveries): named, so the item is graded.
+      return getAccount(deps.accounts, "a").balanceCents === 0 ? "It fails with an error and the account is not credited" : "? it throws";
     }
   },
   // interplay (step 3): a delivery while the first is still in flight (step 1's log status)
@@ -70,7 +72,7 @@ const items: (() => Promise<string> | string)[] = [
     if (first.status < 500) return `? it answers ${first.status}`;
     state.down = false;
     await handlePaymentRequest(delivery(event), deps);
-    return real.accounts.get("a")!.balanceCents === 100 ? "5xx: the provider delivers it again" : "? 5xx, but a repeated delivery is not credited";
+    return real.accounts.get("a")!.balanceCents === 100 ? "5xx: the provider delivers it again" : "5xx, but a repeated delivery is not credited either";
   },
 ];
 
