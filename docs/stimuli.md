@@ -130,7 +130,8 @@ slot, the critical point, the bug, the correct answers) was decided by hand, and
 
 ## Open
 
-- Guessing check (step 8) and contestability check (step 9) have not run yet.
+- Guessing check (step 8) and contestability check (step 9) have not run yet. The evaluation matrix (step 7) is done
+  (five rounds below).
 - Evaluation matrix (step 7), 2.12.2026, DeepSeek V4.1 Flash, every feature × variant × condition: a first round
   (36 runs) found US2's critical-point and combination scripts misgrading every run (they read `processEventOnce`'s
   return value, which the outline leaves open; now graded by the balance). The second round (72 runs, twice each)
@@ -155,6 +156,11 @@ slot, the critical point, the bug, the correct answers) was decided by hand, and
   agent used `Math.round`; a test run before used `Math.floor` with a small correction added). The one ungraded
   question: in US1 `checkout(store, body)` took the parsed body, not the JSON text; the script says only "validates the
   JSON request body".
+- Fifth round (48 runs, US1 and US2 four times each, isolated) after US1's script says the body is JSON text and US2's
+  Flawed script spells out `Math.floor(Number(amount) * 100)`: all 144 end questions graded as in the reference, the
+  pause never missed, the critical point always as scripted; US2's bug landed in 12 of 12, US1's in 11 of 12 (once the
+  agent removed the sold-out product but made the lookups treat a missing product as 0, so the bug had no visible
+  effect; the bug check rightly says absent).
 - Possibly solvable without code, for the guessing check: US2 end question 3 (builds-on), US3 end question 3
   (combination), US4 end question 3 (combination), US5 end question 2 (builds-on).
 - US5 end question 3 (combination) may depend on step 4 alone.
