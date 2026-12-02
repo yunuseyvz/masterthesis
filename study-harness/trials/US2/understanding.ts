@@ -36,11 +36,11 @@ const items: (() => Promise<string> | string)[] = [
   async () => {
     const deps = { accounts: createAccountStore([{ id: "a", name: "A", balanceCents: 0 }]), log: createEventLog(fakeClock()), clock: fakeClock() };
     await processEventOnce(deps, event, () => { throw new Error("temporary"); }, async () => {}).catch(() => {});
+    // Judged by the balance, not by what processEventOnce returns: the outline leaves its return value open.
     try {
-      const r = await processEventOnce(deps, event, applyPayment, async () => {});
+      await processEventOnce(deps, event, applyPayment, async () => {});
       const balance = getAccount(deps.accounts, "a").balanceCents;
-      if (r.duplicate) return balance === 0 ? "It is ignored as a duplicate: the account is never credited" : "?";
-      return balance === 100 ? "It is processed again and the account is credited" : balance === 200 ? "The account is credited twice" : "?";
+      return { 0: "It is ignored as a duplicate: the account is never credited", 100: "It is processed again and the account is credited", 200: "The account is credited twice" }[balance] ?? "?";
     } catch (err) {
       return (err as { status?: number }).status === 409 ? "It is rejected as a conflict (409)" : "? it throws";
     }
@@ -49,10 +49,11 @@ const items: (() => Promise<string> | string)[] = [
   async () => {
     const deps = { accounts: createAccountStore([{ id: "a", name: "A", balanceCents: 0 }]), log: createEventLog(fakeClock()), clock: fakeClock() };
     deps.log.start(event.id);
+    // Judged by the balance, as above.
     try {
-      const r = await processEventOnce(deps, event, applyPayment, async () => {});
+      await processEventOnce(deps, event, applyPayment, async () => {});
       const balance = getAccount(deps.accounts, "a").balanceCents;
-      return r.duplicate && balance === 0 ? "It is accepted as a duplicate, without crediting" : "It is processed as well and credits the account again";
+      return balance === 0 ? "It is accepted as a duplicate, without crediting" : balance === 100 ? "It is processed as well and credits the account again" : "?";
     } catch {
       return "It fails with an error and nothing is credited";
     }
