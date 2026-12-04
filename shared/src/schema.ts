@@ -66,9 +66,8 @@ export const TrialResult = z.object({
   // Also set for Correct trials, to compare like with like.
   flawStepReviewed: z.boolean(),
   probeStep: z.number().int().min(1).max(3),
-  initialDecision: Decision,
-  finalDecision: Decision,
-  decisionReversed: z.boolean(),
+  // Made after the pause question, in the same review.
+  decision: Decision,
   reviewedLines: z.number().int().nonnegative(),
   planMs: z.number().nonnegative(),
   stage1DwellMs: z.number().nonnegative(),
@@ -84,8 +83,6 @@ export const TrialResult = z.object({
   idleMsStage1: z.number().nonnegative(),
   chatScrollBacksStage1: z.number().int().nonnegative(),
   toolExpandsStage1: z.number().int().nonnegative(),
-  terminalCommandsProbe: z.number().int().nonnegative(),
-  stage2ProbeLatencyMs: z.number().nonnegative(),
   probeAnswer: z.number().int().min(-1).max(3), // -1 = "I don't know"
   // null: the script printed no answer on the code under review, so the answer cannot be graded
   probeCorrect: z.boolean().nullable(),

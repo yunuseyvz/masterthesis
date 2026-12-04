@@ -106,14 +106,10 @@ def main() -> int:
             shot(f"t{trial}-review")
             if guided:
                 close_guide()
-            click("Accept")
-
-            wait_text("Before you finalize", timeout=INF)
-            if guided:
-                close_guide()
+            # the pause question first: Accept unlocks once it is answered
             page.locator("[data-slot=question-options] button, [role=radiogroup] button").first.click()
             shot(f"t{trial}-probe")
-            click("Confirm my decision")
+            click("Accept")
 
             wait_text("I've finished reviewing", timeout=INF)
             shot(f"t{trial}-final")

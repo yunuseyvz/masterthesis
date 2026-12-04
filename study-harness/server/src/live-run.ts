@@ -81,8 +81,7 @@ try {
   const dir = path.join(out, "work", "00-" + story.def.id);
   await session.act({ type: "approvePlan" });
   const atReview = execFileSync("git", ["-c", "safe.directory=*", "status", "--porcelain", "--untracked-files=all"], { cwd: dir, encoding: "utf8" }).trim();
-  await session.act({ type: "stage1", decision: a.reject ? "reject" : "accept" });
-  let view = await session.act({ type: "stage2", probeAnswer: 0, final: "confirm" });
+  let view = await session.act({ type: "stage1", probeAnswer: 0, decision: a.reject ? "reject" : "accept" });
   if (view.phase === "feedback") {
     const asked = live.endpoint.calls().filter((c) => c.thread !== undefined).at(-1);
     console.log("agent asked:", JSON.stringify(asked ? asked.chunks.map((ch) => { try { return JSON.parse(ch.data).choices?.[0]?.delta?.content ?? ""; } catch { return ""; } }).join("") : ""));

@@ -83,6 +83,13 @@ export function StudyDock() {
   const v = () => view()!
   // The practice's first review waits until the participant has tried the tools (tour.tsx).
   const locked = () => v().practice && !practiceTasksDone()
+  // The pause question comes first: Accept and Reject unlock once it is answered.
+  const canDecide = () => !locked() && probe() !== undefined
+  const decide = (decision: "accept" | "reject") => {
+    const answer = probe()
+    if (answer === undefined) return
+    void act({ type: "stage1", probeAnswer: answer, decision }).then(() => setProbe(undefined))
+  }
 
   return (
     <Switch>
@@ -113,44 +120,28 @@ export function StudyDock() {
       <Match when={v().phase === "stage1"}>
         <Prompt
           title={v().finished ? "The agent has finished" : "The agent paused for your review"}
-          text="Review what it wrote: the changes view at the top right shows the diff, Files opens the whole project, and the terminal runs code. Then decide."
+          text={v().probe?.question ?? ""}
+          hint="Review what it wrote (the changes view at the top right, Files, the terminal) and answer; you can run the code to check. Then decide."
           footer={
             <>
               <ToolButtons />
-              <div data-slot="question-footer-actions" data-study-tour="decide" title={locked() ? "First try the tools once (practice only)" : undefined}>
-                <Button variant="neutral" size="large" disabled={locked()} onClick={() => act({ type: "stage1", decision: "reject" })}>
+              <div
+                data-slot="question-footer-actions"
+                data-study-tour="decide"
+                title={locked() ? "First try the tools once (practice only)" : probe() === undefined ? "Answer the question first" : undefined}
+              >
+                <Button variant="neutral" size="large" disabled={!canDecide()} onClick={() => decide("reject")}>
                   Reject / flag defect
                 </Button>
-                <Button variant="submit" size="large" disabled={locked()} onClick={() => act({ type: "stage1", decision: "accept" })}>
+                <Button variant="submit" size="large" disabled={!canDecide()} onClick={() => decide("accept")}>
                   {v().finished ? "Accept" : "Accept and continue"}
                 </Button>
               </div>
             </>
           }
-        />
-      </Match>
-
-      <Match when={v().phase === "stage2" && v().probe}>
-        <Prompt
-          title="Before you finalize"
-          text={v().probe!.question}
-          hint="You can run the code in the terminal to check."
-          footer={
-            <>
-              <ToolButtons />
-              <div data-slot="question-footer-actions">
-                <Button variant="neutral" size="large" disabled={probe() === undefined} onClick={() => act({ type: "stage2", probeAnswer: probe(), final: "reverse" })}>
-                  Reverse my decision
-                </Button>
-                <Button variant="submit" size="large" disabled={probe() === undefined} onClick={() => act({ type: "stage2", probeAnswer: probe(), final: "confirm" })}>
-                  Confirm my decision
-                </Button>
-              </div>
-            </>
-          }
         >
-          <div data-slot="question-options" role="radiogroup">
-            <For each={[...v().probe!.options, "I don't know"]}>
+          <div data-slot="question-options" role="radiogroup" data-study-tour="question">
+            <For each={[...(v().probe?.options ?? []), "I don't know"]}>
               {(label, i) => {
                 const value = () => (i() === v().probe!.options.length ? -1 : i())
                 return <Option label={label} picked={probe() === value()} onClick={() => setProbe(value())} />

@@ -4,7 +4,6 @@ import {
   Presence,
   SessionBundle,
   UiEvent,
-  type Decision,
   type FlawState,
   type Regime,
   type SessionPlan,
@@ -80,7 +79,7 @@ type WindowSummary = ReturnType<Window["summary"]>;
 
 // Phases from which the participant can end the study: not before the introduction, and not once everything is
 // recorded (the debrief only needs Finish).
-const WITHDRAWABLE: Phase[] = ["intro", "plan", "working", "stage1", "stage2", "feedback", "reviewing", "understanding", "ready", "break", "postsurvey"];
+const WITHDRAWABLE: Phase[] = ["intro", "plan", "working", "stage1", "feedback", "reviewing", "understanding", "ready", "break", "postsurvey"];
 
 // measured features before the short break
 export const BREAK_AFTER = 3;
@@ -119,7 +118,7 @@ export interface TrialCode {
   story: string;
   regime: Regime;
   variant: Variant;
-  // At each passed step check (step1-3), the first decision and grading, in order. Each holds the files that changed
+  // At each passed step check (step1-3), the review at the pause and grading, in order. Each holds the files that changed
   // since the one before (the first: since the base project); null: deleted.
   snapshots: { at: string; t: number; files: Record<string, string | null> }[];
 }
@@ -197,7 +196,6 @@ export class StudySession {
   private trialIdx = 0;
   private shownAt = 0;
   private current: CurrentTrial | null = null;
-  private stage1: { decision: Decision; dwellMs: number; ui: WindowSummary } | null = null;
   private pending: Partial<TrialResult> | null = null;
   private results: TrialResult[] = [];
   private practiceResult: TrialResult | null = null;
@@ -312,7 +310,7 @@ export class StudySession {
     return this.loadStory(this.trial.story);
   }
   private get probe() {
-    return this.story.probeFor(this.trial.regime, this.current!.pauseStep);
+    return this.story.probeFor(this.trial.regime, this.trial.pauseDraw);
   }
 
   private openWindow(name: string, withCode: boolean) {
@@ -573,6 +571,27 @@ export class StudySession {
     this.log("live_key", { trial: this.trial.position, understanding: c.understandingKey, options: c.understandingOptions, flawAtEnd: c.flawAtEnd, openCaseAsScripted: c.openCaseAsScripted });
   }
 
+  // The pause question is about the code under review as it is now and is shown with it; its options must contain
+  // what this code does, so the outcome is computed before the review opens.
+  private async runPauseQuestion(c: CurrentTrial) {
+    const probe = this.probe;
+    const story = this.story;
+    // Whether the code under review has the flaw, by the flaw step's question (the same one when it is this
+    // review's). Its step exists unless it comes after the pause.
+    const flawProbe = story.flawStep === null ? null : story.def.probes[story.flawStep - 1]!;
+    const flawWritten = story.flawStep !== null && (c.finished || story.flawStep <= c.pauseStep);
+    const files = readWorkspace(c.dir, this.deps.sandbox);
+    this.snapshot(c, "decision", files);
+    const [outcome, flawOutcome] = await Promise.all([
+      runProbe(files, story.probeScript(probe), undefined, this.deps.sandbox),
+      flawProbe && flawWritten && flawProbe !== probe ? runProbe(files, story.probeScript(flawProbe), undefined, this.deps.sandbox) : undefined,
+    ]);
+    c.probeOutcome = outcome;
+    c.flawAtDecision = flawProbe === null ? null : flawWritten ? flawState(flawProbe.expected, flawProbe === probe ? outcome : flawOutcome) : "unwritten";
+    c.probeOptions = adaptOptions(probe.options, [probe.options.indexOf(probe.expected.Correct), probe.options.indexOf(probe.expected.Flawed)], c.probeOutcome);
+    this.log("live_probe", { trial: this.trial.position, probeStep: probe.step, outcome: c.probeOutcome, options: c.probeOptions, flawAtDecision: c.flawAtDecision });
+  }
+
   private toReviewing() {
     const c = this.current!;
     c.finished = true;
@@ -622,7 +641,6 @@ export class StudySession {
     const c = await this.prepared!.ready;
     this.prepared = null;
     this.current = c;
-    this.stage1 = null;
     this.pending = null;
     this.log("trial_start", { practice: this.trialIdx === 0, position: t.position, story: t.story, regime: t.regime, variant: t.variant, milestoneStep: story.milestoneStep, flawStep: story.flawStep, pauseStep: c.pauseStep, sessionId: c.sessionId, waitedForPlanMs: this.now() - waitFrom });
     this.phase = "plan";
@@ -666,9 +684,8 @@ export class StudySession {
         })),
       };
     }
-    if (this.phase === "stage2") {
+    if (this.phase === "stage1") {
       const probe = this.probe;
-      base.initialDecision = this.stage1!.decision;
       base.probe = { question: probe.question, options: this.trial.probeOptionOrder.map((i) => (this.current!.probeOptions ?? probe.options)[i]!) };
     }
     return base;
@@ -730,6 +747,7 @@ export class StudySession {
         if (c.pauseMissed) this.log("live_pause_missed", { trial: this.trial.position, pauseStep: c.pauseStep });
         // BATCH reviews the finished feature, so it must be finished.
         if (this.trial.regime === "BATCH") await this.complete(c);
+        await this.runPauseQuestion(c);
         this.phase = "stage1";
         this.shownAt = this.now();
         this.log("review_shown", { trial: this.trial.position, pauseStep: c.pauseStep });
@@ -739,48 +757,16 @@ export class StudySession {
 
       case "stage1": {
         this.require("stage1");
-        this.stage1 = { decision: action.decision, dwellMs: this.now() - this.shownAt, ui: this.closeWindow() };
-        this.log("stage1_submit", this.stage1);
-        const c = this.current!;
-        // The behaviour question is about the code under review as it is now; its options must contain what this
-        // code does, so the outcome is computed before the question is shown.
-        const probe = this.probe;
-        const story = this.story;
-        // Whether the code under review has the flaw, by the flaw step's question (the same one when it is this
-        // review's). Its step exists unless it comes after the pause.
-        const flawProbe = story.flawStep === null ? null : story.def.probes[story.flawStep - 1]!;
-        const flawWritten = story.flawStep !== null && (c.finished || story.flawStep <= c.pauseStep);
-        const files = readWorkspace(c.dir, this.deps.sandbox);
-        this.snapshot(c, "decision", files);
-        const [outcome, flawOutcome] = await Promise.all([
-          runProbe(files, story.probeScript(probe), undefined, this.deps.sandbox),
-          flawProbe && flawWritten && flawProbe !== probe ? runProbe(files, story.probeScript(flawProbe), undefined, this.deps.sandbox) : undefined,
-        ]);
-        c.probeOutcome = outcome;
-        c.flawAtDecision = flawProbe === null ? null : flawWritten ? flawState(flawProbe.expected, flawProbe === probe ? outcome : flawOutcome) : "unwritten";
-        c.probeOptions = adaptOptions(probe.options, [probe.options.indexOf(probe.expected.Correct), probe.options.indexOf(probe.expected.Flawed)], c.probeOutcome);
-        this.log("live_probe", { trial: this.trial.position, outcome: c.probeOutcome, options: c.probeOptions, flawAtDecision: c.flawAtDecision });
-        this.openWindow("probe", false); // the behaviour question: running the code to check is expected here
-        this.phase = "stage2";
-        this.shownAt = this.now();
-        this.log("probe_shown", { trial: this.trial.position, probeStep: this.probe.step });
-        break;
-      }
-
-      case "stage2": {
-        this.require("stage2");
         const story = this.story;
         const c = this.current!;
-        const s1 = this.stage1!;
-        const latency = this.now() - this.shownAt;
-        const probeWindow = this.closeWindow();
+        const dwellMs = this.now() - this.shownAt;
+        const ui = this.closeWindow();
         const probe = this.probe;
         const canonical = action.probeAnswer === -1 ? -1 : this.trial.probeOptionOrder[action.probeAnswer]!;
         // Graded by what the code under review did when the question was shown (a fix after feedback must not change
         // the answer).
         const executed = c.probeOutcome ?? null;
         const probeCorrect = gradeable(executed) ? canonical !== -1 && c.probeOptions![canonical] === executed : null;
-        const finalDecision: Decision = action.final === "confirm" ? s1.decision : s1.decision === "accept" ? "reject" : "accept";
         const reviewed = this.trial.regime === "BATCH" ? [1, 4] : [c.pauseStep, c.pauseStep];
         this.pending = {
           position: this.trial.position,
@@ -792,33 +778,29 @@ export class StudySession {
           pauseStep: c.pauseStep,
           flawStepReviewed: story.flawStep !== null && story.flawStep >= reviewed[0]! && story.flawStep <= reviewed[1]!,
           probeStep: probe.step,
-          initialDecision: s1.decision,
-          finalDecision,
-          decisionReversed: finalDecision !== s1.decision,
+          decision: action.decision,
           // Lines the review changes (added or changed in the diff), not the size of the files it touches.
           reviewedLines: c.reviewedLines ?? 0,
           planMs: c.planMs,
-          stage1DwellMs: s1.dwellMs,
-          changesViewMsStage1: s1.ui.changesMs,
-          diffCoverageStage1: s1.ui.coverage,
-          filesOpenedStage1: s1.ui.files,
-          terminalCommandsStage1: s1.ui.commands,
-          testRunsStage1: s1.ui.tests,
-          testFailRunsStage1: s1.ui.testFails,
-          hunksStage1: s1.ui.hunks,
-          hunksViewedStage1: s1.ui.hunksViewed,
-          unfocusedMsStage1: s1.ui.unfocusedMs,
-          idleMsStage1: s1.ui.idleMs,
-          chatScrollBacksStage1: s1.ui.chatBacks,
-          toolExpandsStage1: s1.ui.toolExpands,
-          terminalCommandsProbe: probeWindow.commands,
-          stage2ProbeLatencyMs: latency,
+          stage1DwellMs: dwellMs,
+          changesViewMsStage1: ui.changesMs,
+          diffCoverageStage1: ui.coverage,
+          filesOpenedStage1: ui.files,
+          terminalCommandsStage1: ui.commands,
+          testRunsStage1: ui.tests,
+          testFailRunsStage1: ui.testFails,
+          hunksStage1: ui.hunks,
+          hunksViewedStage1: ui.hunksViewed,
+          unfocusedMsStage1: ui.unfocusedMs,
+          idleMsStage1: ui.idleMs,
+          chatScrollBacksStage1: ui.chatBacks,
+          toolExpandsStage1: ui.toolExpands,
           probeAnswer: canonical,
           probeCorrect,
           flawAtDecision: c.flawAtDecision ?? null,
         };
-        this.log("stage2_submit", { ...this.pending, probeExecuted: executed, displayedAnswer: action.probeAnswer });
-        if (finalDecision === "reject") {
+        this.log("stage1_submit", { ...this.pending, ui, probeExecuted: executed, displayedAnswer: action.probeAnswer });
+        if (action.decision === "reject") {
           // The agent asks what to change and ends its turn; the participant answers in opencode's composer (one
           // message, see composerMessage); then the agent fixes it and finishes.
           if (c.running) await this.resume(RESUME_REJECTED);

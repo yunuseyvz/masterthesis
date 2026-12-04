@@ -104,8 +104,7 @@ try {
     await act({ type: "approvePlan" });
     await phase("stage1");
     console.log(`   plan/build -> stage1 in ${((Date.now() - approved) / 1000).toFixed(0)} s`);
-    await act({ type: "stage1", decision: i === REJECT_AT ? "reject" : "accept" });
-    const afterDecision = await act({ type: "stage2", probeAnswer: 0, final: "confirm" });
+    const afterDecision = await act({ type: "stage1", probeAnswer: 0, decision: i === REJECT_AT ? "reject" : "accept" });
     if (afterDecision.phase === "feedback") {
       console.log("   rejected; the agent asked what to change");
       await study.composerMessage(`/api/session/${afterDecision.agentSessionId}/prompt`, JSON.stringify({ text: "coc" }));
@@ -140,8 +139,8 @@ try {
     variant: t.variant,
     pauseStep: t.pauseStep,
     flawStepReviewed: t.flawStepReviewed,
-    initialDecision: t.initialDecision,
-    finalDecision: t.finalDecision,
+    probeStep: t.probeStep,
+    decision: t.decision,
     featureComplete: t.featureComplete,
     pauseStepForced: t.pauseStepForced,
     flawAtDecision: t.flawAtDecision,

@@ -78,7 +78,9 @@ export interface Story {
   files(): Map<string, string>;
   // first step whose reference implementation writes the file (both variants)
   fileSteps(): Map<string, number>;
-  probeFor(regime: Regime, pauseStep: number): TrialDef["probes"][number];
+  // The paused step's; BATCH: the NON_MILESTONE step's, so no condition but MILESTONE works through the milestone step
+  // before the final look
+  probeFor(regime: Regime, pauseDraw: number): TrialDef["probes"][number];
   // BATCH: 4; NON_MILESTONE: a step in 1-3 that is neither milestone nor declarative, per pauseDraw
   pauseStep(regime: Regime, pauseDraw: number): number;
   probeScript(probe: TrialDef["probes"][number]): string;
@@ -132,6 +134,12 @@ export function loadStory(trialsDir: string, projectDir: string, id: string): St
   if (def.flawStep !== null && declarative(def.flawStep)) throw new Error(where("the flaw step must not be declarative"));
   const nonMilestoneSteps = [1, 2, 3].filter((n) => n !== milestoneStep && !declarative(n));
   if (nonMilestoneSteps.length === 0) throw new Error(where("a NON_MILESTONE pause needs a step among 1-3 that is neither the milestone nor declarative"));
+  const pauseStepOf = (regime: Regime, pauseDraw: number) => {
+    if (regime === "BATCH") return 4;
+    if (regime === "MILESTONE") return milestoneStep;
+    // With one candidate step the draw does not matter.
+    return nonMilestoneSteps[pauseDraw % nonMilestoneSteps.length]!;
+  };
   let project: Map<string, string> | null = null;
   let owners: Map<string, number> | null = null;
   const fileSteps = () => {
@@ -154,16 +162,10 @@ export function loadStory(trialsDir: string, projectDir: string, id: string): St
     flawStep: def.flawStep,
     files: () => (project ??= readTree(projectDir)),
     fileSteps,
-    probeFor(regime, pauseStep) {
-      const step = regime === "BATCH" ? (def.flawStep ?? milestoneStep) : pauseStep;
-      return def.probes[step - 1]!;
+    probeFor(regime, pauseDraw) {
+      return def.probes[pauseStepOf(regime === "BATCH" ? "NON_MILESTONE" : regime, pauseDraw) - 1]!;
     },
-    pauseStep(regime, pauseDraw) {
-      if (regime === "BATCH") return 4;
-      if (regime === "MILESTONE") return milestoneStep;
-      // With one candidate step the draw does not matter.
-      return nonMilestoneSteps[pauseDraw % nonMilestoneSteps.length]!;
-    },
+    pauseStep: pauseStepOf,
     probeScript: (probe) => read(probe.script),
     understandingScript: () => read(def.understanding.script),
     flawCheckScript: () => (def.flawCheck ? read(def.flawCheck.script) : null),

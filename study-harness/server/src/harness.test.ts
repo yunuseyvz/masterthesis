@@ -106,7 +106,7 @@ describe("study flow", () => {
     const flowPlan = generateSessionPlan({ participantId: "PT", studySeed: "42", group: 0 });
 
     expect(JSON.stringify((await app.inject({ url: "/_study/state" })).json())).not.toMatch(/Flawed|variant|regime/);
-    expect((await app.inject({ method: "POST", url: "/_study/action", payload: { type: "stage1", decision: "accept" } })).statusCode).toBe(409);
+    expect((await app.inject({ method: "POST", url: "/_study/action", payload: { type: "stage1", probeAnswer: 0, decision: "accept" } })).statusCode).toBe(409);
     expect((await app.inject({ method: "POST", url: "/_study/action", payload: { type: "begin" } })).statusCode).toBe(409); // the questionnaire comes first
 
     let view = (await app.inject({ url: "/_study/state" })).json();
@@ -145,10 +145,8 @@ describe("study flow", () => {
       const open = () => execFileSync("git", ["status", "--porcelain", "-uall"], { cwd: trialDir, encoding: "utf8" }).split("\n").filter(Boolean).map((l) => l.slice(3)).sort();
       const changedFiles = (from: number, to: number) => r.diff(t.variant, from, to).map((d) => d.path).sort();
       expect(open()).toEqual(changedFiles(t.regime === "BATCH" ? 1 : pause, until));
-      view = await post("/_study/action", { type: "stage1", decision: "accept" });
-      expect(view.phase).toBe("stage2");
-      expect(view.probe.options).toHaveLength(4);
-      view = await post("/_study/action", { type: "stage2", probeAnswer: 0, final: "confirm" });
+      expect(view.probe.options).toHaveLength(4); // the pause question comes with the review, before the decision
+      view = await post("/_study/action", { type: "stage1", probeAnswer: 0, decision: "accept" });
       expect(view.phase).toBe("reviewing");
       expect(view.finished).toBe(true);
       expectAt(4); // feature complete
@@ -264,14 +262,13 @@ describe("study flow", () => {
 
     await post("/_study/action", PRESURVEY);
     await post("/_study/action", { type: "begin" });
-    await post("/_study/action", { type: "approvePlan" });
     // practice trial (US0, Correct, paused at its milestone, step 2): answer with the displayed option that equals the true output
-    const view = await post("/_study/action", { type: "stage1", decision: "accept" });
+    const view = await post("/_study/action", { type: "approvePlan" });
     const truth = load("US0").def.probes[1]!.expected.Correct;
     const idx = (view.probe.options as string[]).indexOf(truth);
-    await post("/_study/action", { type: "stage2", probeAnswer: idx, final: "confirm" });
-    const s2 = readEvents().find((e) => e.type === "stage2_submit").data;
-    expect(s2.probeCorrect).toBe(true);
+    await post("/_study/action", { type: "stage1", probeAnswer: idx, decision: "accept" });
+    const s1 = readEvents().find((e) => e.type === "stage1_submit").data;
+    expect(s1.probeCorrect).toBe(true);
     await app.close();
   });
 });
@@ -309,8 +306,7 @@ describe("completion URL", () => {
         case "intro": view = await post({ type: "begin" }); break;
         case "presurvey": view = await post(PRESURVEY); break;
         case "plan": view = await post({ type: "approvePlan" }); break;
-        case "stage1": view = await post({ type: "stage1", decision: "accept" }); break;
-        case "stage2": view = await post({ type: "stage2", probeAnswer: 0, final: "confirm" }); break;
+        case "stage1": view = await post({ type: "stage1", probeAnswer: 0, decision: "accept" }); break;
         case "reviewing": view = await post({ type: "reviewed" }); break;
         case "understanding": view = await post(answerFor(view)); break;
         case "postsurvey": view = await post(POSTSURVEY); break;
@@ -337,8 +333,7 @@ describe("demo mode", () => {
         case "intro": view = await post("/_study/action", { type: "begin" }); break;
         case "presurvey": view = await post("/_study/action", PRESURVEY); break;
         case "plan": view = await post("/_study/action", { type: "approvePlan" }); break;
-        case "stage1": view = await post("/_study/action", { type: "stage1", decision: "accept" }); break;
-        case "stage2": view = await post("/_study/action", { type: "stage2", probeAnswer: 0, final: "confirm" }); break;
+        case "stage1": view = await post("/_study/action", { type: "stage1", probeAnswer: 0, decision: "accept" }); break;
         case "reviewing": view = await post("/_study/action", { type: "reviewed" }); break;
         case "understanding": view = await post("/_study/action", answerFor(view)); break;
         case "postsurvey": view = await post("/_study/action", POSTSURVEY); break;
@@ -392,9 +387,9 @@ describe("stage-1 dwell", () => {
     t += 3000; // reading the plan
     await session.act({ type: "approvePlan" });
     t += 4000; // participant reviews
-    await session.act({ type: "stage1", decision: "accept" });
+    await session.act({ type: "stage1", probeAnswer: 0, decision: "accept" });
     expect((session.events.find((e) => e.type === "plan_approved")!.data as { ms: number }).ms).toBe(3000);
-    expect((session.events.find((e) => e.type === "stage1_submit")!.data as { dwellMs: number }).dwellMs).toBe(4000);
+    expect((session.events.find((e) => e.type === "stage1_submit")!.data as { stage1DwellMs: number }).stage1DwellMs).toBe(4000);
   });
 });
 
@@ -500,8 +495,7 @@ describe("a participant who has gone (server protection)", () => {
         case "intro": view = await s.act({ type: "begin" }); break;
         case "presurvey": view = await s.act(PRESURVEY); break;
         case "plan": view = await s.act({ type: "approvePlan" }); break;
-        case "stage1": view = await s.act({ type: "stage1", decision: "accept" }); break;
-        case "stage2": view = await s.act({ type: "stage2", probeAnswer: 0, final: "confirm" }); break;
+        case "stage1": view = await s.act({ type: "stage1", probeAnswer: 0, decision: "accept" }); break;
         case "reviewing": view = await s.act({ type: "reviewed" }); break;
         case "understanding": view = await s.act(answerFor(view)); break;
         case "postsurvey": view = await s.act(POSTSURVEY); break;
@@ -547,19 +541,16 @@ describe("telemetry from the agent UI", () => {
     t += 1000;
     s.recordUi({ type: "review", data: { open: false } });
     t += 1000;
-    await s.act({ type: "stage1", decision: "accept" });
-    s.recordUi({ type: "terminal_command", data: { line: "node -e 'console.log(1)'" } });
-    await s.act({ type: "stage2", probeAnswer: 0, final: "confirm" });
+    await s.act({ type: "stage1", probeAnswer: 0, decision: "accept" });
     s.recordUi({ type: "review", data: { open: true } });
     t += 1500;
     await s.act({ type: "reviewed" });
-    const r = s.events.find((e) => e.type === "stage2_submit")!.data as Record<string, number>;
+    const r = s.events.find((e) => e.type === "stage1_submit")!.data as Record<string, number>;
     expect(r.changesViewMsStage1).toBe(3000); // review shown -> closed
     expect(r.diffCoverageStage1).toBe(0.9);
     expect(r.filesOpenedStage1).toBe(2);
     expect(r.terminalCommandsStage1).toBe(2);
     expect(r.testRunsStage1).toBe(1);
-    expect(r.terminalCommandsProbe).toBe(1);
     expect(s.events.some((e) => e.type === "ui_terminal_command")).toBe(true);
     await s.act(answerFor(s.view()));
     const end = s.events.find((e) => e.type === "trial_end")!.data as Record<string, number>;
@@ -580,8 +571,7 @@ describe("code regions for review telemetry", () => {
     const k = trials.findIndex((tr) => tr.position > 0 && tr.regime === "BATCH");
     for (let i = 0; i < k; i++) {
       await s.act({ type: "approvePlan" });
-      await s.act({ type: "stage1", decision: "accept" });
-      await s.act({ type: "stage2", probeAnswer: 0, final: "confirm" });
+      await s.act({ type: "stage1", probeAnswer: 0, decision: "accept" });
       await s.act({ type: "reviewed" });
       await s.act(answerFor(s.view()));
       if (i === 0) await s.act({ type: "continue" });
@@ -604,14 +594,13 @@ describe("code regions for review telemetry", () => {
     s.recordUi({ type: "test_result", data: { pass: 3, fail: 1 } });
     s.recordUi({ type: "test_result", data: { pass: 4, fail: 0 } });
     t += 4000; // still idle at the decision: counts up to it
-    await s.act({ type: "stage1", decision: "accept" });
+    await s.act({ type: "stage1", probeAnswer: 0, decision: "accept" });
     const s1 = [...s.events].reverse().find((e) => e.type === "stage1_submit")!.data as { ui: Record<string, unknown> };
     // The hunks are the uncommitted changes the agent made.
     expect(s1.ui).toMatchObject({ hunks: hunks.length, hunksViewed: 1, unfocusedMs: 3000, idleMs: 4000, chatBacks: 1, toolExpands: 1, testFails: 1 });
     const detail = [...s.events].reverse().find((e) => e.type === "review_window")!.data as { fileMs: Record<string, number> };
     expect(detail.fileMs[seen.file]).toBe(2000);
 
-    await s.act({ type: "stage2", probeAnswer: 0, final: "confirm" });
     s.recordUi({ type: "idle", data: { idle: false } });
     t += 1000;
     await s.act({ type: "reviewed" });
@@ -630,8 +619,7 @@ describe("rejection", () => {
     const s = new StudySession(plan, makeStoryLoader(trialsDir, projectDir), deps, () => {});
     await startSession(s);
     await s.act({ type: "approvePlan" });
-    await s.act({ type: "stage1", decision: "reject" });
-    const view = await s.act({ type: "stage2", probeAnswer: 0, final: "confirm" });
+    const view = await s.act({ type: "stage1", probeAnswer: 0, decision: "reject" });
     expect(view.phase).toBe("feedback");
     const url = `/api/session/${view.agentSessionId}/prompt`;
     expect(s.acceptsComposerMessage("POST", "/api/session/other/prompt")).toBe(false);
@@ -652,8 +640,7 @@ describe("rejection", () => {
     const s = new StudySession(plan, makeStoryLoader(trialsDir, projectDir), deps, () => {});
     await startSession(s);
     await s.act({ type: "approvePlan" });
-    await s.act({ type: "stage1", decision: "reject" });
-    const view = await s.act({ type: "stage2", probeAnswer: 0, final: "confirm" });
+    const view = await s.act({ type: "stage1", probeAnswer: 0, decision: "reject" });
     // The fake agent asks again after an answer this short, as a model did in a test session ("coc").
     await s.composerMessage(`/api/session/${view.agentSessionId}/prompt`, JSON.stringify({ text: "coc" }));
     for (let i = 0; i < 300 && s.view().phase !== "reviewing"; i++) await new Promise((r) => setTimeout(r, 50));
@@ -682,8 +669,7 @@ describe("an agent that stops before the pause", () => {
     expect(s.events.filter((e) => e.type === "live_checkpoint").map((e) => [(e.data as { step: number }).step, (e.data as { held: boolean }).held])).toEqual([[1, false], [2, true]]);
     // The participant did not see the message that sent it on.
     expect(deps.agent.prompts.map((p) => p.text).filter((t) => t.startsWith("You stopped"))).toHaveLength(1);
-    await s.act({ type: "stage1", decision: "accept" });
-    await s.act({ type: "stage2", probeAnswer: 0, final: "confirm" });
+    await s.act({ type: "stage1", probeAnswer: 0, decision: "accept" });
     expect(s.view().phase).toBe("reviewing");
     await s.act({ type: "reviewed" });
     await s.act(answerFor(s.view()));
@@ -782,8 +768,7 @@ describe("an answer the script cannot grade", () => {
     const s = new StudySession(plan, loader, { agent, endpoint: { load: () => {}, endPlanning: () => {} }, checkpoints: agent.checkpoints, workRoot: fs.mkdtempSync(path.join(os.tmpdir(), "work-")), sandbox: {} }, () => {});
     await startSession(s);
     await s.act({ type: "approvePlan" });
-    await s.act({ type: "stage1", decision: "accept" });
-    await s.act({ type: "stage2", probeAnswer: 0, final: "confirm" });
+    await s.act({ type: "stage1", probeAnswer: 0, decision: "accept" });
     await s.act({ type: "reviewed" });
     await s.act(answerFor(s.view()));
     const key = (s.events.find((e) => e.type === "live_key")!.data as { understanding: (string | null)[] }).understanding;

@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { Confidence, Style, UNDERSTANDING_ITEMS, type Decision } from "./schema.js";
+import { Confidence, Style, UNDERSTANDING_ITEMS } from "./schema.js";
 
 export type Phase =
-  | "presurvey" | "intro" | "plan" | "working" | "stage1" | "stage2" | "feedback" | "reviewing" | "understanding" | "ready" | "break" | "postsurvey" | "debrief" | "finished" | "abandoned";
+  | "presurvey" | "intro" | "plan" | "working" | "stage1" | "feedback" | "reviewing" | "understanding" | "ready" | "break" | "postsurvey" | "debrief" | "finished" | "abandoned";
 
 export const Presence = z.object({
   inputAgoMs: z.number().int().min(0).max(24 * 60 * 60 * 1000),
@@ -29,7 +29,6 @@ export interface ViewState {
   story?: { title: string; brief: string; project: string };
   agentSessionId?: string;
   finished?: boolean;
-  initialDecision?: Decision;
   probe?: { question: string; options: string[] };
   understanding?: { items: { question: string; options: string[] }[] };
 }
@@ -62,7 +61,13 @@ export const Action = z.discriminatedUnion("type", [
     attention: z.number().int().min(1).max(5),
     stias: z.array(z.number().int().min(1).max(7)).length(3),
   }),
-  z.object({ type: z.literal("stage1"), decision: z.enum(["accept", "reject"]) }),
+  // The review at the pause: the pause question first, then the decision.
+  z.object({
+    type: z.literal("stage1"),
+    // -1 = "I don't know"
+    probeAnswer: z.number().int().min(-1).max(3),
+    decision: z.enum(["accept", "reject"]),
+  }),
   z.object({
     type: z.literal("postsurvey"),
     // favourite first
@@ -77,12 +82,6 @@ export const Action = z.discriminatedUnion("type", [
       PAUSE: z.object({ helped: z.number().int().min(1).max(7), disrupted: z.number().int().min(1).max(7) }),
       END: z.object({ helped: z.number().int().min(1).max(7), disrupted: z.number().int().min(1).max(7) }),
     }),
-  }),
-  z.object({
-    type: z.literal("stage2"),
-    // -1 = "I don't know"
-    probeAnswer: z.number().int().min(-1).max(3),
-    final: z.enum(["confirm", "reverse"]),
   }),
   z.object({
     type: z.literal("understanding"),

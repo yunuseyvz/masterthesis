@@ -213,7 +213,10 @@ export function Scenario(props: { columns?: boolean }) {
           </li>
           <li>
             <b>Review the code</b>
-            <span>When the agent stops, review its code. Read the changes, open any file, run the code and the tests.</span>
+            <span>
+              When the agent stops, review its code and answer one question about how it behaves. Read the changes, open any
+              file, run the code and the tests.
+            </span>
           </li>
           <li>
             <b>Decide</b>
@@ -338,7 +341,8 @@ function Ready() {
             <li>
               <b>Review when the agent stops</b>
               <span>
-                Use the changes view, Files and the terminal. Sometimes the agent stops partway, sometimes only at the end.
+                Use the changes view, Files and the terminal, and answer one short question about the code. Sometimes the agent
+                stops partway, sometimes only at the end.
               </span>
             </li>
             <li>
@@ -348,8 +352,8 @@ function Ready() {
               </span>
             </li>
             <li>
-              <b>Answer the questions</b>
-              <span>One short question before you go on, then the colleague's questions with the code hidden.</span>
+              <b>Answer the colleague's questions</b>
+              <span>After the feature is finished, with the code hidden.</span>
             </li>
           </ol>
         </section>

@@ -54,7 +54,7 @@ describe.each(ALL)("trial %s", (id) => {
     const probeQuestions = story.def.probes.map((p) => p.question);
     for (const it of items) {
       expect(new Set(it.options).size).toBe(4);
-      expect(probeQuestions).not.toContain(it.question); // the understanding items must not repeat a stage-2 question
+      expect(probeQuestions).not.toContain(it.question); // the understanding items must not repeat a pause question
     }
     // no understanding item depends on the defect: that is the flaw check's job
     for (const it of items) expect(it.correct.Correct, `${it.role} item`).toBe(it.correct.Flawed);
@@ -195,10 +195,13 @@ describe("milestone and flaw position", () => {
     }
   });
 
-  it("BATCH asks about the flaw step; a pause asks about the step it follows", () => {
-    for (const s of measured) {
-      expect(s.probeFor("BATCH", 4).step).toBe(s.flawStep);
-      for (const n of [1, 2, 3]) expect(s.probeFor("NON_MILESTONE", n).step).toBe(n);
-    }
+  it("a pause asks about the step it follows; BATCH asks NON_MILESTONE's question, never the milestone step's", () => {
+    for (const s of measured)
+      for (const draw of [0, 1]) {
+        expect(s.probeFor("MILESTONE", draw).step).toBe(s.milestoneStep);
+        expect(s.probeFor("NON_MILESTONE", draw).step).toBe(s.pauseStep("NON_MILESTONE", draw));
+        expect(s.probeFor("BATCH", draw).step).toBe(s.pauseStep("NON_MILESTONE", draw));
+        expect(s.probeFor("BATCH", draw).step).not.toBe(s.milestoneStep);
+      }
   });
 });

@@ -144,8 +144,7 @@ describe.skipIf(process.env.OPENCODE_IT !== "1")("live trial through opencode", 
       expect(stored("Plan: four steps.")).toBe("");
       expect(readEvents().find((e) => e.type === "live_plan_public")!.data).toMatchObject({ reason: "the model's plan", draft: "Plan: four steps." });
 
-      await post({ type: "stage1", decision: "accept" });
-      view = await post({ type: "stage2", probeAnswer: 0, final: "confirm" });
+      view = await post({ type: "stage1", probeAnswer: 0, decision: "accept" });
       expect(view.phase).toBe("reviewing");
       expect(git("log", "--format=%s").split("\n")).toHaveLength(3);
       for (const files of steps) for (const [p, content] of files) expect(fs.readFileSync(path.join(dir, p), "utf8"), p).toBe(content);
@@ -171,8 +170,7 @@ describe.skipIf(process.env.OPENCODE_IT !== "1")("live trial through opencode", 
     });
     try {
       expect((await post({ type: "approvePlan" })).phase).toBe("stage1");
-      await post({ type: "stage1", decision: "reject" });
-      let view = await post({ type: "stage2", probeAnswer: 0, final: "confirm" });
+      let view = await post({ type: "stage1", probeAnswer: 0, decision: "reject" });
       expect(view.phase).toBe("feedback");
       // Only the answer gets through, once: a prompt before it is not the agent's session, and a second one is refused.
       const prompt = (payload: object) => app.inject({ method: "POST", url: `/api/session/${view.agentSessionId}/prompt`, payload });
