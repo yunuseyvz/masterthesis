@@ -15,6 +15,8 @@ export interface LiveLoad {
   workspaceDir: string;
   mainThread: string;
   drehbuch: string;
+  // false: a free run, without the Drehbuch; the study's leak filter is off as well
+  scripted?: boolean;
   publicPlan?: string;
   leaks?: string[];
   steps?: string[];
@@ -76,15 +78,16 @@ export class LiveEndpoint {
 
   constructor(private readonly o: LiveOptions) {
     const main = (body: ChatBody) => this.l !== null && threadKey(body, this.l.workspaceDir) === this.l.mainThread;
+    const scripted = (body: ChatBody) => main(body) && this.l!.scripted !== false;
     this.opts = {
       upstream: o.upstream,
       apiKey: o.apiKey,
       workspaceDir: "",
       startedAt: Date.now(),
-      transform: (body) => this.restoreReasoning(main(body) ? withDrehbuch(body, this.l!.drehbuch) : body),
+      transform: (body) => this.restoreReasoning(scripted(body) ? withDrehbuch(body, this.l!.drehbuch) : body),
       rewrite: withoutReasoning,
       plan: (body) => (main(body) ? this.planning : null),
-      guard: (body) => (main(body) ? (text, toolsFollow) => this.shown(text, toolsFollow) : null),
+      guard: (body) => (scripted(body) ? (text, toolsFollow) => this.shown(text, toolsFollow) : null),
       onPlan: ({ reason, draft }) => {
         if (this.planning) this.planning.text = "";
         o.log("live_plan_public", { trial: this.l?.trial ?? null, reason, draft });
@@ -153,7 +156,7 @@ export class LiveEndpoint {
     });
     // The agent wrote a decision into its text. The participant read `shown` instead (see `shown`); not the planning
     // turn, whose text the public plan replaced.
-    if (main && !call.textDropped && r.text) {
+    if (main && this.l?.scripted !== false && !call.textDropped && r.text) {
       const found = this.leaksIn(r.text);
       if (found.length) this.o.log("live_text_leak", { trial: this.l!.trial ?? null, position: call.position, found, text: r.text.slice(0, 300), shown: (call.textShown ?? r.text).slice(0, 300), replaced: call.textShown !== undefined && call.textShown !== r.text });
     }
