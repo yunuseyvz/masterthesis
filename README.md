@@ -2,7 +2,7 @@
 
 Code for a master's thesis study on where a coding agent should pause for review. Participants work with an AI coding
 agent in [opencode](https://opencode.ai) v2: the real agent and its own web app, in a study build. A real model plays
-the agent live, following a script per feature (the Drehbuch), and stops for review where the condition says.
+the agent live, following the agent's script for each feature, and stops for review where the condition says.
 
 | Folder | What |
 |---|---|

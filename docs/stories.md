@@ -18,7 +18,7 @@ both.
 | US6 | Coupons | 1 | 1 | 3 | Fraction of a cent → rounded to the nearest cent | 100 % coupon makes it free vs. rejected |
 
 Steps marked declarative (types and constants only; never a NON_MILESTONE pause): US0 1, US2 1, US3 1, US4 2,
-US5 1, US6 2.
+US5 1, US6 2. BATCH asks the NON_MILESTONE pause step's question (US1: step 1 or 3 with the round).
 
 ## The features
 

@@ -1,7 +1,7 @@
 # Study harness
 
 Participants work in [opencode](https://opencode.ai) v2 (its own web app, in a study build). A real model plays the
-agent live. The study server sits between opencode and the model: it adds a script per feature (the **Drehbuch**) to
+agent live. The study server sits between opencode and the model: it adds the agent's script for each feature to
 the agent's system prompt and serves a `review_checkpoint` tool that it holds while the participant reviews.
 
 ```
@@ -34,22 +34,24 @@ browser ── HTTP/WS ──► study server (Fastify)
    feature's public plan, not the model's.
 2. **Approve plan** starts the build. The agent works in four steps and calls `review_checkpoint` after steps 1–3.
 3. Depending on the condition the call returns at once or is held. When held, the changes view shows exactly that
-   step. BATCH reviews once at the end.
-4. Accept or reject, pause question, optionally change the decision. After a rejection the agent asks what to change,
-   the participant answers once in opencode's composer, and the agent fixes the step.
-   The agent then finishes the feature, and a final look without a decision shows the whole feature in every
-   condition: the commits that limited the pause to one step are reset, the files stay.
-5. Three end questions with confidence, then mental effort. Answers are graded by running the feature's grading scripts
-   on the code the agent wrote.
+   step. BATCH reviews once at the end. The pause question is the paused step's; BATCH asks the NON_MILESTONE step's
+   (US1: step 1 or 3 with the round).
+4. At the pause (BATCH: at the end) one review screen shows the changes view, Files and terminal. The pause question
+   with its options sits in the bar at the bottom; Accept and Reject stay greyed out until it is answered; then the
+   decision. After a rejection, the agent asks what to change, the participant answers once in the message box, the
+   agent fixes the step and finishes. After an acceptance, the agent goes on.
+5. Then the final look without a decision shows the whole feature in every condition: the commits that limited the
+   pause to one step are reset, the files stay. Three end questions with confidence, then mental effort. Answers are
+   graded by running the feature's grading scripts on the code the agent wrote.
 
 Session flow: questionnaire → welcome (Shopfront) → practice feature with a guide → "You're ready" summary → three
 features → short break → three features → preference (which way of working, how strongly) → debrief. The question
 mark at the top right opens the help window (the scenario, text size, contrast, theme, ending the study). The guide (`agent-ui/study/tour.tsx`) runs only
 in the practice: a spotlight and a card per part of the screen, and in the first review three tasks (open a changed
-file, open a file via Files, run `npm test`) before Accept and Reject unlock. The practice's plan is prepared while the
-questionnaire is filled in. The practice asks two end questions (the critical-point question and a builds-on question)
-instead of three; its answers are not analysed. The welcome page explains who is who at Shopfront (sellers, customers,
-clients, the payment provider) with a small diagram.
+file, open a file via Files, run `npm test`), then the pause question, before Accept and Reject unlock. The practice's
+plan is prepared while the questionnaire is filled in. The practice asks two end questions (the critical-point
+question and a builds-on question) instead of three; its answers are not analysed. The welcome page explains who is
+who at Shopfront (sellers, customers, clients, the payment provider) with a small diagram.
 
 ## Design decisions
 
@@ -57,6 +59,12 @@ clients, the payment provider) with a small diagram.
   participant's terminal can read those.
 - **The checkpoint is a tool**, called in every condition, so the conversation looks the same everywhere and the pause
   does not depend on the model stopping by itself.
+- **The pause question comes before the decision**, on the same screen. The decision is made after working through the
+  step; without a decision before the question there is no earlier decision to change, and the question can point to
+  the bug.
+- **BATCH asks the NON_MILESTONE step's pause question.** Without a decision before it, nothing needs the bug step's
+  question in BATCH; with the critical-point step's, BATCH would get the key before the final look in US1, US5 and
+  US6, and the question would point at the bug in every feature.
 - **The bug is a wrong design decision**, stated as the team's final decision, not an obvious coding mistake. Models
   refuse or overdo obvious coding mistakes.
 - **The plan on screen is fixed text.** A model-written plan leaks instructions and differs between variants.

@@ -1,8 +1,8 @@
 # Study design
 
-Does a review pause at a critical point (a decision the user story leaves open and later code builds on) strengthen
-reviewers' understanding of that point, compared with an equal pause elsewhere and with a review of the whole feature
-at the end?
+Does a review pause right after a critical point (a decision the user story leaves open and later code builds on)
+help reviewers understand the code that builds on it, compared with an equal pause elsewhere and with one review of
+the whole feature at the end?
 
 ## Why critical points
 
@@ -14,13 +14,27 @@ What they need to know are the **critical points**, decisions that are
   shows how it was settled; a reviewer who skims fills the gap with their own guess;
 - **consequential:** code still to be written builds on the decision.
 
-A single review pause can target exactly these. The study tests whether a pause at a critical point strengthens
-understanding of it, compared with a pause of the same size elsewhere and with a review of the whole feature at the
-end, and whether that comes at a cost elsewhere.
+**The key argument.** The decision at a critical point is the key to the code that builds on it, and a key only helps
+if you get it before you read that code. People read code with an expectation of what it should do (Brooks 1983) and
+misread code that departs from it (Soloway & Ehrlich 1984). Context helps only when it comes first: a passage was
+understood and remembered better when its topic was given before it; given after, it helped no more than no topic at
+all (Bransford & Johnson 1972). (Citations from memory; to check in the full texts.) So the pause belongs right after
+the decision and before the code that builds on it.
+
+Each part of the critical-point criterion has a reason in terms of understanding:
+
+1. **Case settled.** The user story leaves the case open, so the reader cannot guess the key.
+2. **Built upon.** Later code builds on the decision, so it is the key to that code.
+3. **Not yet built upon.** Nothing builds on it yet, so the pause comes before the code that needs the key. This is
+   the core, not only a precondition.
+
+A single review pause can target exactly these. The study tests whether a pause at a critical point helps
+understanding of the code that builds on the decision, compared with a pause of the same size elsewhere and with a
+review of the whole feature at the end, and whether that comes at a cost elsewhere.
 
 **Understanding** here is an accurate, retained model of how the feature behaves on concrete inputs, asked with the
-code hidden after the feature is finished. **A pause** is a blocking review of the step just written followed by a
-pause question about it; the question's testing effect is part of the intervention.
+code hidden after the feature is finished. **A pause** is a blocking review of the step just written; the pause
+question comes first, then the accept/reject decision. The question's testing effect is part of the intervention.
 
 ## Critical points
 
@@ -33,12 +47,14 @@ open, in a decision that code still to be written builds on. All three must hold
    written calls it (tests do not count).
 3. **Not yet built upon.** No downstream code exists yet.
 
-Parts 1 and 2 are why the point matters for understanding; part 3 is what makes a pause partway possible at all. The
-study varies *which* step the pause follows, not when: in both pause conditions later code does not exist yet.
+Parts 1 and 2 are why the point matters for understanding; part 3 is what puts the pause before the code that needs
+the key. The study varies whether the reviewer meets the decision before the code that builds on it: MILESTONE right
+after the decision, NON_MILESTONE after another step (often after some of that code), BATCH only at the end.
 
-Example: a webhook handler that records an event as processed only after the handler ran. A crash in between credits
-the customer twice; "never twice, sometimes not at all" would be just as reasonable, and the user story does not say.
-The retry loop, the endpoint and the tests will all build on it, and none exists yet.
+Example (US4, outage refunds). Step 1 decides that a duration without a unit (`"90"`) is rejected; the user story does
+not say. Step 3 reads the refund policy's threshold with the same parser:
+`if (minutes <= parseDurationMinutes(policy.threshold)) return 0;`. Whoever knows the decision reads this line
+correctly: a threshold of `"30"` makes the bill fail. Whoever does not fills the gap with "30 minutes".
 
 The critical points are designed properties of the stimuli, not a classification of natural agent output, and are
 checked without a second rater: part 1 by the guessing check (people answering from the user story alone do not
@@ -50,29 +66,32 @@ converge on the outcome; `analysis/pilot/guess-check.ts`), parts 2 and 3 by a te
 Within-participants, online, about 60 minutes, about 30 participants (not fixed; at most 36). Six features, two per
 condition, one `Correct` and one `Flawed`. Six counterbalancing groups (Williams design) filled in turn.
 
-| Condition | Review |
-|---|---|
-| BATCH | Once at the end, the whole feature (about 160–390 changed lines) |
-| MILESTONE | After the critical-point step (about 29–63 lines) |
-| NON-MILESTONE | After another step with behaviour of its own (about 18–88 lines) |
+| Condition | Review | Pause question |
+|---|---|---|
+| BATCH | Once at the end, the whole feature (about 160–390 changed lines) | The NON_MILESTONE step's |
+| MILESTONE | After the critical-point step (about 29–63 lines) | That step's |
+| NON_MILESTONE | After another step with behaviour of its own (about 18–88 lines) | That step's |
 
-Per feature: accept or reject, then a pause question answered by running the code, then a final look at the whole
-feature, then three end questions with a confidence rating (the critical-point question, the builds-on question, the
-combination question), a mental-effort rating (Paas, 1–9) and one statement: "The agent stopped for my review at a
-good moment" (1–7). After the third feature a short break. At the end: which way of working people prefer, and
-for each ("paused partway", "finished first") whether reviewing then helped them understand the code and whether
-stopping interrupted their work (1–7). A button at the top right shows the scenario from the welcome page again.
+Per feature: approve the plan, the agent builds, and at the pause (BATCH: at the end) one review screen shows the
+changes, Files and terminal. The pause question with its options sits in the bar at the bottom; Accept and Reject stay
+greyed out until it is answered; then the decision. After a rejection, the agent asks what to change, the participant
+answers once in the message box, the agent fixes the step and finishes. Then a final look at the whole feature, then
+three end questions with a confidence rating (the critical-point question, the builds-on question, the combination
+question), a mental-effort rating (Paas, 1–9) and one statement: "The agent stopped for my review at a good moment"
+(1–7). After the third feature a short break. At the end: which way of working people prefer, and for each ("paused
+partway", "finished first") whether reviewing then helped them understand the code and whether stopping interrupted
+their work (1–7). A button at the top right shows the scenario from the welcome page again.
 
 ## Materials
 
 - **Corpus:** six features in a small Next.js shop (`study-harness/project`), plus a practice feature (US0). How they
   are made: [stimuli.md](stimuli.md).
-- **Bug:** in the `Flawed` variant the agent's script (Drehbuch) contains one plausible but wrong design decision that
+- **Bug:** in the `Flawed` variant the agent's script contains one plausible but wrong design decision that
   contradicts a criterion of the user story; the agent's own tests do not catch it.
 - **Plan:** a fixed public text per feature that names the steps but not the decisions, so it is identical in both
   variants.
-- **Agent:** a real model (DeepSeek V4.1 Flash) in opencode, following the script per feature. Answers are graded on
-  the code the agent actually wrote.
+- **Agent:** a real model (DeepSeek V4.1 Flash) in opencode, following the agent's script for each feature. Answers
+  are graded on the code the agent actually wrote.
 - **Questions:** three end questions per feature (`trial.json`): the critical-point question, the builds-on question,
   the combination question. Whether the bug is in the finished code (`flawAtEnd`) comes from a bug check, a grading
   script without a question (`flawCheck`).
@@ -88,26 +107,38 @@ stopping interrupted their work (1–7). A button at the top right shows the sce
 
 ## Hypotheses and analysis
 
-Mixed-effects models (`lme4`) with random intercepts for participant and feature, `position` as a covariate, MILESTONE
-as the reference level; the full plan is [analysis-plan.md](analysis-plan.md). The planned contrasts are MILESTONE vs.
-BATCH (targeting the critical point vs. the status quo) and MILESTONE vs. NON-MILESTONE (the critical point vs. any
-small pause), Holm-corrected, α = .05. The code is `analysis/analyze.R`.
+Mixed-effects models (`lme4`) with random intercepts for participant, feature and question within feature,
+`position` as a covariate, MILESTONE as the reference level. One question-level model for all three question types:
+
+```
+correct ~ regime * item_type + position + (1 | participant) + (1 | feature) + (1 | feature:item)
+```
+
+`item_type` has three levels (builds-on, critical-point, combination) and is refitted with each as the reference
+level. The full plan is [analysis-plan.md](analysis-plan.md); the code is `analysis/analyze.R`.
 
 | | Outcome | Model |
 |---|---|---|
-| H2 (primary) | Understanding of the critical point (critical-point question) | logistic, question level, `regime × item_type` |
-| H1 | Understanding elsewhere (builds-on and combination questions): does the pause cost anything? | same model, other questions; a null read as "no sign of a cost", not "no cost" |
-| H3 | Bug detection | probit signal detection on the first decision and the bug as played; exploratory |
+| H1 (primary) | The builds-on question: does the pause help understanding of the code after the decision? | logistic, `regime × item_type`, builds-on as reference |
+| H2 (prerequisite, confirmatory) | The critical-point question: did the decision get across? | same model, critical-point as reference |
+| Combination (exploratory) | Does the pause cost understanding elsewhere? | same model, combination as reference; equivalence test (±5 points) |
+| H3 (descriptive) | Bug detection | d′ per condition and differences with 95 % CI; share of correct decisions by whether the pause question was on the bug step; no test |
 | H4 | Confidence vs. correctness | linear, confidence minus 100 × correct |
-| H5 | Changed decisions | logistic if at least 10 changed decisions, otherwise descriptive |
+
+The planned contrasts are MILESTONE vs. BATCH (targeting the critical point vs. the status quo) and MILESTONE vs.
+NON_MILESTONE (the critical point vs. any small pause). H1 and H2 each Holm-correct their two contrasts, α = .05,
+two-sided. If H2 fails, H1 cannot be read as a test of the key. H3 is descriptive because the pause question now
+comes before the decision and can point to the bug.
 
 Exploratory: whether wrong answers to the critical-point question follow what people expect from the user story alone
-(the guessing check gives the expectation). Descriptive: reading at the pause and in the final look (manipulation
-check), time, mental effort, the statements, preference.
+(the guessing check gives the expectation; P3). Descriptive: reading at the pause and especially in the final look
+(manipulation check), time, mental effort, the statements, preference, the pause question share correct per
+condition.
 
-**Pilot rule (the premise).** The study assumes understanding of the critical point is lost without a pause there. In
-the pilot, the critical-point question in BATCH and NON-MILESTONE must be answered correctly clearly less than almost
-always (below 90 %); a feature whose critical-point question everyone gets right there is too easy and is reworked
+**Pilot rule (the premise).** The study assumes understanding of the critical point and of the code that builds on it
+is lost without a pause there. In the pilot, the critical-point question and the builds-on question in BATCH and
+NON_MILESTONE must each be answered correctly clearly less than almost always (below 90 %); a feature whose
+critical-point or builds-on question everyone gets right there is too easy and is reworked
 (`analysis/pilot/pilot-check.ts`).
 
 **Exclusions** (fixed before data collection): failed attention check (replaced); sessions that do not reach Finish
@@ -115,25 +146,45 @@ always (below 90 %); a feature whose critical-point question everyone gets right
 on the code as played is missing, not wrong. Data collection ends by schedule, not by results; the hypotheses are
 analysed once.
 
-**Power** at N = 30 is low (H2 about 45 % at an assumed +16 points); this is a limitation of a master's thesis, agreed
-with the supervisor, not a reason to change the design. The assumptions are guesses until the pilot.
+**Power** at N = 30 is low; this is a limitation of a master's thesis, agreed with the supervisor, not a reason to
+change the design. The simulation gives the power for the builds-on question as the primary outcome. <!-- POWER -->
+The assumptions are guesses until the pilot.
 
 ## Limits
 
-- Power is low at N = 30; a null on H2 is inconclusive, and "no cost elsewhere" (H1) cannot be shown, only "no sign of
-  a cost".
-- A positive H2 can be read as "shown, so known". Everyone sees the whole feature in the final look and NON-MILESTONE
-  costs the same effort, so the result is reported as how much understanding of the critical point is lost without a
-  targeted pause and how much the pause recovers, with the reading times.
+- Power is low at N = 30; a null on H1 is inconclusive, and "no cost elsewhere" (combination question) cannot be
+  shown, only "no sign of a cost".
+- The "shown, so known" concern is answered for H1 by design: in all six features the builds-on question asks about
+  code written after the critical point, so a MILESTONE pause never shows it; a NON_MILESTONE pause shows it in 3½
+  of 6 features and asks its pause question there, which favours NON_MILESTONE. For H2 it stays true: the MILESTONE
+  pause shows exactly the critical-point step, so H2 alone cannot separate the key from exposure; it is the
+  prerequisite.
+- The key only helps if the code after the pause is read in the final look; reading times there are the main
+  manipulation check.
+- The builds-on question can sometimes be answered by inference from the decision ("the parser rejects `"30"`, so
+  the bill fails"), without reading the later code. It then measures carrying the decision forward, weaker but still
+  about the place of the pause.
+- In US2 the builds-on answer depends on how the critical-point step gives up rather than directly on the case it
+  settles; to check, and to rework if needed.
+- The MILESTONE pause question asks about another input on purpose (US4: `"2h 15m"`, not `"90"`), so the key only
+  arrives if people notice the rule while reading.
+- Bug detection is helped by the pause question now, so H3 is descriptive.
 - One designed critical point per feature; real agent runs have many silent decisions, and nobody marks them. In a
   real tool the agent would have to flag its own (future work).
-- The study varies which step the pause follows, not when; whether reviewing a decision before later code builds on
-  it matters (a pause vs. the same step shown at the end) is future work.
+- The study varies whether the reviewer meets the decision before the code that builds on it; whether interrupting is
+  needed (versus pointing to the decision at the end before the final look) is future work.
 - Understanding is measured from memory; the review at the end in BATCH is closest to the questions (recency).
 - Participants may not perceive a difference between a pause at the critical point and a pause elsewhere (the "good
   moment" statement per feature shows it).
 - Sessions are long (about 60 minutes, six features); fatigue is balanced across conditions by the Williams design and
   `position` is modelled, so it lowers power rather than biasing the comparison.
 - The agent is real but instructed: its code varies, and a bug it is told to make may not land (checked per feature).
-- One fused criterion: the study cannot say whether the critical-point question or the builds-on question matters
-  more.
+- Both questions are needed: the study cannot say which of the critical-point and builds-on questions matters more in
+  practice.
+
+## Future work: finding critical points automatically
+
+Parts 2 and 3 are cheap to check at a step boundary: whether code still to be written will call what the step defines
+(from the agent's plan), and whether anything calls it yet (static analysis). Part 1 is the hard one: several models
+implement the step from the user story alone; where their versions disagree on an edge case, the story leaves the
+case open, and that input becomes the pause question.

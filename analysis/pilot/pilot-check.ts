@@ -64,28 +64,31 @@ if (fs.existsSync(csv)) {
   for (const role of [...new Set(items.map((x) => x.role))])
     console.log(`  ${role.padEnd(10)} ${REGIMES.map((g) => { const xs = items.filter((x) => x.role === role && x.regime === g); return (xs.length ? `${pct(xs)} (${xs.length})` : "–").padStart(14); }).join("")}`);
 
-  // The premise: without a pause at the critical point (BATCH and NON_MILESTONE), the open-case item is not answered
-  // correctly by almost everyone. Go on below 90 % overall; a story everyone gets right is too easy, and 90 % or more
-  // overall means the material must get harder before the main study.
-  console.log("\n== Premise: open-case item without a pause at the critical point (BATCH + NON_MILESTONE)");
-  const noPause = items.filter((x) => x.role === "open-case" && (x.regime === "BATCH" || x.regime === "NON_MILESTONE"));
-  if (noPause.length === 0) console.log("  no graded open-case answers in BATCH or NON_MILESTONE");
-  else {
+  // The premise, for a question about the critical point: without the key (BATCH and NON_MILESTONE), not almost
+  // everyone answers it correctly. Go on below 90 % overall; 90 % or more means there is nothing for the key to add.
+  const premise = (role: string, what: string, verdict: string) => {
+    console.log(`\n== Premise: ${what} without the key (BATCH + NON_MILESTONE)`);
+    const noKey = items.filter((x) => x.role === role && (x.regime === "BATCH" || x.regime === "NON_MILESTONE"));
+    if (noKey.length === 0) {
+      console.log(`  no graded ${role} answers in BATCH or NON_MILESTONE`);
+      return;
+    }
     const tooEasy: string[] = [];
     console.log("  story  n  correct");
-    for (const story of [...new Set(noPause.map((x) => x.story))].sort()) {
-      const xs = noPause.filter((x) => x.story === story);
+    for (const story of [...new Set(noKey.map((x) => x.story))].sort()) {
+      const xs = noKey.filter((x) => x.story === story);
       const right = xs.filter((x) => x.correct).length;
       if (right === xs.length) tooEasy.push(story);
       console.log(`  ${story}   ${String(xs.length).padStart(2)}  ${pct(xs)} (${right}/${xs.length})${right === xs.length ? "  ← everyone right: too easy" : ""}`);
     }
-    const right = noPause.filter((x) => x.correct).length;
-    console.log(`  overall ${right}/${noPause.length} = ${Math.round((100 * right) / noPause.length)} %`);
-    if (right / noPause.length >= 0.9)
-      console.log("  Verdict: premise not met (overall >= 90 %): the material is too easy, make the open case harder before the main study.");
+    const right = noKey.filter((x) => x.correct).length;
+    console.log(`  overall ${right}/${noKey.length} = ${Math.round((100 * right) / noKey.length)} %`);
+    if (right / noKey.length >= 0.9) console.log(`  Verdict: premise not met (overall >= 90 %): ${verdict}`);
     else console.log("  Verdict: go on (overall < 90 %).");
-    if (tooEasy.length) console.log(`  Too easy (everyone right): ${tooEasy.join(", ")} - revise the item or the open case.`);
-  }
+    if (tooEasy.length) console.log(`  Too easy (everyone right): ${tooEasy.join(", ")} - revise the item or the material it asks about.`);
+  };
+  premise("open-case", "the critical-point item", "the material is too easy, make the open case harder before the main study.");
+  premise("dependency", "the builds-on item", "the code after the critical point is understood without the key; there is nothing for the key to add.");
 
   // A rough fatigue curve: understanding answers over the six measured positions.
   console.log("\n== Correct by position (rough fatigue curve, all graded items)");

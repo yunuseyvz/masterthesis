@@ -3,13 +3,15 @@
 # Usage: Rscript analysis/analyze.R trials.csv [excluded participant IDs, comma-separated] [expectation.csv]
 # expectation.csv is the optional P3 file (story, item, role, expected, share, n); by default
 # analysis/pilot/expectation.csv, or the path in EXPECTATION_CSV. If it is missing, P3 is skipped with a note.
-# As a library (power.R): source("analysis/analyze.R"); fit_decision(items_long(read_trials(path)))
+# As a library (power.R): source("analysis/analyze.R"); fit_items(items_long(read_trials(path)), "dependency")
 suppressPackageStartupMessages({
   library(lme4)
   library(lmerTest)
 })
 
 REGIMES <- c("MILESTONE", "BATCH", "NON_MILESTONE") # MILESTONE first: the reference of every contrast
+# The three end questions, by role (item_type in the model): H1, H2, and the combination question.
+ITEM_TYPES <- c("dependency", "open-case", "interplay")
 # The smallest difference in share correct that matters, in percentage points; fixed before data (equivalence test).
 SESOI_POINTS <- 5
 ctrl <- glmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 1e5))
@@ -27,11 +29,12 @@ read_trials <- function(path, exclude = character()) {
   }
   d$regime <- factor(d$regime, levels = REGIMES)
   d$flawed <- as.integer(d$variant == "Flawed")
-  # The flaw as played at the first decision (H3). Where its step was not written yet, the decision could not depend
+  # The flaw as played at the decision (H3). Where its step was not written yet, the decision could not depend
   # on it, so the assigned variant stands; "unknown" (the code does something else) is left out.
   d$flawed_played <- ifelse(d$flawAtDecision %in% c("present", "absent"), as.integer(d$flawAtDecision == "present"),
                             ifelse(d$flawAtDecision == "unwritten", d$flawed, NA))
-  d$reject <- as.integer(d$initialDecision == "reject")
+  d$reject <- as.integer(d$decision == "reject")
+  d$decision_correct <- as.integer((d$decision == "reject") == (d$variant == "Flawed"))
   d$position_c <- d$position - 3.5
   # Where the flaw subtask lies relative to what the review showed: in it (BATCH always), written before the pause
   # (in the files, not in the review), or not yet written (H3).
@@ -41,22 +44,26 @@ read_trials <- function(path, exclude = character()) {
 }
 
 # One row per understanding item: trial x item k. An item is "reviewed" when the pause followed the step it asks about
-# (BATCH has no pause: 0). Answers the script could not grade on the code as played are missing, not wrong: left out.
+# (BATCH has no pause: 0). The question type is the item's role. Answers the script could not grade on the code as
+# played are missing, not wrong: left out.
 items_long <- function(d, quiet = FALSE) {
   n_items <- sum(grepl("^u[0-9]+_correct$", names(d)))
-  items <- do.call(rbind, lapply(seq_len(n_items), function(k) data.frame(
-    participant_id = d$participant_id, story = d$story, regime = d$regime, position_c = d$position_c, item = k,
-    role = d[[paste0("u", k, "_role")]],
-    correct = as.integer(d[[paste0("u", k, "_correct")]]),
-    answer = d[[paste0("u", k, "_answer")]],
-    confidence = d[[paste0("u", k, "_confidence")]],
-    item_type = factor(ifelse(d[[paste0("u", k, "_milestone")]], "milestone", "other"), levels = c("milestone", "other")),
-    reviewed = as.integer(d$regime != "BATCH" & d$pauseStep == d[[paste0("u", k, "_step")]]),
-    adapted = as.logical(d[[paste0("u", k, "_adapted")]]),
-    gradeable = as.logical(d[[paste0("u", k, "_gradeable")]]),
-    variant = d$variant,
-    open_case_as_scripted = d$openCaseAsScripted
-  )))
+  items <- do.call(rbind, lapply(seq_len(n_items), function(k) {
+    role <- d[[paste0("u", k, "_role")]]
+    data.frame(
+      participant_id = d$participant_id, story = d$story, regime = d$regime, position_c = d$position_c, item = k,
+      role = role,
+      correct = as.integer(d[[paste0("u", k, "_correct")]]),
+      answer = d[[paste0("u", k, "_answer")]],
+      confidence = d[[paste0("u", k, "_confidence")]],
+      item_type = factor(role, levels = ITEM_TYPES),
+      reviewed = as.integer(d$regime != "BATCH" & d$pauseStep == d[[paste0("u", k, "_step")]]),
+      adapted = as.logical(d[[paste0("u", k, "_adapted")]]),
+      gradeable = as.logical(d[[paste0("u", k, "_gradeable")]]),
+      variant = d$variant,
+      open_case_as_scripted = d$openCaseAsScripted
+    )
+  }))
   missing <- is.na(items$correct)
   if (any(missing) && !quiet) message(sprintf("left out %d ungraded answer(s): %s", sum(missing),
     paste(names(table(items$regime[missing])), table(items$regime[missing]), sep = " ", collapse = ", ")))
@@ -65,8 +72,8 @@ items_long <- function(d, quiet = FALSE) {
 
 holm <- function(p) p.adjust(p, "holm")
 
-# The two contrasts of H1 and H2 from the regime coefficients (BATCH - MILESTONE, NON_MILESTONE - MILESTONE in
-# log-odds), turned around so that a positive value favours MILESTONE.
+# The two regime contrasts (BATCH - MILESTONE, NON_MILESTONE - MILESTONE in log-odds), turned around so that a
+# positive value favours MILESTONE.
 regime_contrasts <- function(m) {
   s <- coef(summary(m))[c("regimeBATCH", "regimeNON_MILESTONE"), ]
   data.frame(contrast = c("MILESTONE vs BATCH", "MILESTONE vs NON_MILESTONE"),
@@ -74,40 +81,33 @@ regime_contrasts <- function(m) {
              p = s[, "Pr(>|z|)"], p_holm = holm(s[, "Pr(>|z|)"]), row.names = NULL)
 }
 
-# H2 (primary): the critical-point item (open case). Milestone is the reference item type, so the regime
-# coefficients are the contrasts on it.
-fit_decision <- function(items) {
+# One model for all three questions. With the reference question type set, the regime coefficients are the contrasts
+# on it, turned around so a positive value favours MILESTONE: dependency for H1, open-case for H2, interplay for the
+# combination question.
+fit_items <- function(items, ref = "dependency") {
+  items$item_type <- relevel(items$item_type, ref = ref)
   glmer(correct ~ regime * item_type + position_c + (1 | participant_id) + (1 | story) + (1 | story:item),
         data = items, family = binomial, control = ctrl)
 }
 
-# H1 (secondary): the items that do not ask about the critical point (dependency, interplay). "other" is the
-# reference item type, so the regime coefficients are the contrasts on those items; a positive value means MILESTONE
-# answers more of them correctly.
-fit_other <- function(items) {
-  items$item_type <- relevel(items$item_type, ref = "other")
-  glmer(correct ~ regime * item_type + position_c + (1 | participant_id) + (1 | story) + (1 | story:item),
+# Exploratory beyond having seen the code: the builds-on question only, pause regimes only, with "the pause followed
+# the question's step" as a covariate. NON_MILESTONE shows that code at its pause in 3.5 of 6 features, MILESTONE
+# never, so the regime coefficient is the key effect beyond exposure.
+fit_beyond_seen <- function(items) {
+  items <- droplevels(items[items$regime != "BATCH" & items$item_type == "dependency", ])
+  glmer(correct ~ regime + reviewed + position_c + (1 | participant_id) + (1 | story),
         data = items, family = binomial, control = ctrl)
 }
-
-# Exploratory beyond the paused step: the two pause regimes only, with "the pause followed the item's step" as a
-# covariate. MILESTONE has more items about its paused step than NON_MILESTONE, so the regime contrast could come from
-# that alone. Now an exploratory check that the critical point is more than "something was reviewed".
-fit_beyond <- function(items) {
-  paused <- droplevels(items[items$regime != "BATCH", ])
-  glmer(correct ~ regime + reviewed + position_c + (1 | participant_id) + (1 | story) + (1 | story:item),
-        data = paused, family = binomial, control = ctrl)
-}
-beyond_contrast <- function(m) {
+beyond_seen_contrast <- function(m) {
   s <- coef(summary(m))[c("regimeNON_MILESTONE", "reviewed"), ]
-  data.frame(term = c("MILESTONE vs NON_MILESTONE", "pause followed the item's step"),
+  data.frame(term = c("MILESTONE vs NON_MILESTONE", "pause followed the question's step"),
              log_odds = c(-s[1, "Estimate"], s[2, "Estimate"]), z = c(-s[1, "z value"], s[2, "z value"]),
              p = s[, "Pr(>|z|)"], row.names = NULL)
 }
 
-# Equivalence (two one-sided tests) for the H1 contrasts (the other items), so that a non-significant one can be read:
-# the contrast is equivalent when its 90 % CI lies within +-SESOI_POINTS, turned into log-odds at MILESTONE's share
-# correct for a typical participant and other item (random effects at zero, centred position).
+# Equivalence (two one-sided tests) for the combination question, so that a non-significant contrast can be read:
+# it is equivalent when its 90 % CI lies within +-SESOI_POINTS, turned into log-odds at MILESTONE's share correct
+# for a typical participant and combination item (random effects at zero, centred position).
 equivalence <- function(m) {
   p0 <- plogis(fixef(m)[["(Intercept)"]])
   low <- qlogis(p0) - qlogis(min(p0 + SESOI_POINTS / 100, 0.999)) # the other regime 5 points better
@@ -121,8 +121,8 @@ equivalence <- function(m) {
              p_tost = p, equivalent = p < 0.05, row.names = NULL)
 }
 
-# H3. Equal-variance signal detection as a probit model: the flawed coefficient is d', the intercept is -c.
-# With MILESTONE as reference, regimeX:flawed is d'(X) - d'(MILESTONE) when the flaw subtask was in the review;
+# H3 (descriptive). Equal-variance signal detection as a probit model: the flawed coefficient is d', the intercept is
+# -c. With MILESTONE as reference, regimeX:flawed is d'(X) - d'(MILESTONE) when the flaw subtask was in the review;
 # flawed:flaw_rel takes out the trials where it was not. `flawed` is the flaw as played (as_played) or as assigned.
 as_played <- function(d) {
   d <- d[!is.na(d$flawed_played), ]
@@ -136,8 +136,10 @@ fit_sdt <- function(d) {
 }
 sdt_contrasts <- function(m) {
   s <- coef(summary(m))[c("regimeBATCH:flawed", "regimeNON_MILESTONE:flawed"), , drop = FALSE]
+  est <- -s[, "Estimate"]
+  se <- s[, "Std. Error"]
   data.frame(contrast = c("d' MILESTONE vs BATCH", "d' MILESTONE vs NON_MILESTONE"),
-             difference = -s[, "Estimate"], z = -s[, "z value"], p = s[, "Pr(>|z|)"], p_holm = holm(s[, "Pr(>|z|)"]),
+             difference = est, se = se, ci_low = est - qnorm(0.975) * se, ci_high = est + qnorm(0.975) * se,
              row.names = NULL)
 }
 dprime_by_regime <- function(m) {
@@ -263,36 +265,29 @@ report <- function(d, expectation = "analysis/pilot/expectation.csv") {
   items <- items_long(d)
   cat(sprintf("%d participants, %d trials, %d understanding items\n\n", length(unique(d$participant_id)), nrow(d), nrow(items)))
 
-  cat("== Understanding: share correct (regime x item type)\n")
+  cat("== Understanding: share correct (regime x question type)\n")
   print(with(items, tapply(correct, list(regime, item_type), function(x) round(100 * mean(x)))))
 
-  cat("\n== H2 (primary): the critical-point item (open case)\n")
-  print(regime_contrasts(fit_decision(items)), digits = 3)
+  cat("\n== H1 (primary): the builds-on item (dependency) - the key before the code that uses it\n")
+  print(regime_contrasts(fit_items(items, "dependency")), digits = 3)
 
-  cat("\n== H1 (secondary): the other items (dependency, interplay) - does the pause cost understanding elsewhere?\n")
-  m1 <- fit_other(items)
-  print(regime_contrasts(m1), digits = 3)
-  cat("\nSensitivity: without items whose options the code as played changed (H2, then H1)\n")
+  cat("\n== H2 (confirmatory): the critical-point item (open case) - did the decision get across?\n")
+  cat("If H2 fails, H1 cannot be read as a test of the key argument.\n")
+  print(regime_contrasts(fit_items(items, "open-case")), digits = 3)
+
+  cat("\n== Combination (exploratory): the two steps together (interplay) - does the pause cost understanding elsewhere?\n")
+  m_comb <- fit_items(items, "interplay")
+  print(regime_contrasts(m_comb), digits = 3)
+  cat(sprintf("\nEquivalence for the combination question (TOST, +-%d points; a null is read only through this)\n", SESOI_POINTS))
+  print(equivalence(m_comb), digits = 3)
+
+  cat("\nSensitivity: without items whose options the code as played changed (H1, then H2)\n")
   unadapted <- items[!(items$adapted %in% TRUE), ]
-  print(regime_contrasts(fit_decision(unadapted)), digits = 3)
-  print(regime_contrasts(fit_other(unadapted)), digits = 3)
-  cat("\nExploratory: beyond the paused step (pause regimes only; regime + reviewed)\n")
-  print(beyond_contrast(fit_beyond(items)), digits = 3)
-  cat(sprintf("\nEquivalence for H1 (TOST, +-%d points; read a non-significant H1 contrast only through this)\n", SESOI_POINTS))
-  print(equivalence(m1), digits = 3)
+  print(regime_contrasts(fit_items(unadapted, "dependency")), digits = 3)
+  print(regime_contrasts(fit_items(unadapted, "open-case")), digits = 3)
 
-  cat("\n== Exploratory: the critical point, or just having reviewed the item's step? (pause regimes)\n")
-  m1b <- glmer(correct ~ reviewed * item_type + position_c + (1 | participant_id) + (1 | story) + (1 | story:item),
-               data = items[items$regime != "BATCH", ], family = binomial, control = ctrl)
-  print(coef(summary(m1b))[-1, ], digits = 3)
-
-  cat("\n== Exploratory: share correct by item role\n")
-  print(with(items, tapply(correct, list(regime, role), function(x) round(100 * mean(x)))))
-  cat("\n== Exploratory: what builds on the critical point (dependency items)\n")
-  dep <- items[items$role == "dependency", ]
-  m1c <- tryCatch(suppressMessages(glmer(correct ~ regime + position_c + (1 | participant_id) + (1 | story), data = dep, family = binomial, control = ctrl)),
-                  error = function(e) NULL)
-  if (is.null(m1c)) cat("model did not fit\n") else print(coef(summary(m1c))[-1, ], digits = 3)
+  cat("\nExploratory: beyond having seen the code (builds-on item, pause regimes; regime + reviewed)\n")
+  print(beyond_seen_contrast(fit_beyond_seen(items)), digits = 3)
 
   cat("\n== The trial as played\n")
   print(table(variant = d$variant, at_decision = d$flawAtDecision))
@@ -301,7 +296,7 @@ report <- function(d, expectation = "analysis/pilot/expectation.csv") {
               pct(d$openCaseAsScripted[!is.na(d$openCaseAsScripted)]), sum(d$pauseStepForced)))
   print(with(d, tapply(pauseStepForced, regime, sum)))
 
-  cat("\n== H3: fault detection (initial decision), d' when the flaw subtask was in the review; flaw as played\n")
+  cat("\n== H3 (descriptive): fault detection (decision; reject with the bug), d' when the flaw subtask was in the review; flaw as played\n")
   print(table(regime = d$regime, flaw = d$flaw_rel))
   m2 <- fit_sdt(as_played(d))
   print(dprime_by_regime(m2), digits = 3)
@@ -316,41 +311,52 @@ report <- function(d, expectation = "analysis/pilot/expectation.csv") {
   print(dprime_by_regime(m2s), digits = 3)
   cat("\nSensitivity: the flaw as assigned (variant)\n")
   print(sdt_contrasts(fit_sdt(d)), digits = 3)
+  cat("\nDecision correct (reject with the bug, accept without), by whether the pause question was about the bug step:\n")
+  d$probe_on_flaw <- !is.na(d$flawStep) & d$probeStep == d$flawStep
+  print(with(d, tapply(decision_correct, list(regime, probe_on_flaw),
+                       function(x) sprintf("%s (%d/%d)", pct(x), sum(x), length(x)))))
 
-  cat("\n== H4: confidence vs correctness (overconfidence = confidence - correct, in points)\n")
+  cat("\n== H4 (secondary): confidence vs correctness (overconfidence = confidence - correct, in points)\n")
   items$over <- items$confidence - 100 * items$correct
   print(with(items, tapply(over, list(regime, item_type), function(x) round(mean(x), 1))))
-  m3 <- lmer(over ~ regime * item_type + position_c + (1 | participant_id) + (1 | story) + (1 | story:item), data = items)
-  print(coef(summary(m3))[c("regimeBATCH", "regimeNON_MILESTONE"), ], digits = 3)
+  over_contrasts <- function(ref) {
+    x <- items
+    x$item_type <- relevel(x$item_type, ref = ref)
+    m <- lmer(over ~ regime * item_type + position_c + (1 | participant_id) + (1 | story) + (1 | story:item), data = x)
+    s <- coef(summary(m))[c("regimeBATCH", "regimeNON_MILESTONE"), , drop = FALSE]
+    data.frame(item_type = ref, contrast = c("MILESTONE vs BATCH", "MILESTONE vs NON_MILESTONE"),
+               estimate = -s[, "Estimate"], se = s[, "Std. Error"], t = -s[, "t value"], p = s[, "Pr(>|t|)"],
+               row.names = NULL)
+  }
+  print(do.call(rbind, lapply(ITEM_TYPES, over_contrasts)), digits = 3)
   cat("\nExploratory: Brier score (0 is best) and resolution (AUROC of confidence for a correct answer, .5 = none)\n")
   print(data.frame(
     brier = tapply((items$confidence / 100 - items$correct)^2, items$regime, mean),
     resolution = sapply(split(items, items$regime), function(x) auroc(x$confidence, x$correct))
   ), digits = 3)
 
-  cat("\n== H5: reversals after the behaviour question\n")
-  print(with(d, tapply(decisionReversed, list(regime, variant), function(x) sprintf("%d/%d", sum(x), length(x)))))
-  if (sum(d$decisionReversed) >= 10) {
-    m4 <- glmer(decisionReversed ~ regime + (1 | participant_id), data = d, family = binomial, control = ctrl)
-    print(coef(summary(m4))[-1, ], digits = 3)
-  } else cat("fewer than 10 reversals: descriptive only\n")
+  cat("\n== Descriptive: pause question share correct (probeCorrect)\n")
+  print(with(d, tapply(probeCorrect, regime, function(x) {
+    x <- x[!is.na(x)]
+    if (length(x)) sprintf("%s (%d/%d)", pct(x), sum(x), length(x)) else "–"
+  })))
 
-  cat("\n== Descriptive: reading at the pause and in the final review (medians), effort and the review statement\n")
+  cat("\n== Descriptive: reading at the pause and in the final look (medians; the code after the pause is read in the final look), effort and the review statement\n")
   d$stage1Per100 <- ifelse(d$reviewedLines > 0, 100 * d$stage1DwellMs / d$reviewedLines, NA)
   mins <- function(x) round(median(x, na.rm = TRUE) / 60000, 1)
   avg <- function(x) round(mean(x, na.rm = TRUE), 1)
   print(data.frame(
     stage1_min = tapply(d$stage1DwellMs, d$regime, mins),
     stage1_min_per_100_lines = tapply(d$stage1Per100, d$regime, mins),
-    final_review_min = tapply(d$finalReviewMs, d$regime, mins),
+    final_look_min = tapply(d$finalReviewMs, d$regime, mins),
     changes_stage1_min = tapply(d$changesViewMsStage1, d$regime, mins),
     changes_final_min = tapply(d$changesViewMsFinal, d$regime, mins),
     hunks_not_viewed_stage1 = tapply(d$hunksViewedStage1 == 0, d$regime, pct),
     paas = tapply(d$paas, d$regime, avg),
     pause_timing = tapply(d$pauseTiming, d$regime, avg)
   ))
-  cat("\nFinal decision correct (reject flawed, accept correct):",
-      paste(sapply(REGIMES, function(r) { x <- d[d$regime == r, ]; paste(r, pct((x$finalDecision == "reject") == (x$variant == "Flawed"))) }), collapse = ", "), "\n")
+  cat("\nDecision correct (reject with the bug, accept without):",
+      paste(sapply(REGIMES, function(r) { x <- d[d$regime == r, ]; paste(r, pct(x$decision_correct)) }), collapse = ", "), "\n")
 
   p3_errors(items, expectation)
 }

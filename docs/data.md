@@ -8,9 +8,9 @@ Each session writes to `exports/`:
 |---|---|
 | `<id>_<seed>.events.jsonl` | Every event as `{t, type, data}`, written as it happens |
 | `<id>_<seed>.recording.jsonl` | Screen recording (rrweb), every 5 s; off with `--no-recording` |
-| `<id>_<seed>.code.jsonl` | The code as played, one line per feature as it ends (`TrialCode` in `machine.ts`): the files that changed at each passed step check, at the first decision and at grading, each since the snapshot before; about 100 KB per session |
+| `<id>_<seed>.code.jsonl` | The code as played, one line per feature as it ends (`TrialCode` in `machine.ts`): the files that changed at each passed step check, at the decision and at grading, each since the snapshot before; about 100 KB per session |
 | `<id>_<seed>.json` | At Finish: session plan, feature results, surveys, full event log |
-| `trials.csv` | At Finish: one row per measured feature, appended across sessions |
+| `trials.csv` | At Finish: one row per measured feature, appended across sessions; `decision` (accept/reject, made after the pause question) follows `probeStep`. `initialDecision`, `finalDecision`, `decisionReversed`, `stage2ProbeLatencyMs` and `terminalCommandsProbe` are gone |
 
 A session that is aborted has a log but no bundle and no CSV rows. All timestamps are server receipt times. A pod that
 the platform starts again appends to the same log: `session_refused` when an earlier run got as far as a feature (the
@@ -24,10 +24,10 @@ is missing (`null` in the bundle, an empty cell in `trials.csv`), not wrong.
 
 - **Before:** consent (online on Conditioner's entry page, locally in the questionnaire), demographics, NCS-6,
   attention check, S-TIAS.
-- **Per feature:** plan approval, accept/reject, pause question, changed decision, answer to the agent after a
-  rejection, three end questions with confidence (the critical-point question, the builds-on question, the combination
-  question; `u1`–`u3` in `trials.csv`, in step order), mental effort (Paas), "The agent stopped for my review at a good
-  moment" (`pauseTiming`).
+- **Per feature:** plan approval, pause question, accept/reject, answer to the agent after a rejection, three end
+  questions with confidence (the critical-point question, the builds-on question, the combination question; `u1`–`u3`
+  in `trials.csv`, in step order), mental effort (Paas), "The agent stopped for my review at a good moment"
+  (`pauseTiming`).
 - **After:** which of the two ways of working (a pause partway, or a review at the end) the participant preferred
   (`ranking`, favourite first) and how strongly (`strength`: 1 slightly, 2 clearly, 3 strongly), the order the two were
   shown in (`shown`, swapped for half the participants), per way of working "Reviewing at that point helped me
@@ -42,17 +42,21 @@ is missing (`null` in the bundle, an empty cell in `trials.csv`), not wrong.
 
 ## Indirect
 
-- **Times:** plan, first decision, pause question, final look, per question.
+- **Times:** plan, review at the pause until the decision, final look, per question.
 - **Review behaviour:** changes view open, scroll coverage, files opened, hunks on screen for at least 1 s,
   terminal commands, test runs and failures, unfocused time, idle time (beyond 30 s), chat scroll-backs, tool
   expansions, clicks.
 - **Agent and server:** every model call (with the model that answered), checkpoint, hidden reminder, opencode event
   and blocked API request.
-- **Measurement windows:** `stage1` (review before the first decision), `probe` (pause question), `final` (final look).
-- **The feature as played:** whether the code had the bug at the first decision (`flawAtDecision`: `present`, `absent`,
-  `unwritten` when its step came after the pause, `unknown`) and in the graded code (`flawAtEnd`), from the bug step's
-  pause question and the bug check (`flawCheck` in `trial.json`); in the `Correct` variant "present" means the model
-  made the wrong decision on its own. Whether the critical point came out as the agent's script settles it
+- **Measurement windows:** `stage1` (the review with the pause question, until the decision) and `final` (final look).
+  `stage1DwellMs` and the other `…Stage1` columns cover that whole review. The pause question is inside `stage1`; the
+  `probe` window, phase `stage2` and the events `stage2_submit` and `probe_shown` no longer exist. `stage1_submit`
+  carries the pause answer and the decision; `live_probe` is logged when the review opens. `probeStep` is the step
+  whose pause question was asked (BATCH: the NON_MILESTONE step).
+- **The feature as played:** whether the code under review had the bug (`flawAtDecision`: `present`,
+  `absent`, `unwritten` when its step came after the pause, `unknown`) and in the graded code (`flawAtEnd`), from the
+  bug step's question and the bug check (`flawCheck` in `trial.json`); in the `Correct` variant "present" means
+  the model made the wrong decision on its own. Whether the critical point came out as the agent's script settles it
   (`openCaseAsScripted`), and whether a step under review was accepted after failing its check twice
   (`pauseStepForced`). Per question: whether its grading script printed an answer (`uK_gradeable`) and whether that
   answer was none of the options and replaced a wrong one (`uK_adapted`).

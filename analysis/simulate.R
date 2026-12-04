@@ -9,12 +9,14 @@
 truth_default <- list(
   base = qlogis(0.65),      # an item about a subtask nobody paused at
   milestone_gap = -0.5,     # the critical point's item is harder: the agent's silent decisions sit there
-  reviewed = 0.3,           # any pause helps the item about the paused subtask
-  feature_pause = 0.3,      # pausing at the milestone helps the other items too (H1)
-  milestone_pause = 0.2,    # and its own item beyond that (H2)
+  reviewed = 0.3,           # any pause with its question helps the item about the step it followed
+  key = 0.4,                # MILESTONE only, builds-on item: the key before the code that uses it (H1)
+  decision = 0.3,           # MILESTONE only, critical-point item beyond reviewed (H2)
+  combination = 0,          # MILESTONE effect on the combination item; negative = a cost
   sd_participant = 0.7, sd_story = 0.3, sd_item = 0.4,
   dprime = c(BATCH = 0.8, MILESTONE = 1.3, NON_MILESTONE = 1.0), # when the flaw subtask was in the review
   dprime_unseen = 0.1,      # when it was not (written before the pause, or not yet)
+  reveal = 0.3,             # extra d' when the pause question was about the bug step
   criterion = 0.4, sd_criterion = 0.3,
   confidence_pause = 4,     # a pause raises confidence on every item, right or wrong
   expected_bias = 0.5       # P3: among wrong answers, the share drawn to the story-only option
@@ -31,11 +33,11 @@ n_items <- 3
 csv_columns <- c(
   "participant_id", "study_seed", "group",
   "position", "story", "regime", "variant", "milestoneStep", "flawStep", "pauseStep", "flawStepReviewed", "probeStep",
-  "initialDecision", "finalDecision", "decisionReversed", "reviewedLines", "planMs", "stage1DwellMs",
+  "decision", "reviewedLines", "planMs", "stage1DwellMs",
   "changesViewMsStage1", "diffCoverageStage1", "filesOpenedStage1", "terminalCommandsStage1", "testRunsStage1",
   "testFailRunsStage1", "hunksStage1", "hunksViewedStage1",
-  "unfocusedMsStage1", "idleMsStage1", "chatScrollBacksStage1", "toolExpandsStage1", "stage2ProbeLatencyMs",
-  "terminalCommandsProbe", "probeAnswer", "probeCorrect", "finalReviewMs", "changesViewMsFinal", "hunksFinal",
+  "unfocusedMsStage1", "idleMsStage1", "chatScrollBacksStage1", "toolExpandsStage1",
+  "probeAnswer", "probeCorrect", "finalReviewMs", "changesViewMsFinal", "hunksFinal",
   "hunksViewedFinal", "unfocusedMsFinal", "idleMsFinal",
   "featureComplete", "pauseMissed", "flawAtDecision", "flawAtEnd", "openCaseAsScripted", "pauseStepForced",
   "understandingScore", "paas", "pauseTiming",
@@ -68,7 +70,7 @@ story_items <- function(story) {
 
 read_design <- function(path) {
   d <- read.csv(path, stringsAsFactors = FALSE)
-  for (c in c("flawStepReviewed", paste0("u", 1:n_items, "_milestone"))) d[[c]] <- d[[c]] == "true"
+  d$flawStepReviewed <- d$flawStepReviewed == "true"
   d
 }
 
@@ -88,10 +90,12 @@ simulate_trials <- function(design, truth = truth_default) {
   out <- as.data.frame(setNames(replicate(length(csv_columns), rep(NA, n), simplify = FALSE), csv_columns))
   out[names(d)] <- d
   for (k in 1:n_items) {
-    milestone <- d[[paste0("u", k, "_milestone")]]
+    role <- d[[paste0("u", k, "_role")]]
     reviewed <- paused & d$pauseStep == d[[paste0("u", k, "_step")]]
-    eta <- truth$base + truth$milestone_gap * milestone + truth$reviewed * reviewed +
-      truth$feature_pause * (d$regime == "MILESTONE") + truth$milestone_pause * (reviewed & milestone) +
+    eta <- truth$base + truth$milestone_gap * (role == "open-case") + truth$reviewed * reviewed +
+      (d$regime == "MILESTONE") *
+        (truth$key * (role == "dependency") + truth$decision * (role == "open-case") +
+           truth$combination * (role == "interplay")) +
       u_p[d$participant_id] + u_s[d$story] + u_i[cbind(d$story, k)]
     correct <- rbinom(n, 1, plogis(eta)) == 1
     # The correct option of the code as played; where trial.json cannot be read, option 0 stands.
@@ -123,16 +127,12 @@ simulate_trials <- function(design, truth = truth_default) {
   out$understandingScore <- rowSums(out[paste0("u", 1:n_items, "_correct")])
 
   flawed <- d$variant == "Flawed"
-  dprime <- ifelse(d$flawStepReviewed, truth$dprime[d$regime], truth$dprime_unseen)
+  dprime <- ifelse(d$flawStepReviewed, truth$dprime[d$regime], truth$dprime_unseen) +
+    truth$reveal * (d$probeStep == d$flawStep)
   reject <- rbinom(n, 1, pnorm(-crit_p[d$participant_id] + dprime * (flawed - 0.5))) == 1
-  # The behaviour question asks about the flaw subtask when the review contained it; on flawed code that can
-  # reveal the flaw and turn an accept into a reject.
-  revealing <- flawed & d$flawStepReviewed & !reject
-  reversed <- rbinom(n, 1, ifelse(revealing, 0.3, 0.05)) == 1
-  out$initialDecision <- ifelse(reject, "reject", "accept")
-  out$finalDecision <- ifelse(xor(reject, reversed), "reject", "accept")
-  out$decisionReversed <- reversed
-  out$probeStep <- ifelse(paused, d$pauseStep, d$flawStep)
+  out$decision <- ifelse(reject, "reject", "accept")
+  # The pause question (H5, descriptive only): about the step just reviewed, so a little easier than the base item.
+  out$probeCorrect <- rbinom(n, 1, plogis(truth$base + truth$reviewed)) == 1
 
   out$stage1DwellMs <- round(exp(log(ifelse(paused, 100, 200)) + rnorm(n, 0, 0.5)) * 1000)
   out$finalReviewMs <- round(exp(log(ifelse(paused, 120, 60)) + rnorm(n, 0, 0.5)) * 1000)

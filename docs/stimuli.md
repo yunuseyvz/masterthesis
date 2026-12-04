@@ -19,7 +19,7 @@ features the bug is in the critical-point step, so the placement gives nothing a
 | US6 | 1 | 1 | 3 |
 
 NON_MILESTONE never pauses after a declarative step (types and constants only, `declarative` in `trial.json`), so
-only US1 has two candidates.
+only US1 has two candidates. BATCH asks the NON_MILESTONE pause step's question (US1: step 1 or 3 with the round).
 
 **Checked by `npm test`:** four steps, exactly one critical point, the bug step in 1–3; steps 1–3 differ by at most a
 factor of 3 in changed lines, the critical-point step has at least 8 changed lines; the variants differ only in the
@@ -44,7 +44,7 @@ Every feature goes through these steps in order; the next one starts only once t
 | 1 | Choose the slot: critical-point step and bug step | The seven slots stay spread as above |
 | 2 | User story with acceptance criteria, then the critical point: what the user story leaves open, which two solutions are reasonable? | No criterion settles the critical point |
 | 3 | The bug: which criterion it contradicts, how a grading script sees it | Correct and Flawed answer one input differently |
-| 4 | The agent's script (Drehbuch: `outline-correct.md`, `outline-flawed.md`) and the public plan (`plan-public.md`) | The public plan names files, not values (`planLeaks`) |
+| 4 | The agent's script (`outline-correct.md`, `outline-flawed.md`) and the public plan (`plan-public.md`) | The public plan names files, not values (`planLeaks`) |
 | 5 | Pause questions and end questions, by the rules below | The self-check below |
 | 6 | Files in `trials/<id>/`, one live run, the reference code (`reference/`) | `npm test` |
 | 7 | Evaluation matrix: several live runs per variant | The bug is present in the Flawed runs, every end question can be graded |
@@ -73,11 +73,11 @@ feature, and the help window repeats them. The user story itself stays as it is:
 
 ## Questions
 
-**Pause questions** (one per step 1–3, asked at the pause; the participant may run the code): an input and its
-consequence for the feature, never a constant or a type ("What is the default?"), and not one an acceptance criterion
-answers. Its scenario differs from every end question of the feature: a pause question that rehearses an end question
-gives the condition that asks it practice on that end question. The pause question at the bug step shows the bug
-(Correct ≠ Flawed).
+**Pause questions** (one per step 1–3; the paused step's is asked, in BATCH the NON_MILESTONE step's; the participant
+may run the code): an input and its consequence for the feature, never a constant or a type ("What is the default?"),
+and not one an acceptance criterion answers. Its scenario differs from every end question of the feature: a pause
+question that rehearses an end question gives the condition that asks it practice on that end question. The pause
+question at the bug step shows the bug (Correct ≠ Flawed).
 
 **End questions** name a concrete input and ask for the consequence. The answer follows from the code;
 `understanding.ts` determines it on the code as played. The user story and public plan must not give it away. Every
@@ -134,7 +134,7 @@ slot, the critical point, the bug, the correct answers) was decided by hand, and
   (five rounds below).
 - Evaluation matrix (step 7), 2.12.2026, DeepSeek V4.1 Flash, every feature × variant × condition: a first round
   (36 runs) found US2's critical-point and combination scripts misgrading every run (they read `processEventOnce`'s
-  return value, which the outline leaves open; now graded by the balance). The second round (72 runs, twice each)
+  return value, which the agent's script leaves open; now graded by the balance). The second round (72 runs, twice each)
   after the fix: the pause was never missed, no feature was left unfinished, no step was forced, the critical point
   always came out as the script says, the agent's tests always passed, 214 of 216 end questions matched the
   reference answer and none needed adapted options. The bug did not land in 3 of 36 runs with the bug (US2, US3, US6;

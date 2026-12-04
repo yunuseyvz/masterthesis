@@ -18,19 +18,21 @@ that lives, and how it is checked. Details are in the linked documents; this fil
 
 ## 1. Question and conditions
 
-1. **Research question:** does a review pause at a critical point (a decision the user story leaves open and later code
-   builds on) strengthen reviewers' understanding of that point, compared with an equal pause elsewhere and with a
-   review of the whole feature at the end? The argument (engineers need the critical points, not every line) is in
-   [study-design.md](study-design.md).
+1. **Research question:** does a review pause right after a critical point (a decision the user story leaves open and
+   later code builds on) help reviewers understand the code that builds on it, compared with an equal pause elsewhere
+   and with one review of the whole feature at the end? The argument (the decision is the key to the code that builds
+   on it, and a key helps only before that code) is in [study-design.md](study-design.md).
 2. **Define the critical point** with three criteria that must all hold: the user story leaves a decision open (more
-   than one outcome is reasonable), later code builds on it (tests do not count), and that code does not exist yet.
+   than one outcome is reasonable), later code builds on it (tests do not count), and that code does not exist yet
+   (so the pause comes before the code that needs the key).
 3. **Fix the conditions**, one mandatory pause per feature:
    - BATCH: one review at the end
    - MILESTONE: a pause right after the critical-point step
    - NON_MILESTONE: a pause after another step of similar size
-4. **Fix the comparisons:** MILESTONE vs. NON_MILESTONE asks whether it is the critical point or any small pause (same
-   number of pauses, similar amount of code, different place). MILESTONE vs. BATCH asks whether targeting the critical
-   point beats the status quo; place and amount change together.
+4. **Fix the comparisons:** MILESTONE vs. NON_MILESTONE asks whether the pause right after the decision, before the
+   code that builds on it, matters or any small pause does (same number of pauses, similar amount of code, different
+   place). MILESTONE vs. BATCH asks whether targeting the critical point beats the status quo; place and amount change
+   together.
 5. **Fix the design:** within participants, six measured features, two per condition, in each condition one `Correct`
    and one `Flawed` variant, plus one practice feature.
 
@@ -53,7 +55,7 @@ agent live.
 
 1. **Study build of opencode:** `study-harness/agent-ui/build.sh` clones opencode at the pinned tag, adds the study
    module (`agent-ui/study/`) and applies `agent-ui/opencode.patch`. Output: `agent-ui/dist`.
-2. **Script (Drehbuch):** the study server sits between opencode and the model (`server/src/live.ts`). It adds
+2. **The agent's script:** the study server sits between opencode and the model (`server/src/live.ts`). It adds
    `trials/drehbuch.md` and the feature's script to the system prompt on the way upstream, so neither opencode nor the
    participant's terminal can read it.
 3. **Pause as a tool:** the agent calls `review_checkpoint` after steps 1–3 in every condition. The server answers at
@@ -97,8 +99,9 @@ Every use of an LLM is recorded under Provenance in [stimuli.md](stimuli.md).
    the six groups every feature meets every cell once.
 4. **NON_MILESTONE pause step:** never after a declarative step; where two steps qualify (only US1), the round
    alternates them.
-5. **Option order:** shuffled per participant from the seed.
-6. **Assignment:** `run-session.sh` (or Conditioner's six groups, with the round alternating within each) fills the
+5. **Pause question:** the paused step's; BATCH asks the NON_MILESTONE step's (US1: step 1 or 3 with the round).
+6. **Option order:** shuffled per participant from the seed.
+7. **Assignment:** `run-session.sh` (or Conditioner's six groups, with the round alternating within each) fills the
    groups in turn, so at any N they differ by at most one person.
 
 ## 6. Instruments and data
@@ -111,7 +114,7 @@ introduction, text size, contrast and theme, and ending the study (with a confir
 | When | What |
 |---|---|
 | Before | Demographics and experience; Need for Cognition (6 questions) with an attention check; trust in AI coding assistants (3 questions, 1–7) |
-| Per feature, at the review | Accept or reject; pause question (may run the code, "I don't know" allowed); optional changed decision; after a rejection one message to the agent |
+| Per feature, at the review | Pause question (may run the code, "I don't know" allowed), then accept or reject; after a rejection one message to the agent |
 | Per feature, after it, code hidden | Three end questions (critical-point, builds-on, combination), each with confidence (25–100 %); mental effort (Paas, 1–9); "The agent stopped for my review at a good moment" (1–7) |
 | After | Which way of working they preferred and how strongly; per way of working "helped me understand the code" and "interrupted my work" (1–7); free text; debrief |
 | Throughout | Timings, interactions in the changes view, files, terminal, the agent session, a screen recording |
@@ -121,7 +124,8 @@ session).
 
 ## 7. Analysis plan and power
 
-1. **Write the plan before data:** [analysis-plan.md](analysis-plan.md), H2 (primary), H1, H3–H5, models, exclusions,
+1. **Write the plan before data:** [analysis-plan.md](analysis-plan.md), H1 (primary, builds-on), H2 (prerequisite,
+   critical-point), the combination question (exploratory), H3 (descriptive), H4 and P3, models, exclusions,
    stopping rule.
 2. **Code it:** `analysis/analyze.R` runs the planned models on `trials.csv`.
 3. **Test it on fictitious data:**
@@ -131,7 +135,7 @@ session).
    Rscript analysis/analyze.R trials.csv
    ```
 4. **Power by simulation:** `Rscript analysis/power.R 250 24,30,36` (about 40 min on 4 cores); results in
-   `analysis/scenario/power.txt`.
+   `analysis/scenario/power.txt`. Re-run for the builds-on question as primary and the pilot's variances.
 
 ## 8. Checks before the pilot
 
@@ -149,11 +153,11 @@ session).
 1. A few sessions with real people, run exactly as the study.
 2. Read them with `npx tsx analysis/pilot/pilot-check.ts EXPORT_DIR`: session length, difficulty per question and role,
    share correct per position, idle stretches per phase, and the premise check.
-3. **The premise (fixed rule):** the critical-point question in BATCH and NON_MILESTONE (no pause at the critical point)
-   must be answered correctly clearly less than almost always, below 90 % overall. A feature whose critical-point
-   question everyone gets right there is too easy: rework the question or the critical point. At 90 % or more overall
-   the premise is not met for this material; it must get harder before data collection. Also look at the reading times
-   at the pause and in the final look.
+3. **The premise (fixed rule):** the critical-point question and the builds-on question in BATCH and NON_MILESTONE
+   (no pause at the critical point) must each be answered correctly clearly less than almost always, below 90 %
+   overall. A feature whose critical-point or builds-on question everyone gets right there is too easy: rework the
+   question or the critical point. At 90 % or more overall the premise is not met for this material; it must get
+   harder before data collection. Also look at the reading times at the pause and in the final look.
 4. **If the session is too long:** median over 75 min: move "good moment" to the post-survey as well; over 90 min:
    decide with the supervisor.
 5. Change only stimuli and limits, never the hypotheses; rerun power with the pilot's baseline and variances only.
@@ -199,10 +203,14 @@ Decisions that shaped the study, with their reason. Details in the linked docume
 | 01.12.2026 | No second rater for the critical points: the guessing check (6–8 people) and a test on the reference code check the criterion | The critical points are a designed property of the stimuli; the study no longer claims the criterion picks the right step in free agent runs |
 | 01.12.2026 | The bug and emergent questions are removed from the features; the bug question's grading script becomes the bug check (`flawCheck`: a scenario, a grading script, the expected output per variant), without a question | Defined but not asked, they made the material hard to follow; only the bug's grading script was still used (`flawAtEnd`) |
 | 02.12.2026 | The participant-facing words are explained: the welcome page shows an example with marks, the help window lists user story, acceptance criteria, plan, changes | Pilot feedback: it was not clear what a user story is. The bug breaks an acceptance criterion, so knowing that the criteria are binding is needed to find it (H3) |
+| 04.12.2026 | The key argument: the decision at the critical point is the key to the code that builds on it, and a key helps only before that code. The builds-on question is primary (H1), the critical-point question the prerequisite (H2), the combination question exploratory; this supersedes the 01.12 choice of the critical-point question as primary and its "varies which step, not when" framing | The old justification was circular: the MILESTONE pause shows exactly the code the critical-point question asks about, so a better result was expected from exposure alone ("shown, so known"). In all features the builds-on question asks about code written after the critical point, so a MILESTONE pause never shows it; exposure favours NON_MILESTONE, the key favours MILESTONE. Built on branch `key-argument` for testing; still to be discussed with the supervisors |
+| 04.12.2026 | The pause question comes before the decision on one review screen; Accept and Reject stay greyed out until it is answered. H5 (changed decisions) is gone; H3 becomes descriptive | Without a decision before the question there is no earlier decision to change; the question makes people work through the step before deciding. It can also point to the bug, so bug detection can no longer be attributed to the place of the pause |
+| 04.12.2026 | BATCH asks the NON_MILESTONE step's pause question, not the bug step's | Without a decision before it, nothing needs the bug step's question in BATCH; with the critical-point step's, BATCH would get the key before the final look in US1, US5 and US6, and the question would point at the bug in every feature |
+| 04.12.2026 | The pilot premise also covers the builds-on question: in BATCH and NON_MILESTONE it must be answered correctly below 90 % | H1 is now the primary test; if the builds-on question is almost always correct without a pause at the critical point, there is no room to detect the key |
 | 01.12.2026 | Low power at N ≈ 30 is a limitation, not a reason to redesign | Supervisor |
 | 27.11.2026 | The final look shows the whole feature in every condition | Before, the steps before a pause never appeared in the changes view. NON_MILESTONE pauses later on average (step 2.5 vs. 2.0), so 8 of 30 questions asked about code it never showed as a diff (MILESTONE: 1), and in 3.5 of 6 features the critical-point step's code itself; the comparison would have measured exposure, not the place of the pause |
 
 ## Open
 
-- Evaluation matrix, guessing check and contestability check have not run yet.
+- Evaluation matrix done (see [stimuli.md](stimuli.md)); guessing check and contestability check have not run yet.
 - Before going online: see "Still missing" in [harness.md](harness.md).
