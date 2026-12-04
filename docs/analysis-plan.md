@@ -221,11 +221,27 @@ feature variance rests on six features; they are reported, not a reason to chang
 Low power at N ≈ 30 is accepted as a limitation of the master's thesis (agreed with the supervisor).
 
 Estimated by simulation (`analysis/power.R`, results in `analysis/scenario/power.txt`): many fictitious studies on the
-real design, each analysed exactly as above. The simulation is being re-run with the builds-on question as the primary
-outcome, three questions per feature and the pilot's variances. <!-- POWER --> The assumptions are guesses until the
-pilot.
+real design, each analysed exactly as above (250 per scenario and N; `Rscript analysis/power.R 250 24,30,36`).
+Assumed, in log-odds: the key adds 0.4 to the builds-on question at MILESTONE (H1), the decision 0.3 to the
+critical-point question beyond the 0.3 that any pause adds to the question about the step it follows (H2). At N = 30:
+
+| Key effect on the builds-on question | H1a M vs. B | H1b M vs. N | both |
+|---|---|---|---|
+| none | 2 % | 1 % | 1 % |
+| 0.25 | 4 % | 3 % | 1 % |
+| 0.4 (assumed) | 8 % | 6 % | 2 % |
+| 0.6 | 22 % | 13 % | 10 % |
+| 0.8 (what the old plan assumed for the critical-point question) | 36 % | 20 % | 16 % |
+| none, only having seen the code helps | 2 % | 3 % | 1 % |
+
+H2 has about 20–30 % per contrast at N = 30 under the assumed effects. At N = 36 every value rises by a few points.
+H1b is the hardest contrast by design: in 3½ of 6 features NON_MILESTONE's pause shows the code the builds-on
+question asks about, which works against MILESTONE. The false-positive rate stays at or below 5 % without an effect.
+At the planned N, H1 therefore detects only a key effect much larger than assumed; a null is inconclusive. The
+assumptions are guesses until the pilot.
 
 **Equivalence.** The equivalence test (±5 points) is expected to fail at the planned N even without an effect, because
-the 90 % CI is wider than the bounds and with three questions it is wider still. <!-- POWER --> A non-significant
+the 90 % CI is wider than the bounds and with three questions it is wider still; in the simulation it succeeded in
+0 % of studies in every scenario. A non-significant
 combination contrast therefore stays inconclusive at this N ("no sign of a cost"); the test keeps it from being read
 as "no cost". Showing equivalence at ±5 points would take many more participants.

@@ -147,8 +147,10 @@ on the code as played is missing, not wrong. Data collection ends by schedule, n
 analysed once.
 
 **Power** at N = 30 is low; this is a limitation of a master's thesis, agreed with the supervisor, not a reason to
-change the design. The simulation gives the power for the builds-on question as the primary outcome. <!-- POWER -->
-The assumptions are guesses until the pilot.
+change the design. For H1 it is very low: at N = 30 and the assumed key effect (0.4 log-odds) about 8 % against BATCH
+and 6 % against NON_MILESTONE; 36 % and 20 % even if the key were as large as the old plan assumed for the
+critical-point question (0.8). H2 has about 20–30 % per contrast ([analysis-plan.md](analysis-plan.md) §5,
+`analysis/scenario/power.txt`). The assumptions are guesses until the pilot.
 
 ## Limits
 
