@@ -8,7 +8,7 @@
 //                                                                         lines "US1 1 B"; items 1-3 in
 //                                                                         trial.json order
 // Grading uses the reference answer of the Correct variant and writes analysis/pilot/expectation.csv (or the path in
-// EXPECTATION_CSV): per item, what people chose without the code. P3 in analyze.R reads it.
+// EXPECTATION_CSV): per item, what people chose without the code.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -94,7 +94,7 @@ if (mode === "sheet") {
   console.log("\nBy role:");
   for (const role of [...new Set(all.map((r) => r.role))]) console.log(`  ${role.padEnd(10)} ${share(all.filter((r) => r.role === role))}`);
 
-  // Canonical option counts (0-3) per item, and the expectation file for analyze.R's P3.
+  // Canonical option counts (0-3) per item, and the expectation file.
   console.log("\nBy item (✓ right, · wrong; A-D are option indices 0-3 in trial.json, after unshuffling). Flagged: right for everyone.");
   const expectation = ["story,item,role,expected,share,n"];
   for (const s of sheet)

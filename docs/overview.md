@@ -24,7 +24,7 @@ the whole feature at the end?**
 - After the feature the code is hidden, and a colleague from support asks **three end questions** about what the code
   does: what later code makes of the critical-point decision (**builds-on question**, H1, the main question), how the
   critical point itself settled the case the user story leaves open (**critical-point question**, H2, the prerequisite:
-  did the decision get across?), and how two steps work together (**combination question**, exploratory: does the
+  did the decision get across?), and how two steps work together (**combination question**, descriptive: does the
   pause cost understanding elsewhere?).
 
 That is all the research question needs.
@@ -59,12 +59,12 @@ Each feature has a folder `study-harness/trials/USx/`. `trial.json` holds the te
 ## What the rest is for (secondary)
 
 - **With and without a bug:** in half the features the agent plants one bug against the user story (variant
-  `Flawed`). H3 describes whether the pause helps to find it (Accept or Reject); the pause question can point to the
-  bug, so this is descriptive (estimates with 95 % CI, no test).
+  `Flawed`). H3 describes whether the pause helps to find it (Accept or Reject); the bug is not equally visible in
+  every condition and the pause question can point to it, so this is descriptive (estimates with 95 % CI, no test).
 - **Confidence per answer:** H4, over- or underconfidence.
 - **Pause question answers:** the share correct per condition, descriptive.
-- **Guessing check, P3:** before the study, people answer the questions without the code: no question may be
-  answerable from the user story alone. P3 (exploratory) asks whether wrong answers follow what the story suggests.
+- **Guessing check:** before the study, people answer the questions without the code: no question may be answerable
+  from the user story alone.
 
 ## Words and what the code calls them
 

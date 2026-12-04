@@ -125,8 +125,8 @@ session).
 ## 7. Analysis plan and power
 
 1. **Write the plan before data:** [analysis-plan.md](analysis-plan.md), H1 (primary, builds-on), H2 (prerequisite,
-   critical-point), the combination question (exploratory), H3 (descriptive), H4 and P3, models, exclusions,
-   stopping rule.
+   critical-point), the combination question (descriptive), H3 (descriptive), H4, models, exclusions, stopping
+   rule.
 2. **Code it:** `analysis/analyze.R` runs the planned models on `trials.csv`.
 3. **Test it on fictitious data:**
    ```sh
@@ -207,6 +207,7 @@ Decisions that shaped the study, with their reason. Details in the linked docume
 | 04.12.2026 | The pause question comes before the decision on one review screen; Accept and Reject stay greyed out until it is answered. H5 (changed decisions) is gone; H3 becomes descriptive | Without a decision before the question there is no earlier decision to change; the question makes people work through the step before deciding. It can also point to the bug, so bug detection can no longer be attributed to the place of the pause |
 | 04.12.2026 | BATCH asks the NON_MILESTONE step's pause question, not the bug step's | Without a decision before it, nothing needs the bug step's question in BATCH; with the critical-point step's, BATCH would get the key before the final look in US1, US5 and US6, and the question would point at the bug in every feature |
 | 04.12.2026 | The pilot premise also covers the builds-on question: in BATCH and NON_MILESTONE it must be answered correctly below 90 % | H1 is now the primary test; if the builds-on question is almost always correct without a pause at the critical point, there is no room to detect the key |
+| 04.12.2026 | Hypotheses fixed: H1 (builds-on, primary) and H2 (critical-point, prerequisite) tested, Holm within each; H4 secondary; the combination question and H3 (bug detection) descriptive, no test; P3 removed. Bugs and six features stay | The combination question stays so the end questions do not reveal the critical point and to answer "it costs elsewhere", but its equivalence test can never succeed at this N. Bug detection is not equally visible across conditions (BATCH always sees the bug) and the pause question can point to it. P3 would end up descriptive at this N and is not needed for H1; the guessing check stays for the criterion |
 | 01.12.2026 | Low power at N ≈ 30 is a limitation, not a reason to redesign | Supervisor |
 | 27.11.2026 | The final look shows the whole feature in every condition | Before, the steps before a pause never appeared in the changes view. NON_MILESTONE pauses later on average (step 2.5 vs. 2.0), so 8 of 30 questions asked about code it never showed as a diff (MILESTONE: 1), and in 3.5 of 6 features the critical-point step's code itself; the comparison would have measured exposure, not the place of the pause |
 

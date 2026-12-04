@@ -121,19 +121,22 @@ level. The full plan is [analysis-plan.md](analysis-plan.md); the code is `analy
 |---|---|---|
 | H1 (primary) | The builds-on question: does the pause help understanding of the code after the decision? | logistic, `regime × item_type`, builds-on as reference |
 | H2 (prerequisite, confirmatory) | The critical-point question: did the decision get across? | same model, critical-point as reference |
-| Combination (exploratory) | Does the pause cost understanding elsewhere? | same model, combination as reference; equivalence test (±5 points) |
+| Combination (descriptive) | Does the pause cost understanding elsewhere? | same model, combination as reference; estimates with 95 % CI, no test |
 | H3 (descriptive) | Bug detection | d′ per condition and differences with 95 % CI; share of correct decisions by whether the pause question was on the bug step; no test |
 | H4 | Confidence vs. correctness | linear, confidence minus 100 × correct |
 
 The planned contrasts are MILESTONE vs. BATCH (targeting the critical point vs. the status quo) and MILESTONE vs.
 NON_MILESTONE (the critical point vs. any small pause). H1 and H2 each Holm-correct their two contrasts, α = .05,
-two-sided. If H2 fails, H1 cannot be read as a test of the key. H3 is descriptive because the pause question now
-comes before the decision and can point to the bug.
+two-sided. If H2 fails, H1 cannot be read as a test of the key.
 
-Exploratory: whether wrong answers to the critical-point question follow what people expect from the user story alone
-(the guessing check gives the expectation; P3). Descriptive: reading at the pause and especially in the final look
-(manipulation check), time, mental effort, the statements, preference, the pause question share correct per
-condition.
+The combination question stays in the material so that the end questions do not reveal what the study looks for, and
+because it answers the objection that a targeted pause costs understanding elsewhere; it is not tested, since an
+equivalence test cannot succeed at this N. H3 is descriptive because the bug is not equally visible at the decision
+(BATCH always sees it, the pause conditions in half the features), the pause question comes before the decision and
+can point to the bug, power is a few percent, and bug detection is not what the key argument is about.
+
+Descriptive: reading at the pause and especially in the final look (manipulation check), time, mental effort, the
+statements, preference, the pause question share correct per condition.
 
 **Pilot rule (the premise).** The study assumes understanding of the critical point and of the code that builds on it
 is lost without a pause there. In the pilot, the critical-point question and the builds-on question in BATCH and

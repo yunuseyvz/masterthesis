@@ -1,5 +1,5 @@
 # Rscript analysis/power.R 250 24,30,36   (74 min on 4 cores)
-Power (share of 250 simulated studies with p < .05: Holm within each hypothesis; H1 primary on the builds-on item, H2 on the critical-point item; H1 beyond seen unadjusted; combination equivalent: the equivalence test)
+Power (share of 250 simulated studies with p < .05: Holm within each hypothesis; H1 primary on the builds-on item, H2 on the critical-point item; H1 beyond seen unadjusted)
 
   N    effect H1 M vs B H1 M vs N H1 both H1 beyond seen H2 M vs B H2 M vs N
  24      none       4 %       4 %     1 %            3 %       2 %       3 %
@@ -20,22 +20,22 @@ Power (share of 250 simulated studies with p < .05: Holm within each hypothesis;
  36     large      24 %      14 %    10 %           16 %      33 %      30 %
  36 as old H2      42 %      29 %    22 %           27 %      32 %      30 %
  36 seen only       2 %       3 %     1 %            7 %      10 %      11 %
- combination equivalent failed
-                    0 %      0
-                    0 %      0
-                    0 %      0
-                    0 %      0
-                    0 %      0
-                    0 %      0
-                    0 %      0
-                    0 %      0
-                    0 %      0
-                    0 %      0
-                    0 %      0
-                    0 %      0
-                    0 %      0
-                    0 %      0
-                    0 %      0
-                    0 %      0
-                    0 %      0
-                    0 %      0
+ failed
+      0
+      0
+      0
+      0
+      0
+      0
+      0
+      0
+      0
+      0
+      0
+      0
+      0
+      0
+      0
+      0
+      0
+      0

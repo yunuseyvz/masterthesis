@@ -1,8 +1,7 @@
 # Fictitious data for the study: draws outcomes onto the real design (design.ts) from assumed effects, and writes
-# them in the harness's trials.csv format, so analyze.R runs on them unchanged. It also writes a fictitious
-# expectation.csv for P3 (wrong answers that follow the story) next to the trials file, or at the path given.
+# them in the harness's trials.csv format, so analyze.R runs on them unchanged.
 #
-# Usage: Rscript analysis/simulate.R design.csv trials.csv [seed] [expectation.csv]
+# Usage: Rscript analysis/simulate.R design.csv trials.csv [seed]
 # As a library (power.R): source("analysis/simulate.R"); simulate_trials(design, truth)
 
 # The assumed truth. Logits for understanding items, d' and criterion for the accept/reject decision.
@@ -18,8 +17,7 @@ truth_default <- list(
   dprime_unseen = 0.1,      # when it was not (written before the pause, or not yet)
   reveal = 0.3,             # extra d' when the pause question was about the bug step
   criterion = 0.4, sd_criterion = 0.3,
-  confidence_pause = 4,     # a pause raises confidence on every item, right or wrong
-  expected_bias = 0.5       # P3: among wrong answers, the share drawn to the story-only option
+  confidence_pause = 4      # a pause raises confidence on every item, right or wrong
 )
 
 # The confidence scale (CONFIDENCE_LEVELS in shared/src/schema.ts); an assumed confidence goes to the nearest level.
@@ -45,9 +43,8 @@ csv_columns <- c(
                     function(k, c) paste0("u", k, "_", c))))
 )
 
-# The understanding items of a story's trial.json: their 1-based index there, their role, the correct
-# option of each variant, and a fictitious expected option for P3 (a wrong option of the Correct variant, rotated over
-# the items). Read once per story; jsonlite is used when installed, otherwise the rows stay NULL and the simulation
+# The understanding items of a story's trial.json: their 1-based index there, their role, and the correct option of
+# each variant. Read once per story; jsonlite is used when installed, otherwise the rows stay NULL and the simulation
 # falls back to option 0 as correct.
 item_cache <- new.env()
 story_items <- function(story) {
@@ -62,7 +59,6 @@ story_items <- function(story) {
       correct_Correct = vapply(items, function(it) as.integer(it$correct$Correct), 0L),
       correct_Flawed = vapply(items, function(it) as.integer(it$correct$Flawed), 0L),
       stringsAsFactors = FALSE)
-    out$expected <- mapply(function(correct, k) setdiff(0:3, correct)[(k - 1) %% 3 + 1], out$correct_Correct, out$item)
   }
   item_cache[[story]] <- out
   out
@@ -101,12 +97,12 @@ simulate_trials <- function(design, truth = truth_default) {
     # The correct option of the code as played; where trial.json cannot be read, option 0 stands.
     m <- if (is.null(meta)) NULL else meta[match(paste(d$story, d[[paste0("u", k, "_role")]]), paste(meta$story, meta$role)), ]
     right_option <- if (is.null(m)) rep(0L, n) else ifelse(d$variant == "Flawed", m$correct_Flawed, m$correct_Correct)
-    expected <- if (is.null(m)) 1L + ((match(d$story, stories) + k) %% 3L) else m$expected
-    # Wrong answers: with truth$expected_bias on the story-only option, otherwise one of the other wrong options.
+    # Wrong answers: one of the three options that are not right.
     wrong <- cbind((right_option + 1L) %% 4L, (right_option + 2L) %% 4L, (right_option + 3L) %% 4L)
     picked <- wrong[cbind(seq_len(n), sample.int(3, n, replace = TRUE))]
-    to_expected <- runif(n) < truth$expected_bias & expected != right_option
-    answer <- ifelse(correct, right_option, ifelse(to_expected, expected, picked))
+    # Keep this draw (its result is unused) so the RNG stream of the remaining data is unchanged.
+    runif(n)
+    answer <- ifelse(correct, right_option, picked)
     conf <- 70 + 8 * correct + 4 * reviewed + truth$confidence_pause * paused + conf_p[d$participant_id] + rnorm(n, 0, 10)
     out[[paste0("u", k, "_answer")]] <- answer
     out[[paste0("u", k, "_correct")]] <- answer == right_option
@@ -148,23 +144,6 @@ simulate_trials <- function(design, truth = truth_default) {
   out
 }
 
-# A fictitious expectation file for P3: what people without the code chose most often, per item. `item` is
-# the 1-based index into trial.json's understanding items; `expected` is the canonical option (0-3).
-write_expectation <- function(design, path) {
-  stories <- unique(design$story)
-  meta <- do.call(rbind, lapply(stories, story_items))
-  if (is.null(meta)) {
-    roles <- c("open-case", "dependency", "interplay")[seq_len(n_items)]
-    meta <- do.call(rbind, lapply(stories, function(s) data.frame(
-      story = s, item = seq_len(n_items), role = roles,
-      expected = 1L + ((match(s, stories) + seq_len(n_items)) %% 3L), stringsAsFactors = FALSE)))
-  }
-  out <- meta[meta$story %in% stories, c("story", "item", "role", "expected")]
-  out$share <- 0.4
-  out$n <- 8L
-  write.csv(out, path, row.names = FALSE, quote = FALSE, na = "")
-}
-
 # The harness writes booleans as true/false.
 write_trials <- function(df, path) {
   for (c in names(df)) if (is.logical(df[[c]])) df[[c]] <- ifelse(is.na(df[[c]]), NA, ifelse(df[[c]], "true", "false"))
@@ -173,11 +152,9 @@ write_trials <- function(df, path) {
 
 if (sys.nframe() == 0) {
   args <- commandArgs(trailingOnly = TRUE)
-  if (length(args) < 2) stop("usage: Rscript analysis/simulate.R design.csv trials.csv [seed] [expectation.csv]")
+  if (length(args) < 2) stop("usage: Rscript analysis/simulate.R design.csv trials.csv [seed]")
   set.seed(if (length(args) >= 3) as.integer(args[3]) else 1)
   design <- read_design(args[1])
   write_trials(simulate_trials(design), args[2])
-  expectation <- if (length(args) >= 4) args[4] else file.path(dirname(args[2]), "expectation.csv")
-  write_expectation(design, expectation)
-  cat(sprintf("wrote %s and %s\n", args[2], expectation))
+  cat(sprintf("wrote %s\n", args[2]))
 }

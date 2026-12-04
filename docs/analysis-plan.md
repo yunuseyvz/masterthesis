@@ -6,7 +6,7 @@ What is tested, with which model, on which data. Written before any data are col
 There is **one research question**: does a review pause right after a critical point (a decision the user story leaves
 open and later code builds on) help reviewers understand the code that builds on it, compared with an equal pause
 elsewhere and with one review of the whole feature at the end? The builds-on question is the primary outcome (H1);
-the critical-point question is the prerequisite (H2); the combination question is exploratory. Bug detection and
+the critical-point question is the prerequisite (H2); the combination question is descriptive. Bug detection and
 confidence are secondary (H3, descriptive; H4). They are the analyses of those outcomes, not separate research questions.
 The argument is in [study-design.md](study-design.md).
 
@@ -69,7 +69,7 @@ Decided before the data are seen:
 All models: `lme4` in R, random intercepts for participant and feature; for question-level models also for the question
 within its feature. `position` (1–6, centred) as a fixed effect for practice and fatigue. MILESTONE is the reference
 level, so the condition coefficients are the planned contrasts directly. H1 and H2 each Holm-correct their two
-contrasts, α = .05, two-sided; the combination contrasts are exploratory.
+contrasts, α = .05, two-sided; the combination contrasts are descriptive.
 
 **One model for all three question types:**
 
@@ -124,22 +124,23 @@ H1 is the test of the key. If H2 fails, H1 cannot be read as a test of the key.
 **Sensitivity: without adapted questions.** Where the code as played did something no option said, that outcome
 replaced a wrong option (`uK_adapted`). The same models without those questions.
 
-### Combination question (exploratory): does the pause cost understanding elsewhere?
+### Combination question (descriptive): does the pause cost understanding elsewhere?
 
-> After a pause at the critical point, people answer the combination question (how two steps work together) about as
-> often correctly as after a review at the end (a) or a pause elsewhere (b).
+Same model with combination as the reference level: the share correct per condition and the two contrasts as
+estimates with 95 % CIs, no test. The combination question asks how two steps work together, the risk of reading
+only the critical points (people who read only as needed miss interactions). A small difference reads as "no sign of
+a cost", never as "no cost".
 
-Same model with combination as the reference level. The combination question asks how two steps work together, the
-risk of reading only the critical points (people who read only as needed miss interactions). A null is read through
-the equivalence test below: "no sign of a cost", never "no cost".
+**Why it stays, and why without a test.** It stays in the material for two reasons. Without it, both end questions
+are about the critical point; after one or two features people would notice and look for the critical point in every
+condition, which narrows the gap H1 is to measure. And it answers the obvious objection to a targeted pause, that it
+costs understanding elsewhere. It has no test because the only test that could support "no cost", an equivalence
+test, cannot succeed at the planned N (in the simulation it never did at ±5 points).
 
-**Equivalence.** The smallest difference that matters is 5 points of share correct (`SESOI_POINTS` in `analyze.R`),
-fixed before data. For each combination contrast, two one-sided tests: the contrast is equivalent when its 90 % CI
-lies within ±5 points, turned into log-odds at MILESTONE's share correct for a typical participant and question. At
-the planned N the test cannot succeed (§5), so in practice it marks a null contrast as inconclusive.
+### H1, exploratory: beyond having seen the code
 
-**Exploratory: beyond having seen the code.** The builds-on question can be shown by a NON_MILESTONE pause when the
-pause follows the step whose code answers it. On the two pause conditions only:
+The builds-on question can be shown by a NON_MILESTONE pause when the pause follows the step whose code answers it.
+On the two pause conditions only:
 
 ```
 correct ~ regime + reviewed + position + (1 | participant) + (1 | feature)
@@ -161,6 +162,20 @@ The decision now comes after the pause question, and the question can point to t
 share of correct decisions (accept a `Correct` feature, reject a `Flawed` one) per condition and by whether the pause
 question was on the bug step (`probeStep == flawStep`).
 
+**Why descriptive.** A test would promise more than these data can hold:
+
+1. **The bug is not equally visible.** At the decision people see only the code written so far. BATCH reviews the
+   whole feature and always sees the bug; MILESTONE and NON_MILESTONE see it in half the features (in US4, MILESTONE
+   pauses after step 1 and the bug comes in step 3). A difference between conditions would mostly show whether the
+   bug could be seen, not whether the pause was in the right place.
+2. **The pause question can point to the bug.** It comes before the decision and is on the bug step in 3 of 6
+   features in every condition, different features per condition; a bug found there may have been found through the
+   question.
+3. **Too little data.** One feature with the bug and one without per person and condition; the old plan's simulation
+   found the assumed d′ differences in 2–7 % of studies at N = 24–36.
+4. **Not the study's question.** The key argument is about understanding the code that builds on the decision, not
+   about finding bugs.
+
 **The bug as played.** `flawed` is whether the code under review had the bug (`flawAtDecision`: `present`, `absent`,
 `unwritten` when its step came after the pause, `unknown`), from the bug step's question. Where its step was not
 written yet, the assigned variant stands; features where the code does something else (`unknown`) are left out.
@@ -179,19 +194,6 @@ share correct per condition × question type.
 **Exploratory: calibration beyond the mean.** Overconfidence only shows the level of confidence, not whether people
 know when they have not understood something. Per condition: the Brier score and the resolution (AUROC of confidence
 for a correct answer, pooled over people).
-
-### P3 (exploratory): errors that follow the user story
-
-> Without a pause at the critical point, the reviewer's expectation fills the gap: wrong answers on the
-> critical-point question fall on the option people expect from the user story alone.
-
-The guessing check (`analysis/pilot/guess-check.ts grade`) writes, per question, the option most often chosen by people
-who saw only the user story and the plan (`analysis/pilot/expectation.csv`). On the critical-point questions whose
-expected option is not the correct one (gradeable, not adapted, `openCaseAsScripted`): the share of answers on the
-expected option per condition, and among the wrong answers compared with one third (errors at random).
-`chose_expected ~ regime + position + (1 | participant) + (1 | feature)` only if every condition has at least 10 such
-answers; otherwise descriptive. Questions where the expectation is spread evenly add nothing here; that is reported,
-not corrected.
 
 ### Descriptive
 
@@ -240,8 +242,6 @@ question asks about, which works against MILESTONE. The false-positive rate stay
 At the planned N, H1 therefore detects only a key effect much larger than assumed; a null is inconclusive. The
 assumptions are guesses until the pilot.
 
-**Equivalence.** The equivalence test (±5 points) is expected to fail at the planned N even without an effect, because
-the 90 % CI is wider than the bounds and with three questions it is wider still; in the simulation it succeeded in
-0 % of studies in every scenario. A non-significant
-combination contrast therefore stays inconclusive at this N ("no sign of a cost"); the test keeps it from being read
-as "no cost". Showing equivalence at ±5 points would take many more participants.
+**The combination question** has no test and so no power. An equivalence test at ±5 points, simulated earlier,
+succeeded in 0 % of studies in every scenario: its 90 % CI is wider than the bounds at this N. Showing "no cost" would
+take many more participants; the combination question is therefore reported as estimates only (§3).

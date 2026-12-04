@@ -1,8 +1,6 @@
 # The planned analysis. Runs on the harness's trials.csv, real or simulated.
 #
-# Usage: Rscript analysis/analyze.R trials.csv [excluded participant IDs, comma-separated] [expectation.csv]
-# expectation.csv is the optional P3 file (story, item, role, expected, share, n); by default
-# analysis/pilot/expectation.csv, or the path in EXPECTATION_CSV. If it is missing, P3 is skipped with a note.
+# Usage: Rscript analysis/analyze.R trials.csv [excluded participant IDs, comma-separated]
 # As a library (power.R): source("analysis/analyze.R"); fit_items(items_long(read_trials(path)), "dependency")
 suppressPackageStartupMessages({
   library(lme4)
@@ -12,8 +10,6 @@ suppressPackageStartupMessages({
 REGIMES <- c("MILESTONE", "BATCH", "NON_MILESTONE") # MILESTONE first: the reference of every contrast
 # The three end questions, by role (item_type in the model): H1, H2, and the combination question.
 ITEM_TYPES <- c("dependency", "open-case", "interplay")
-# The smallest difference in share correct that matters, in percentage points; fixed before data (equivalence test).
-SESOI_POINTS <- 5
 ctrl <- glmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 1e5))
 
 read_trials <- function(path, exclude = character()) {
@@ -105,20 +101,16 @@ beyond_seen_contrast <- function(m) {
              p = s[, "Pr(>|z|)"], row.names = NULL)
 }
 
-# Equivalence (two one-sided tests) for the combination question, so that a non-significant contrast can be read:
-# it is equivalent when its 90 % CI lies within +-SESOI_POINTS, turned into log-odds at MILESTONE's share correct
-# for a typical participant and combination item (random effects at zero, centred position).
-equivalence <- function(m) {
-  p0 <- plogis(fixef(m)[["(Intercept)"]])
-  low <- qlogis(p0) - qlogis(min(p0 + SESOI_POINTS / 100, 0.999)) # the other regime 5 points better
-  high <- qlogis(p0) - qlogis(max(p0 - SESOI_POINTS / 100, 0.001)) # the other regime 5 points worse
+# The two regime contrasts for descriptive reading, with a 95 % confidence interval. Turned around so that a positive
+# value favours MILESTONE. No p-value: the combination question is reported descriptively only.
+regime_estimates <- function(m) {
   s <- coef(summary(m))[c("regimeBATCH", "regimeNON_MILESTONE"), ]
   est <- -s[, "Estimate"]
   se <- s[, "Std. Error"]
-  p <- pmax(pnorm((est - low) / se, lower.tail = FALSE), pnorm((est - high) / se))
-  data.frame(contrast = c("MILESTONE vs BATCH", "MILESTONE vs NON_MILESTONE"), log_odds = est,
-             ci90_low = est - qnorm(0.95) * se, ci90_high = est + qnorm(0.95) * se, bound_low = low, bound_high = high,
-             p_tost = p, equivalent = p < 0.05, row.names = NULL)
+  data.frame(contrast = c("MILESTONE vs BATCH", "MILESTONE vs NON_MILESTONE"),
+             log_odds = est, ci_low = est - qnorm(0.975) * se, ci_high = est + qnorm(0.975) * se,
+             odds_ratio = exp(est), or_ci_low = exp(est - qnorm(0.975) * se),
+             or_ci_high = exp(est + qnorm(0.975) * se), row.names = NULL)
 }
 
 # H3 (descriptive). Equal-variance signal detection as a probit model: the flawed coefficient is d', the intercept is
@@ -159,109 +151,7 @@ auroc <- function(score, positive) {
   (sum(r[positive == 1]) - n1 * (n1 + 1) / 2) / (n1 * n0)
 }
 
-# The items of a story's trial.json by role, with their 1-based index there and the correct option of each variant.
-# P3 needs the index because expectation.csv counts items that way, and the correct option to keep only
-# the expected options that are wrong for the code as played. jsonlite is used when installed; otherwise the fields are
-# read with a regex over the JSON text (only the understanding items carry a role and numeric Correct/Flawed).
-trial_item_cache <- new.env()
-trial_items <- function(story) {
-  if (!is.null(trial_item_cache[[story]])) return(trial_item_cache[[story]])
-  path <- file.path("study-harness/trials", story, "trial.json")
-  if (!file.exists(path)) return(NULL)
-  out <- NULL
-  if (requireNamespace("jsonlite", quietly = TRUE)) {
-    j <- tryCatch(jsonlite::fromJSON(path, simplifyVector = FALSE), error = function(e) NULL)
-    items <- j$understanding$items
-    if (!is.null(items)) out <- data.frame(
-      story = story, item = seq_along(items),
-      role = vapply(items, function(it) it$role, ""),
-      correct_Correct = vapply(items, function(it) as.integer(it$correct$Correct), 0L),
-      correct_Flawed = vapply(items, function(it) as.integer(it$correct$Flawed), 0L),
-      stringsAsFactors = FALSE)
-  } else {
-    txt <- paste(readLines(path, warn = FALSE), collapse = "\n")
-    roles <- regmatches(txt, gregexpr('"role"[[:space:]]*:[[:space:]]*"[^"]+"', txt))[[1]]
-    roles <- sub('.*"([^"]+)"$', '\\1', roles)
-    corr <- regmatches(txt, gregexpr('"Correct"[[:space:]]*:[[:space:]]*[0-3]', txt))[[1]]
-    flaw <- regmatches(txt, gregexpr('"Flawed"[[:space:]]*:[[:space:]]*[0-3]', txt))[[1]]
-    n <- length(roles)
-    if (n > 0 && length(corr) >= n && length(flaw) >= n) out <- data.frame(
-      story = story, item = seq_len(n), role = roles[seq_len(n)],
-      correct_Correct = as.integer(sub('.*:[[:space:]]*', '', corr[seq_len(n)])),
-      correct_Flawed = as.integer(sub('.*:[[:space:]]*', '', flaw[seq_len(n)])),
-      stringsAsFactors = FALSE)
-  }
-  trial_item_cache[[story]] <- out
-  out
-}
-
-read_expectation <- function(path) {
-  e <- read.csv(path, stringsAsFactors = FALSE, na.strings = c("NA", ""))
-  if (!all(c("story", "expected") %in% names(e))) stop("expectation.csv needs the columns story and expected")
-  e$expected <- suppressWarnings(as.integer(e$expected))
-  e[!is.na(e$expected), ]
-}
-
-# P3 (exploratory): wrong answers that follow the story. On the open-case item, when the option a person would expect
-# from the story alone is wrong for the code as played, how often is that option chosen? The expectation file may carry
-# the role (guess-check.ts writes it); without it, its item index is mapped through trial.json.
-p3_errors <- function(items, path) {
-  cat("\n== P3 (exploratory): wrong answers that follow the story\n")
-  if (!file.exists(path)) {
-    cat(sprintf("P3 skipped: %s not found (write it with analysis/pilot/guess-check.ts grade).\n", path))
-    return(invisible(NULL))
-  }
-  e <- tryCatch(read_expectation(path), error = function(err) { cat(sprintf("P3 skipped: %s\n", conditionMessage(err))); NULL })
-  if (is.null(e) || nrow(e) == 0) return(invisible(NULL))
-  meta <- do.call(rbind, lapply(unique(items$story), trial_items))
-  if (is.null(meta) || nrow(meta) == 0) {
-    cat("P3 skipped: could not read the understanding items from study-harness/trials/<story>/trial.json.\n")
-    return(invisible(NULL))
-  }
-  if (!"role" %in% names(e) || all(is.na(e$role))) e <- merge(e, meta[, c("story", "item", "role")], by = c("story", "item"), all.x = TRUE)
-  e <- e[!is.na(e$role) & e$role == "open-case", c("story", "role", "expected")]
-  e <- e[!duplicated(e$story), ]
-  if (nrow(e) == 0) {
-    cat("P3 skipped: expectation.csv has no open-case item.\n")
-    return(invisible(NULL))
-  }
-
-  x <- items[items$role == "open-case" & items$gradeable %in% TRUE & !(items$adapted %in% TRUE) & !is.na(items$answer), ]
-  x <- merge(x, e, by = c("story", "role"))
-  ref <- meta[meta$role == "open-case", c("story", "correct_Correct", "correct_Flawed")]
-  x <- merge(x, ref, by = "story")
-  x$reference <- ifelse(x$variant == "Flawed", x$correct_Flawed, x$correct_Correct)
-  # The open case has to have come out as scripted, and the story-only option has to be wrong for the code as played.
-  x <- x[is.na(x$open_case_as_scripted) | x$open_case_as_scripted, ]
-  x <- x[!is.na(x$reference) & x$expected != x$reference, ]
-  if (nrow(x) == 0) {
-    cat("P3 skipped: no open-case answer where the story-only option is wrong for the code as played.\n")
-    return(invisible(NULL))
-  }
-  x$chose_expected <- as.integer(x$answer == x$expected)
-
-  cat(sprintf("%d eligible open-case answer(s); the expected option is wrong for the code as played\n", nrow(x)))
-  rows <- lapply(REGIMES, function(r) {
-    z <- x[x$regime == r, ]
-    wrong <- z[z$correct == 0, ]
-    data.frame(regime = r, n = nrow(z), expected = if (nrow(z)) pct(z$chose_expected) else "–",
-               among_wrong = if (nrow(wrong)) sprintf("%s (%d/%d)", pct(wrong$chose_expected), sum(wrong$chose_expected), nrow(wrong)) else "–",
-               p_vs_third = if (nrow(wrong)) sprintf("%.3f", binom.test(sum(wrong$chose_expected), nrow(wrong), p = 1 / 3,
-                                                                           alternative = "greater")$p.value) else "–",
-               row.names = NULL)
-  })
-  print(do.call(rbind, rows), row.names = FALSE)
-  if (all(table(factor(x$regime, levels = REGIMES)) >= 10)) {
-    m <- tryCatch(suppressMessages(glmer(chose_expected ~ regime + position_c + (1 | participant_id) + (1 | story),
-                                         data = x, family = binomial, control = ctrl)), error = function(e) NULL)
-    if (is.null(m)) cat("model did not fit\n") else print(regime_contrasts(m), digits = 3)
-  } else {
-    cat(sprintf("fewer than 10 eligible answers in a regime (%s): descriptive only\n",
-                paste(sprintf("%s %d", REGIMES, as.integer(table(factor(x$regime, levels = REGIMES)))), collapse = ", ")))
-  }
-}
-
-report <- function(d, expectation = "analysis/pilot/expectation.csv") {
+report <- function(d) {
   items <- items_long(d)
   cat(sprintf("%d participants, %d trials, %d understanding items\n\n", length(unique(d$participant_id)), nrow(d), nrow(items)))
 
@@ -275,11 +165,14 @@ report <- function(d, expectation = "analysis/pilot/expectation.csv") {
   cat("If H2 fails, H1 cannot be read as a test of the key argument.\n")
   print(regime_contrasts(fit_items(items, "open-case")), digits = 3)
 
-  cat("\n== Combination (exploratory): the two steps together (interplay) - does the pause cost understanding elsewhere?\n")
+  cat("\n== Combination (descriptive): the two steps together (interplay) - does the pause cost understanding elsewhere?\n")
+  comb <- items[items$item_type == "interplay", ]
+  cat("Share correct by regime:\n")
+  shares <- with(comb, tapply(correct, regime, function(x) sprintf("%s (%d/%d)", pct(x), sum(x), length(x))))
+  print(shares)
+  cat("\nContrasts (log-odds and odds ratio with 95 % CI; no test):\n")
   m_comb <- fit_items(items, "interplay")
-  print(regime_contrasts(m_comb), digits = 3)
-  cat(sprintf("\nEquivalence for the combination question (TOST, +-%d points; a null is read only through this)\n", SESOI_POINTS))
-  print(equivalence(m_comb), digits = 3)
+  print(regime_estimates(m_comb), digits = 3)
 
   cat("\nSensitivity: without items whose options the code as played changed (H1, then H2)\n")
   unadapted <- items[!(items$adapted %in% TRUE), ]
@@ -357,15 +250,11 @@ report <- function(d, expectation = "analysis/pilot/expectation.csv") {
   ))
   cat("\nDecision correct (reject with the bug, accept without):",
       paste(sapply(REGIMES, function(r) { x <- d[d$regime == r, ]; paste(r, pct(x$decision_correct)) }), collapse = ", "), "\n")
-
-  p3_errors(items, expectation)
 }
 
 if (sys.nframe() == 0) {
   args <- commandArgs(trailingOnly = TRUE)
-  if (length(args) < 1) stop("usage: Rscript analysis/analyze.R trials.csv [excluded,ids] [expectation.csv]")
+  if (length(args) < 1) stop("usage: Rscript analysis/analyze.R trials.csv [excluded,ids]")
   exclude <- if (length(args) >= 2) strsplit(args[2], ",")[[1]] else character()
-  env <- Sys.getenv("EXPECTATION_CSV", "")
-  expectation <- if (length(args) >= 3) args[3] else if (nzchar(env)) env else "analysis/pilot/expectation.csv"
-  report(read_trials(args[1], exclude), expectation)
+  report(read_trials(args[1], exclude))
 }
