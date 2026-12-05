@@ -35,6 +35,8 @@ export interface ServerConfig {
   showCondition?: boolean;
   basePath?: string;
   completionUrl?: string;
+  // Conditioner's URL for a participant who ended the study early: ends the run and opens the compensation form
+  withdrawUrl?: string;
   tryTrial?: { story: string; regime: Regime; variant: Variant };
   // the harness's git commit, recorded with each session
   version?: string;
@@ -166,7 +168,9 @@ export async function buildApp(cfg: ServerConfig) {
   // The completion URL carries Conditioner's completion key (it ends the session and opens the compensation form), so
   // the browser gets it only once the session is over.
   const ended = (v: object) => ["debrief", "finished"].includes((v as { phase?: string }).phase ?? "");
-  const decorate = <T extends object>(v: T) => ({ ...v, ...(cfg.demo ? { demo: true } : {}), ...(cfg.recording ? { recording: true } : {}), ...(cfg.externalConsent ? { externalConsent: true } : {}), ...(cfg.completionUrl && ended(v) ? { completionUrl: cfg.completionUrl } : {}) });
+  // Likewise the withdrawal URL, once the participant has ended the study.
+  const withdrawn = (v: object) => (v as { withdrawn?: boolean }).withdrawn === true;
+  const decorate = <T extends object>(v: T) => ({ ...v, ...(cfg.demo ? { demo: true } : {}), ...(cfg.recording ? { recording: true } : {}), ...(cfg.externalConsent ? { externalConsent: true } : {}), ...(cfg.completionUrl && ended(v) ? { completionUrl: cfg.completionUrl } : {}), ...(cfg.withdrawUrl && withdrawn(v) ? { withdrawUrl: cfg.withdrawUrl } : {}) });
   // Everything else on this origin is opencode, so the browser never talks to it directly or sees its password.
   app.get("/_study/state", async () => decorate(session.view()));
   app.post("/_study/action", async (req) => decorate(await session.act(req.body)));
@@ -207,6 +211,12 @@ export async function buildApp(cfg: ServerConfig) {
     return reply;
   });
   app.post("/_study/presence", async (req) => session.presence(req.body));
+  // The participant ends the study (help window, after a confirmation): as an abandoned session, data so far kept.
+  app.post("/_study/withdraw", async () => {
+    const v = decorate(session.view());
+    onWatch(session.withdraw());
+    return { ...v, phase: "abandoned", withdrawn: true, ...(cfg.withdrawUrl ? { withdrawUrl: cfg.withdrawUrl } : {}) };
+  });
   // ends sessions nobody finishes; only the event log stays unless ended at the debrief. Exit is delayed so the browser gets the end page.
   const onWatch = (outcome: WatchOutcome) => {
     if (outcome === null) return;

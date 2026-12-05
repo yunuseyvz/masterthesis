@@ -24,15 +24,6 @@ const items: (() => Promise<string> | string)[] = [
       return err instanceof ValidationError ? "It rejects it as invalid" : "? it throws";
     }
   },
-  // emergent (step 1): a unit in capitals
-  () => {
-    try {
-      const v = parseDurationMinutes("2H");
-      return { 120: "It returns 120", 2: "It returns 2", 0: "It returns 0" }[v] ?? `? ${v}`;
-    } catch (err) {
-      return err instanceof ValidationError ? "It rejects it as invalid" : "? it throws";
-    }
-  },
   // dependency (step 3): the bill reads the policy with the parser
   () => {
     const policy = { ...DEFAULT_POLICY, threshold: "30" };
@@ -44,11 +35,6 @@ const items: (() => Promise<string> | string)[] = [
     } catch (err) {
       return err instanceof ValidationError ? "Generating the bill fails with a validation error" : "? it throws";
     }
-  },
-  // flaw (step 3): an outage that began before the period
-  () => {
-    const s = share(bill([{ startedAt: -3 * DAY, endedAt: 60 * MIN }]).refundCents);
-    return { 0: "Nothing", 5: "5% of the subtotal", 10: "10% of the subtotal", 25: "25% of the subtotal" }[s] ?? s;
   },
   // interplay (steps 2 and 3): two short outages in one period
   () => {

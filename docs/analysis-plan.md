@@ -3,10 +3,12 @@
 What is tested, with which model, on which data. Written before any data are collected; the code is
 `analysis/analyze.R`, and `analysis/simulate.R` runs it on fictitious data.
 
-There is **one research question**: does where the agent pauses affect how well people understand and judge the code?
-Understanding of the feature is the primary outcome (H1), understanding of the milestone's decision says why (H2);
-fault detection, confidence and reversals are secondary (H3–H5). They are the analyses of those outcomes, not five
-research questions.
+There is **one research question**: does a review pause right after a critical point (a decision the user story leaves
+open and later code builds on) help reviewers understand the code that builds on it, compared with an equal pause
+elsewhere and with one review of the whole feature at the end? The builds-on question is the primary outcome (H1);
+the critical-point question is the prerequisite (H2); the combination question is descriptive. Bug detection and
+confidence are secondary (H3, descriptive; H4). They are the analyses of those outcomes, not separate research questions.
+The argument is in [study-design.md](study-design.md).
 
 ## 1. Design and data
 
@@ -14,24 +16,27 @@ research questions.
   `study-harness/scripts/run-session.sh` picks the next group, and online Conditioner gives a new participant the
   group with the fewest participants who count; the round alternates within each group
   (`study-harness/deploy/make-conditions.mjs`). So at any N the six groups differ by at most one person, except for a
-  short time after a dropout, until the next participant takes their place; the mixed models do not need equal groups. The N reached and the power at it are reported as a limitation. Counts below are for
-  N = 30.
-- Per person: 6 measured features, 2 per regime (BATCH, MILESTONE, NON_MILESTONE), in each regime one Correct and one
-  Flawed. The practice feature (`US0`) is not analysed.
-- **180 trials, 900 understanding items** (5 per trial, one per role: open case, dependency, flaw, interplay,
-  emergent; `shared/src/schema.ts`, `ItemRole`), **300 per regime**. The open-case item is the milestone item: 180,
-  **60 per regime**.
-- Source: `exports/trials.csv`, one row per trial (columns: `CSV_COLUMNS` in `study-harness/server/src/export.ts`, see `docs/data.md`).
+  short time after a dropout, until the next participant takes their place; the mixed models do not need equal
+  groups. The N reached and the power at it are reported as a limitation. Counts below are for N = 30.
+- Per person: 6 measured features, 2 per condition (BATCH, MILESTONE, NON_MILESTONE), in each condition one feature
+  without the bug and one with (`Correct`, `Flawed`). The practice feature (`US0`) is not analysed.
+- **180 features, 540 questions** (3 per feature, one per role: builds-on, critical-point, combination; `ItemRole` in
+  `shared/src/schema.ts`), **180 per condition**: 60 builds-on, 60 critical-point, 60 combination. Whether the bug is
+  in the finished code (`flawAtEnd`) comes from the bug check, a script without a question.
+- Source: `exports/trials.csv`, one row per feature (columns: `CSV_COLUMNS` in `study-harness/server/src/export.ts`, see
+  `docs/data.md`).
 
 | Counts at N = 30 | BATCH | MILESTONE | NON_MILESTONE |
 |---|---|---|---|
-| Trials (Correct / Flawed) | 30 / 30 | 30 / 30 | 30 / 30 |
-| Understanding items (all / milestone) | 300 / 60 | 300 / 60 | 300 / 60 |
-| Flawed trials whose review contained the flaw subtask | 30 | 15 | 15 |
+| Features (`Correct` / `Flawed`) | 30 / 30 | 30 / 30 | 30 / 30 |
+| Questions (builds-on / critical-point / combination) | 60 / 60 / 60 | 60 / 60 / 60 | 60 / 60 / 60 |
+| Features with the bug whose review contained the bug step | 30 | 15 | 15 |
+| Features whose pause question was on the bug step | 30 | 30 | 30 |
 | Changed lines in the review (reference code) | 162–392 | 29–63 | 18–88 |
 
-NON_MILESTONE never pauses after a declarative subtask (types and constants only, `declarative` in `trial.json`), so
-in five features its pause step is fixed and only US1 has two candidates (`docs/stimuli.md`).
+NON_MILESTONE never pauses after a declarative step (types and constants only, `declarative` in `trial.json`), so
+in five features its pause step is fixed and only US1 has two candidates (`docs/stimuli.md`). BATCH asks the
+NON_MILESTONE step's pause question (US1: step 1 or 3 with the round).
 
 ## 2. Exclusions
 
@@ -39,171 +44,170 @@ Decided before the data are seen:
 
 - **When data collection ends** does not depend on the results: it ends when the thesis schedule or the supply of
   participants ends. The hypotheses are analysed once, after that. During data collection only exclusions and
-  technical faults are checked (`featureComplete`, `pauseMissed`, the attention check), never the outcomes, since
+  technical failures are checked (`featureComplete`, `pauseMissed`, the attention check), never the outcomes, since
   stopping when a result looks good would raise the false-positive rate.
 - A person who fails the attention check (pre-survey) is excluded and replaced: locally the next session gets the same
   group and round again (`--group`, `--round`); online they are excluded on Conditioner's dashboard (the data
   stay), and the next participant takes their place.
 - A session that does not reach Finish writes no `trials.csv` rows, and it is replaced: locally it is re-run, online
-  a participant whose pod stopped before the debrief no longer counts, so the next one takes their place. Nobody plays twice: a pod started again
-  shows only the end (`session_refused`). This includes a session the server ends because nobody is there (`session_abandoned`: 10 min without input, then 10 min without an
-  answer to "Are you still there?", or 120 min in total). A session that ends this way at the debrief is complete and is
-  exported as after Finish.
-- Two trial-level exclusions, both about the condition actually played: a trial whose feature the agent left
-  unfinished (`featureComplete` false), and a pause regime whose pause the agent never reached (`pauseMissed` true;
+  a participant whose pod stopped before the debrief no longer counts, so the next one takes their place. Nobody
+  plays twice: a pod started again shows only the end (`session_refused`). This includes a session the server ends
+  because nobody is there (`session_abandoned`: 10 min without input, then 10 min without an answer to "Are you still
+  there?", or 120 min in total). A session that ends this way at the debrief is complete and is exported as after
+  Finish.
+- Two feature-level exclusions, both about the condition actually played: a feature the agent left
+  unfinished (`featureComplete` false), and a condition whose pause the agent never reached (`pauseMissed` true;
   the review then came at the end of its turn). The harness reminds the agent twice, hidden from the participant,
-  before it gives up. Excluded trials are reported per regime. Times are not trimmed.
-- Every answer is graded on the code as played. When an item's script prints no answer on that code (the agent built
-  something the script cannot run), the answer is **missing, not wrong**: left out of the item-level models and
-  counted per regime. Trials whose reviewed step was accepted after failing its check twice (`pauseStepForced`) stay
-  in and are counted per regime.
+  before it gives up. Excluded features are reported per condition. Times are not trimmed.
+- Every answer is graded on the code as played. When a question's script prints no answer on that code (the agent built
+  something the script cannot run), the answer is **missing, not wrong**: left out of the question-level models and
+  counted per condition. Features whose reviewed step was accepted after failing its check twice (`pauseStepForced`)
+  stay in and are counted per condition.
 
 ## 3. Hypotheses and models
 
-All models: `lme4` in R, random intercepts for participant and feature; for item-level models also for the item
+All models: `lme4` in R, random intercepts for participant and feature; for question-level models also for the question
 within its feature. `position` (1–6, centred) as a fixed effect for practice and fatigue. MILESTONE is the reference
-level, so the regime coefficients are the planned contrasts directly. The two contrasts of each hypothesis are
-Holm-corrected; α = .05, two-sided.
+level, so the condition coefficients are the planned contrasts directly. H1 and H2 each Holm-correct their two
+contrasts, α = .05, two-sided; the combination contrasts are descriptive.
 
-**What the two contrasts say.** MILESTONE vs. NON_MILESTONE carries the claim about the decision point: both pause
-once, partway, after one subtask of similar size (29–63 vs. 18–88 changed lines), and differ in which subtask. MILESTONE
-vs. BATCH only answers "a pause partway vs. a review at the end": there the place and the amount of code (one subtask
-vs. all four, 162–392 lines) change together. Both stay planned and are reported; a difference against BATCH alone does
-not show that the milestone is the better place.
-
-### H1 (primary): understanding of the feature
-
-> After a pause at the milestone, people answer the understanding items of the feature more often correctly than
-> after a review at the end (H1a) or a pause elsewhere (H1b).
-
-Item level, all five items, binomial (logit):
-
-```
-correct ~ regime + position + (1 | participant) + (1 | feature) + (1 | feature:item)
-```
-
-`regimeBATCH` and `regimeNON_MILESTONE` are the two contrasts. Reported as odds ratios with 95 % CIs and as shares
-correct.
-
-**Sensitivity: without the flaw item.** BATCH asks its behaviour question about the flaw subtask, and in some features
-that question is close to the flaw item asked later (US2, US4, US6 kept theirs; `docs/stimuli.md`). The same
-model without the flaw items (four per trial) shows whether H1 depends on that practice.
-
-**Sensitivity: without adapted items.** Where the code as played did something no option said, that outcome replaced a
-wrong option (`uK_adapted`). The same model without those items.
-
-**Sensitivity: beyond the paused step.** MILESTONE pauses after the step that decides 14 of the 30 items,
-NON_MILESTONE after one that decides 10 on average (`uK_step`). A pause, with its behaviour question, may help the
-items about the step it follows whatever that step is, so H1b could come from where the items lie alone. On the two
-pause regimes only:
-
-```
-correct ~ regime + reviewed + position + (1 | participant) + (1 | feature) + (1 | feature:item)
-```
-
-`reviewed` is 1 when the pause followed the item's step. The regime coefficient is H1b beyond that; reported next to
-H1b, not Holm-corrected.
-
-**Equivalence.** The smallest difference that matters is 5 points of share correct (`SESOI_POINTS` in `analyze.R`),
-fixed before data. For each H1 contrast, two one-sided tests: the contrast is equivalent when its 90 % CI lies within
-±5 points, turned into log-odds at MILESTONE's share correct for a typical participant and item (the model's
-intercept). A non-significant H1b is read as "no difference that matters" only if it is equivalent, otherwise as
-inconclusive. At N = 24–36 the test cannot succeed (§5), so in practice it marks a null H1b as inconclusive.
-
-What can dilute H1: every regime ends with a final look at the whole feature (without a decision), and a NON_MILESTONE
-pause can show the code of the dependency item (usually written after the milestone), which a MILESTONE pause never
-shows. H1 then rests on the milestone pause
-helping beyond the code it shows.
-
-### H2: understanding of the milestone
-
-> After a pause at the milestone, people answer the milestone item (how the milestone settled the case the story
-> leaves open) more often correctly than after a review at the end (H2a) or a pause elsewhere (H2b).
-
-Planned like H1, on the same items:
+**One model for all three question types:**
 
 ```
 correct ~ regime * item_type + position + (1 | participant) + (1 | feature) + (1 | feature:item)
 ```
 
-`item_type` is milestone / other, with milestone as reference. Then `regimeBATCH` and `regimeNON_MILESTONE` are the
-two contrasts on milestone items. H2 is the reason for H1: the milestone's decision is what a pause there shows and a
-review elsewhere does not.
+`item_type` has three levels (builds-on, critical-point, combination), refitted with each as the reference level. The
+`regime` terms with that reference are the question type's two contrasts. The hypotheses below say how each refit is
+read.
 
-**Exploratory: the milestone, or just having looked at it?** A pause also helps an item about the paused subtask
-when that subtask is not the milestone (NON_MILESTONE). An item's subtask is the one whose code decides its answer
-(`uK_step`). `correct ~ reviewed * item_type + …` separates the "reviewed this subtask" effect from the "milestone"
-effect, on the items of the two pause regimes: BATCH has no pause, and its items would count as not reviewed although
-its review showed every step.
+**What the two contrasts say.** MILESTONE vs. NON_MILESTONE asks whether the pause right after the decision, before the
+code that builds on it, matters or any small pause does: both pause once, partway, after one step of similar size (29–63
+vs. 18–88 changed lines), and differ in whether that step is the critical point. MILESTONE vs. BATCH asks whether
+targeting the critical point beats the status quo, a review of everything at the end: there the place and the amount
+of code (one step vs. all four, 162–392 lines) change together, which is the situation the study starts from (much
+code at the end). Both stay planned and are reported.
 
-**Exploratory: what builds on the milestone.** The dependency item asks what later code relies on in the milestone's
-decision. The code that decides its answer is usually written after the milestone, so a NON_MILESTONE pause after that
-subtask shows it, and a MILESTONE pause cannot. Reported as shares correct per regime and role, and as
-`correct ~ regime + position + (1 | participant) + (1 | feature)` on the dependency items alone.
+### H1 (primary): the builds-on question
 
-### H3 (secondary): fault detection
+> After a pause at the critical point, people answer the builds-on question (what later code makes of the
+> critical-point decision) more often correctly than after a review at the end (H1a) or a pause elsewhere (H1b).
 
-> At a milestone pause, people tell flawed from correct code better than in the other regimes.
+With builds-on as the reference level of `item_type`, `regimeBATCH` and `regimeNON_MILESTONE` are the two contrasts;
+Holm within H1. Reported as odds ratios with 95 % CIs and as shares correct; the result is reported as the size of the
+gap, not only whether it is significant.
 
-Signal detection as a probit model on the initial decision (before the behaviour question):
+**Why it is a fair test.** In all six features the builds-on question asks about code written after the critical
+point, so a MILESTONE pause never shows it. A NON_MILESTONE pause shows it in 3½ of 6 features (US1 in one round,
+US3, US4, US6) and asks its pause question there. Exposure favours NON_MILESTONE, the key favours MILESTONE. If
+MILESTONE still wins, it is the place of the pause, not exposure.
+
+### H2 (prerequisite, confirmatory): the critical-point question
+
+> After a pause at the critical point, people answer the critical-point question (how the critical point settled the
+> case the user story leaves open) more often correctly than after a review at the end (H2a) or a pause elsewhere
+> (H2b).
+
+Same model with critical-point as the reference level; Holm within H2. This checks that the decision got across. The
+MILESTONE pause shows exactly the code this question asks about, so a positive H2 can be read as "shown, so known";
+H1 is the test of the key. If H2 fails, H1 cannot be read as a test of the key.
+
+**How the two questions read together:**
+
+| Critical-point question | Builds-on question | Reading |
+|---|---|---|
+| MILESTONE better | MILESTONE better | The key arrived and helped with the code after it: the place matters |
+| MILESTONE better | no difference | The key arrived but did not help; reading times in the final look show whether it was skimmed |
+| MILESTONE better | NON_MILESTONE better | Having seen the code beats knowing the key first |
+| no difference | any | The pause did not even get the decision across |
+
+**Sensitivity: without adapted questions.** Where the code as played did something no option said, that outcome
+replaced a wrong option (`uK_adapted`). The same models without those questions.
+
+### Combination question (descriptive): does the pause cost understanding elsewhere?
+
+Same model with combination as the reference level: the share correct per condition and the two contrasts as
+estimates with 95 % CIs, no test. The combination question asks how two steps work together, the risk of reading
+only the critical points (people who read only as needed miss interactions). A small difference reads as "no sign of
+a cost", never as "no cost".
+
+**Why it stays, and why without a test.** It stays in the material for two reasons. Without it, both end questions
+are about the critical point; after one or two features people would notice and look for the critical point in every
+condition, which narrows the gap H1 is to measure. And it answers the obvious objection to a targeted pause, that it
+costs understanding elsewhere. It has no test because the only test that could support "no cost", an equivalence
+test, cannot succeed at the planned N (in the simulation it never did at ±5 points).
+
+### H1, exploratory: beyond having seen the code
+
+The builds-on question can be shown by a NON_MILESTONE pause when the pause follows the step whose code answers it.
+On the two pause conditions only:
 
 ```
-reject ~ regime * flawed + flawed:flaw_position + position + (1 | participant) + (1 | feature)
+correct ~ regime + reviewed + position + (1 | participant) + (1 | feature)
 ```
 
-The `flawed` coefficient is d′ in the reference regime, `regimeX:flawed` the difference in d′; the intercept gives
-the criterion c (tendency to reject). d′ per person is not estimable (one Correct and one Flawed trial per regime).
+`reviewed` is 1 when the pause followed the step the question is about (`uK_step`). The condition coefficient is the
+key effect beyond having reviewed the code; reported next to H1, not Holm-corrected.
 
-**The flaw as played.** `flawed` is whether the code under review had the flaw at that decision (`flawAtDecision`,
-from the flaw step's behaviour question, whose answers differ between the variants): the agent may not write a flaw it
-was told to, or make the wrong decision unasked in a Correct trial. Where the flaw step was not written yet, the
-decision could not depend on it, and the assigned variant stands; trials where the code does something else
-(`unknown`) are left out. Sensitivity: the same model on the assigned variant. Reported with it, per variant: the flaw
-at the decision and in the graded code (`flawAtEnd`), and the share of trials whose open case came out as scripted
-(`openCaseAsScripted`).
+### H3 (secondary, descriptive): bug detection
 
-**Where the flaw lies relative to the pause** (`flaw_position`, from `flawStep` and `pauseStep`): in the review (the
-paused subtask, or BATCH, which shows all of them), written before the pause (in the files, not in the review), or not
-written yet. The flaw lies in the milestone in three features and in the NON_MILESTONE pause in three others, so the
-review contains it in every BATCH trial and in half of the MILESTONE and NON_MILESTONE trials:
+> At the critical point, do people tell code with the bug from code without it better than in the other conditions?
 
-| Flaw subtask at N = 30 (trials) | in the review | before the pause | not yet written |
-|---|---|---|---|
-| BATCH | 60 | – | – |
-| MILESTONE | 30 | 10 (US2) | 20 (US3, US4) |
-| NON_MILESTONE | 30 | 15 (US1 round 1, US6) | 15 (US1 round 0, US5) |
+Descriptive only, no test: d′ per condition and the differences between conditions, with 95 % CIs, from a probit
+model of the decision on `regime * flawed`, `position` and the bug's position relative to the review (`flaw_rel`: in
+the review, before the pause, not yet written), with the same random intercepts; the intercept gives the criterion c
+(with the sign reversed). d′ per person is not estimable (one feature with the bug and one without per condition).
+The decision now comes after the pause question, and the question can point to the bug: it is on the bug step in 3 of
+6 features in every condition (MILESTONE: US1, US5, US6; NON_MILESTONE and BATCH: US2, US3, US4). Also reported: the
+share of correct decisions (accept a `Correct` feature, reject a `Flawed` one) per condition and by whether the pause
+question was on the bug step (`probeStep == flawStep`).
 
-`flawed:flaw_position` takes out what could not be seen, so `regimeX:flawed` compares d′ when the flaw subtask was in
-the review. Against BATCH that still differs in the amount of code (one subtask vs. all four). Also reported: d′ per
-regime on only the trials with `flawStepReviewed`.
+**Why descriptive.** A test would promise more than these data can hold:
 
-**Exploratory.** The simulation (`analysis/scenario/power.txt`) finds the assumed d′ differences in 2–7 % of studies
-at N = 24–36, so H3 is reported as estimates with 95 % CIs and not counted as a test. Without an effect, the covariate
-keeps the false positives at the nominal 5 % (without it, MILESTONE vs. BATCH: 8–16 %).
+1. **The bug is not equally visible.** At the decision people see only the code written so far. BATCH reviews the
+   whole feature and always sees the bug; MILESTONE and NON_MILESTONE see it in half the features (in US4, MILESTONE
+   pauses after step 1 and the bug comes in step 3). A difference between conditions would mostly show whether the
+   bug could be seen, not whether the pause was in the right place.
+2. **The pause question can point to the bug.** It comes before the decision and is on the bug step in 3 of 6
+   features in every condition, different features per condition; a bug found there may have been found through the
+   question.
+3. **Too little data.** One feature with the bug and one without per person and condition; the old plan's simulation
+   found the assumed d′ differences in 2–7 % of studies at N = 24–36.
+4. **Not the study's question.** The key argument is about understanding the code that builds on the decision, not
+   about finding bugs.
+
+**The bug as played.** `flawed` is whether the code under review had the bug (`flawAtDecision`: `present`, `absent`,
+`unwritten` when its step came after the pause, `unknown`), from the bug step's question. Where its step was not
+written yet, the assigned variant stands; features where the code does something else (`unknown`) are left out.
+Reported per variant: the bug in the graded code (`flawAtEnd`) and the share of features whose critical point came
+out as scripted (`openCaseAsScripted`).
 
 ### H4 (secondary): confidence vs. correctness
 
 > A pause elsewhere raises confidence without raising understanding.
 
-Per item, overconfidence = confidence − 100 × correct. Confidence runs from 25 % to 100 % (25, 40, 55, 70, 85, 100):
-with four options per item 25 % is guessing, so someone who guesses and says so scores about 0. Linear mixed model with
-the same terms as H2 (`lmerTest`, Satterthwaite df). Also reported: mean confidence and share correct per regime × item
-type.
+Per question, overconfidence = confidence − 100 × correct. Confidence runs from 25 % to 100 % (25, 40, 55, 70, 85,
+100): with four options per question 25 % is guessing, so someone who guesses and says so scores about 0. Linear
+mixed model with the same terms as the one model (`lmerTest`, Satterthwaite df). Also reported: mean confidence and
+share correct per condition × question type.
 
-**Exploratory: calibration beyond the mean.** Overconfidence only shows the level of confidence, not whether people know
-when they have not understood something. Per regime: the Brier score and the resolution (AUROC of confidence for a
-correct answer, pooled over people).
-
-### H5 (secondary): reversals
-
-Share of trials whose decision changed after the behaviour question, per regime × variant. A logistic mixed model
-(`decisionReversed ~ regime + (1 | participant)`) only with at least 10 reversals in total; otherwise descriptive.
+**Exploratory: calibration beyond the mean.** Overconfidence only shows the level of confidence, not whether people
+know when they have not understood something. Per condition: the Brier score and the resolution (AUROC of confidence
+for a correct answer, pooled over people).
 
 ### Descriptive
 
-Time before the decision (`stage1DwellMs`) and for the final review (`finalReviewMs`, medians), mental effort (Paas
-1–9), the three statements about each feature's review (`pauseTiming`, `pauseHelped`, `pauseDisrupted`, 1–7; means
-per regime), share of correct final decisions, the preference from the post-survey (which of the two ways of working, and how strongly). No tests.
+**Manipulation check: was the code read?** Per condition: time in the review at the pause until the decision
+(`stage1DwellMs`, also per 100 changed lines), time in the changes view then and in the final look, time for the
+final look (`finalReviewMs`), and the share of reviews with no hunk on screen. The final look is where the code after
+the pause is read, so it is the main check for H1: the key can only help if that code is read. Not a reason to
+exclude a feature: reading time depends on the condition.
+
+Also: the pause question share correct per condition (descriptive), mental effort (Paas 1–9), "The agent stopped for
+my review at a good moment" (`pauseTiming`, 1–7, mean per condition: whether people perceive the critical point as the
+better moment), the share of correct decisions, and from the post-survey the preference (which of the two ways of
+working, and how strongly) and, per way of working, "helped me understand the code" and "interrupted my work" (1–7).
+No tests.
 
 ## 4. Covariates and robustness
 
@@ -216,19 +220,28 @@ feature variance rests on six features; they are reported, not a reason to chang
 
 ## 5. Power
 
+Low power at N ≈ 30 is accepted as a limitation of the master's thesis (agreed with the supervisor).
+
 Estimated by simulation (`analysis/power.R`, results in `analysis/scenario/power.txt`): many fictitious studies on the
-real design, each analysed exactly as above. With an assumed +9 / +7 points on all items (MILESTONE vs. BATCH /
-NON_MILESTONE) and +16 on the milestone item, N = 30 finds H1a in 67 %, H1b in 51 %, H2 in about 45 % of studies;
-N = 36 in 78 %, 57 % and about 57 %; N = 24 in 51 %, 38 % and about 35 %. 80 % power for H1b needs about +12 points, for H2 about +24. The assumptions are
-guesses until the pilot; rerun with its variances.
+real design, each analysed exactly as above (250 per scenario and N; `Rscript analysis/power.R 250 24,30,36`).
+Assumed, in log-odds: the key adds 0.4 to the builds-on question at MILESTONE (H1), the decision 0.3 to the
+critical-point question beyond the 0.3 that any pause adds to the question about the step it follows (H2). At N = 30:
 
-**Where the items lie.** In the scenario `reviewed only` a pause helps the items about the step it follows (+0.3
-log-odds) and the milestone nothing beyond that. There H1b comes out significant in 2–6 % of studies (N = 24–36), so
-the placement of the items barely inflates it; H1a and H2 (both contrasts) in 6–11 %. H1b beyond the paused step has
-43 % power at N = 30 (medium), and 4–8 % false positives.
+| Key effect on the builds-on question | H1a M vs. B | H1b M vs. N | both |
+|---|---|---|---|
+| none | 2 % | 1 % | 1 % |
+| 0.25 | 4 % | 3 % | 1 % |
+| 0.4 (assumed) | 8 % | 6 % | 2 % |
+| 0.6 | 22 % | 13 % | 10 % |
+| 0.8 (what the old plan assumed for the critical-point question) | 36 % | 20 % | 16 % |
+| none, only having seen the code helps | 2 % | 3 % | 1 % |
 
-**Equivalence.** The equivalence test (±5 points) succeeds in none of the simulated studies at N = 24–36, not even
-without any effect: the 90 % CI of H1b spans about ±0.3 log-odds (about ±7 points), wider than the bounds. A
-non-significant H1b therefore stays inconclusive at this N; the test keeps it from being read as "no effect".
-Showing equivalence at ±5 points would take roughly five times as many participants (from the width of the CI, not
-simulated).
+H2 has about 20–30 % per contrast at N = 30 under the assumed effects. At N = 36 every value rises by a few points.
+H1b is the hardest contrast by design: in 3½ of 6 features NON_MILESTONE's pause shows the code the builds-on
+question asks about, which works against MILESTONE. The false-positive rate stays at or below 5 % without an effect.
+At the planned N, H1 therefore detects only a key effect much larger than assumed; a null is inconclusive. The
+assumptions are guesses until the pilot.
+
+**The combination question** has no test and so no power. An equivalence test at ±5 points, simulated earlier,
+succeeded in 0 % of studies in every scenario: its 90 % CI is wider than the bounds at this N. Showing "no cost" would
+take many more participants; the combination question is therefore reported as estimates only (§3).

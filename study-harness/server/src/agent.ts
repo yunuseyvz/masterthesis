@@ -19,7 +19,8 @@ export interface AgentHost {
 export interface OpencodeOptions {
   bin: string;
   port: number;
-  live: { url: string; model: string; checkpointUrl: string };
+  // checkpointUrl: absent in an unscripted run, which has no review tool and no pause
+  live: { url: string; model: string; checkpointUrl?: string };
   home: string;
   sandbox: SandboxOptions;
   log: (type: string, data: unknown) => void;
@@ -46,7 +47,13 @@ export class OpencodeHost implements AgentHost {
     // the plan agent allows questions, so deny per agent too
     const permissions = [
       { action: "question", resource: "*", effect: "deny" },
-      { action: CHECKPOINT_TOOL, resource: "*", effect: "allow" },
+      ...(live.checkpointUrl
+        ? [{ action: CHECKPOINT_TOOL, resource: "*", effect: "allow" }]
+        : // a free run does not need the web, and its provider permission form would block the run
+          [
+            { action: "websearch", resource: "*", effect: "deny" },
+            { action: "webfetch", resource: "*", effect: "deny" },
+          ]),
     ];
     fs.writeFileSync(
       path.join(config, "opencode.jsonc"),
@@ -57,7 +64,7 @@ export class OpencodeHost implements AgentHost {
           permissions,
           agents: { plan: { permissions }, build: { permissions } },
           // direct tool, not via Code Mode; a held call may wait as long as a review takes
-          mcp: { servers: { review: { type: "remote", url: live.checkpointUrl, oauth: false, codemode: false, timeout: { execution: 4 * 60 * 60 * 1000 } } } },
+          mcp: live.checkpointUrl ? { servers: { review: { type: "remote", url: live.checkpointUrl, oauth: false, codemode: false, timeout: { execution: 4 * 60 * 60 * 1000 } } } } : undefined,
         },
         null,
         2,

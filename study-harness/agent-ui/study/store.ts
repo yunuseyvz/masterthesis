@@ -6,11 +6,11 @@ export type StudyPhase =
   | "plan"
   | "working"
   | "stage1"
-  | "stage2"
   | "feedback"
   | "reviewing"
   | "understanding"
   | "ready"
+  | "break"
   | "postsurvey"
   | "debrief"
   | "finished"
@@ -28,16 +28,19 @@ export interface StudyView {
   externalConsent?: boolean
   // the session ended in an earlier run of the pod (restarted by the platform)
   earlier?: boolean
+  // the participant ended the study themselves (help window)
+  withdrawn?: boolean
   completionUrl?: string
+  // after withdrawing: Conditioner's page that ends the run and opens the compensation form
+  withdrawUrl?: string
   story?: { title: string; brief: string; project: string }
   agentSessionId?: string
   finished?: boolean
-  initialDecision?: "accept" | "reject"
   probe?: { question: string; options: string[] }
   understanding?: { items: { question: string; options: string[] }[] }
 }
 
-export const AGENT_PHASES: StudyPhase[] = ["plan", "working", "stage1", "stage2", "feedback", "reviewing"]
+export const AGENT_PHASES: StudyPhase[] = ["plan", "working", "stage1", "feedback", "reviewing"]
 
 // Block opencode's notification-permission popup; its completion sound stays.
 if (typeof Notification !== "undefined") {
@@ -93,7 +96,7 @@ export function load() {
 export async function act(action: Record<string, unknown>) {
   if (busy()) return
   setBusy(true)
-  if (action.type === "approvePlan" || (action.type === "stage2" && !view()?.finished)) setView((v) => v && { ...v, phase: "working" })
+  if (action.type === "approvePlan" || (action.type === "stage1" && !view()?.finished)) setView((v) => v && { ...v, phase: "working" })
   try {
     setView(await call<StudyView>("action", action))
   } catch (e) {
@@ -116,6 +119,20 @@ export async function finish() {
   // Behind a study platform: back to it, which records the completion.
   const completion = view()?.completionUrl
   if (completion && !error()) location.assign(completion)
+}
+
+// Ends the study at the participant's request (help window, after a confirmation); the server keeps the data so far.
+export async function withdraw() {
+  setBusy(true)
+  try {
+    setView(await call<StudyView>("withdraw", {}))
+  } catch (e) {
+    // The server may shut down right after answering.
+    if (!(e instanceof TypeError)) setError(String(e))
+    else setView((v) => v && { ...v, phase: "abandoned", withdrawn: true })
+  } finally {
+    setBusy(false)
+  }
 }
 
 export const composerOpen = () => view()?.phase === "feedback"

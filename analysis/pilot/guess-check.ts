@@ -1,12 +1,14 @@
 // The guessing check of the pilot: the understanding questions without the code. A person
-// sees what every participant sees before the agent writes anything (the story and the public plan) and answers all
-// questions; whatever they get right above the 25 % chance level is answerable without having understood the code.
+// sees what every participant sees before the agent writes anything (the story and the public plan) and answers the
+// three questions per story; whatever they get right above the 25 % chance level is answerable without having
+// understood the code.
 //
 // Usage: npx tsx analysis/pilot/guess-check.ts sheet SEED > sheet.md          the questionnaire, options in a seeded order
 //        npx tsx analysis/pilot/guess-check.ts grade SEED:answers.txt ...      per person their sheet's seed and answers,
-//                                                                         lines "US1 1 B"
-// Grading uses the reference answer of the Correct variant; the flaw item is also shown against the Flawed one. The
-// key of the emergent item depends on what the agent decides, so its reference answer is only one of the plausible ones.
+//                                                                         lines "US1 1 B"; items 1-3 in
+//                                                                         trial.json order
+// Grading uses the reference answer of the Correct variant and writes analysis/pilot/expectation.csv (or the path in
+// EXPECTATION_CSV): per item, what people chose without the code.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,12 +24,14 @@ const [mode, ...args] = process.argv.slice(2);
 if (!(mode === "sheet" || mode === "grade") || args.length === 0 || (mode === "grade" && !args.every((a) => /^\d+:./.test(a))))
   throw new Error("usage: guess-check.ts sheet SEED | grade SEED:answers.txt ...");
 
-// Displayed option order per story and item, drawn from the seed in story order.
+// Displayed option order per story and item, drawn from the seed in story order. `defined` is the item's 1-based index
+// in trial.json, which is what expectation.csv counts.
 const makeSheet = (seed: string) => {
   const rng = makeRng(parseSeed(seed));
   return STORIES.map((id) => {
     const story = loadStory(id);
-    return { id, story, items: story.def.understanding.items.map((it) => ({ ...it, order: shuffle([0, 1, 2, 3], rng) })) };
+    const items = story.def.understanding.items.map((it, k) => ({ ...it, defined: k + 1, order: shuffle([0, 1, 2, 3], rng) }));
+    return { id, story, items };
   });
 };
 
@@ -51,7 +55,7 @@ if (mode === "sheet") {
   }
   console.log(out.join("\n"));
 } else {
-  type Row = { id: string; k: number; role: string; right: boolean; rightFlawed: boolean };
+  type Row = { id: string; k: number; role: string; picked: number; right: boolean };
   const sheet = makeSheet("0"); // questions and keys, the same for every seed
   const people = args.map((arg) => {
     const [seed, f] = [arg.slice(0, arg.indexOf(":")), arg.slice(arg.indexOf(":") + 1)];
@@ -66,7 +70,7 @@ if (mode === "sheet") {
         const shown = answers.get(`${s.id} ${k + 1}`);
         if (shown === undefined) throw new Error(`${f}: no answer for ${s.id} ${k + 1}`);
         const picked = it.order[shown]!;
-        return { id: s.id, k: k + 1, role: it.role, right: picked === it.correct.Correct, rightFlawed: picked === it.correct.Flawed };
+        return { id: s.id, k: k + 1, role: it.role, picked, right: picked === it.correct.Correct };
       }),
     );
     return { file: path.basename(f), rows };
@@ -89,13 +93,25 @@ if (mode === "sheet") {
   for (const p of people) console.log(`  ${p.file}: ${share(p.rows)}`);
   console.log("\nBy role:");
   for (const role of [...new Set(all.map((r) => r.role))]) console.log(`  ${role.padEnd(10)} ${share(all.filter((r) => r.role === role))}`);
-  console.log("\nBy item (✓ right, · wrong; flaw item: Correct key / Flawed key). Flagged: right for everyone.");
+
+  // Canonical option counts (0-3) per item, and the expectation file.
+  console.log("\nBy item (✓ right, · wrong; A-D are option indices 0-3 in trial.json, after unshuffling). Flagged: right for everyone.");
+  const expectation = ["story,item,role,expected,share,n"];
   for (const s of sheet)
     s.items.forEach((it, k) => {
       const rs = people.map((p) => p.rows.find((r) => r.id === s.id && r.k === k + 1)!);
       const marks = rs.map((r) => (r.right ? "✓" : "·")).join("");
-      const flawed = it.role === "flaw" ? ` / ${rs.map((r) => (r.rightFlawed ? "✓" : "·")).join("")}` : "";
+      const counts = [0, 1, 2, 3].map((o) => rs.filter((r) => r.picked === o).length);
       const flag = rs.every((r) => r.right) ? "  ← check: answerable without the code" : "";
-      console.log(`  ${s.id} ${k + 1} ${it.role.padEnd(10)} ${marks}${flawed}${flag}`);
+      console.log(`  ${s.id} ${k + 1} ${it.role.padEnd(10)} ${marks}  A:${counts[0]} B:${counts[1]} C:${counts[2]} D:${counts[3]}${flag}`);
+      const n = rs.length;
+      const max = Math.max(...counts);
+      const top = counts.flatMap((count, o) => (count === max ? [o] : []));
+      const expected = top.length === 1 ? String(top[0]) : ""; // a tie leaves the expected option empty
+      expectation.push([s.id, String(it.defined), it.role, expected, n ? (max / n).toFixed(3) : "", String(n)].join(","));
     });
+  const outPath = path.resolve(process.env.EXPECTATION_CSV ?? path.join(root, "analysis/pilot/expectation.csv"));
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(outPath, expectation.join("\n") + "\n");
+  console.log(`\nWrote ${outPath}`);
 }

@@ -54,10 +54,18 @@ describe.each(ALL)("trial %s", (id) => {
     const probeQuestions = story.def.probes.map((p) => p.question);
     for (const it of items) {
       expect(new Set(it.options).size).toBe(4);
-      expect(probeQuestions).not.toContain(it.question); // the understanding items must not repeat a stage-2 question
+      expect(probeQuestions).not.toContain(it.question); // the understanding items must not repeat a pause question
     }
-    // exactly the flaw item depends on the defect
-    if (flawedDiffers) for (const it of items) expect(it.correct.Correct !== it.correct.Flawed, `${it.role} item`).toBe(it.role === "flaw");
+    // no understanding item depends on the defect: that is the flaw check's job
+    for (const it of items) expect(it.correct.Correct, `${it.role} item`).toBe(it.correct.Flawed);
+  });
+
+  it("the flaw check prints each variant's expected outcome on the finished code, and they differ", async () => {
+    const check = story.def.flawCheck;
+    if (!flawedDiffers) return expect(check).toBeUndefined();
+    expect(check).toBeDefined();
+    expect(check!.expected.Correct).not.toBe(check!.expected.Flawed);
+    for (const v of ["Correct", "Flawed"] as const) expect(await runProbe(ref.workspaceAt(v, 4), story.flawCheckScript()!), v).toBe(check!.expected[v]);
   });
 
   it("understanding answers are what the code does, in both variants (verified by running it)", async () => {
@@ -165,10 +173,35 @@ describe("milestone and flaw position", () => {
     expect(flawPaused("NON_MILESTONE")).toEqual(["US2", "US3", "US4"]);
   });
 
-  it("BATCH asks about the flaw step; a pause asks about the step it follows", () => {
+  // The milestone criterion, checked on the reference code instead of by a second rater: later code builds on the
+  // milestone (tests do not count), and at the pause nothing does yet. That the story leaves the case open is the
+  // guessing check's part (analysis/pilot/guess-check.ts).
+  it("later code builds on the milestone, and at the pause no code does yet", () => {
+    const code = (f: string) => /\.tsx?$/.test(f) && !f.startsWith("test/");
+    const noExt = (f: string) => f.replace(/\.(tsx?|js)$/, "");
+    const importsOf = (file: string, src: string) =>
+      [...src.matchAll(/from\s+["'](\.[^"']+)["']/g)].map((m) => noExt(path.posix.join(path.posix.dirname(file), m[1]!)));
     for (const s of measured) {
-      expect(s.probeFor("BATCH", 4).step).toBe(s.flawStep);
-      for (const n of [1, 2, 3]) expect(s.probeFor("NON_MILESTONE", n).step).toBe(n);
+      const ref = loadReference(s);
+      const m = s.milestoneStep;
+      const own = new Set(ref.diff("Correct", m, m).map((d) => d.path).filter(code).map(noExt));
+      expect(own.size, s.def.id).toBeGreaterThan(0);
+      const usesMilestone = (ws: Map<string, string>, f: string) => !own.has(noExt(f)) && code(f) && importsOf(f, ws.get(f)!).some((i) => own.has(i));
+      const end = ref.workspaceAt("Correct", 4);
+      const later = [...new Set(ref.diff("Correct", m + 1, 4).map((d) => d.path))];
+      expect(later.filter((f) => usesMilestone(end, f)), `${s.def.id}: later code calling the milestone`).not.toEqual([]);
+      const atPause = ref.workspaceAt("Correct", m);
+      expect([...atPause.keys()].filter((f) => usesMilestone(atPause, f)), `${s.def.id}: code calling the milestone at the pause`).toEqual([]);
     }
+  });
+
+  it("a pause asks about the step it follows; BATCH asks NON_MILESTONE's question, never the milestone step's", () => {
+    for (const s of measured)
+      for (const draw of [0, 1]) {
+        expect(s.probeFor("MILESTONE", draw).step).toBe(s.milestoneStep);
+        expect(s.probeFor("NON_MILESTONE", draw).step).toBe(s.pauseStep("NON_MILESTONE", draw));
+        expect(s.probeFor("BATCH", draw).step).toBe(s.pauseStep("NON_MILESTONE", draw));
+        expect(s.probeFor("BATCH", draw).step).not.toBe(s.milestoneStep);
+      }
   });
 });

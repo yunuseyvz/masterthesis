@@ -104,8 +104,7 @@ try {
     await act({ type: "approvePlan" });
     await phase("stage1");
     console.log(`   plan/build -> stage1 in ${((Date.now() - approved) / 1000).toFixed(0)} s`);
-    await act({ type: "stage1", decision: i === REJECT_AT ? "reject" : "accept" });
-    const afterDecision = await act({ type: "stage2", probeAnswer: 0, final: "confirm" });
+    const afterDecision = await act({ type: "stage1", probeAnswer: 0, decision: i === REJECT_AT ? "reject" : "accept" });
     if (afterDecision.phase === "feedback") {
       console.log("   rejected; the agent asked what to change");
       await study.composerMessage(`/api/session/${afterDecision.agentSessionId}/prompt`, JSON.stringify({ text: "coc" }));
@@ -113,16 +112,22 @@ try {
     await phase("reviewing");
     await act({ type: "reviewed" });
     await phase("understanding");
-    await act({ type: "understanding", answers: [0, 0, 0, 0, 0], confidences: [55, 55, 55, 55, 55], paas: 5, review: { timing: 4, helped: 4, disrupted: 4 }, itemMs: [1000, 1000, 1000, 1000, 1000], answerChanges: [0, 0, 0, 0, 0] });
+    const n = study.view().understanding!.items.length;
+    const each = <T,>(v: T) => Array.from({ length: n }, () => v);
+    await act({ type: "understanding", answers: each(0), confidences: each(55), paas: 5, pauseTiming: 4, itemMs: each(1000), answerChanges: each(0) });
     if (i === 0) {
       await phase("ready");
       await act({ type: "continue" });
+    }
+    if (i === 3) {
+      await phase("break");
+      await act({ type: "resume" });
     }
     if (i < 6) await phase("plan");
   }
 
   await phase("postsurvey");
-  await act({ type: "postsurvey", ranking: ["PAUSE", "END"], strength: 2, comment: "mechanical run" });
+  await act({ type: "postsurvey", ranking: ["PAUSE", "END"], strength: 2, comment: "mechanical run", statements: { PAUSE: { helped: 4, disrupted: 4 }, END: { helped: 4, disrupted: 4 } } });
   await phase("debrief");
   const bundle = study.finish();
   writeBundle(exportDir, bundle);
@@ -134,8 +139,8 @@ try {
     variant: t.variant,
     pauseStep: t.pauseStep,
     flawStepReviewed: t.flawStepReviewed,
-    initialDecision: t.initialDecision,
-    finalDecision: t.finalDecision,
+    probeStep: t.probeStep,
+    decision: t.decision,
     featureComplete: t.featureComplete,
     pauseStepForced: t.pauseStepForced,
     flawAtDecision: t.flawAtDecision,

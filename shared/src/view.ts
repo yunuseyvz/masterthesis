@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { Confidence, Style, UNDERSTANDING_ITEMS, type Decision } from "./schema.js";
+import { Confidence, Style, UNDERSTANDING_ITEMS } from "./schema.js";
 
 export type Phase =
-  | "presurvey" | "intro" | "plan" | "working" | "stage1" | "stage2" | "feedback" | "reviewing" | "understanding" | "ready" | "postsurvey" | "debrief" | "finished" | "abandoned";
+  | "presurvey" | "intro" | "plan" | "working" | "stage1" | "feedback" | "reviewing" | "understanding" | "ready" | "break" | "postsurvey" | "debrief" | "finished" | "abandoned";
 
 export const Presence = z.object({
   inputAgoMs: z.number().int().min(0).max(24 * 60 * 60 * 1000),
@@ -22,12 +22,13 @@ export interface ViewState {
   externalConsent?: boolean;
   // the session ended in an earlier run of the pod; this one only shows that end
   earlier?: boolean;
+  // the participant ended the study themselves (help window)
+  withdrawn?: boolean;
   debugTag?: string;
   sessions: { trial: number; title: string; project: string }[];
   story?: { title: string; brief: string; project: string };
   agentSessionId?: string;
   finished?: boolean;
-  initialDecision?: Decision;
   probe?: { question: string; options: string[] };
   understanding?: { items: { question: string; options: string[] }[] };
 }
@@ -47,6 +48,8 @@ export const Action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("begin") }),
   // from the "You're ready" page after the practice to the first measured feature
   z.object({ type: z.literal("continue") }),
+  // from the short break halfway through to the next feature
+  z.object({ type: z.literal("resume") }),
   z.object({ type: z.literal("approvePlan") }),
   z.object({ type: z.literal("reviewed") }),
   z.object({
@@ -58,7 +61,13 @@ export const Action = z.discriminatedUnion("type", [
     attention: z.number().int().min(1).max(5),
     stias: z.array(z.number().int().min(1).max(7)).length(3),
   }),
-  z.object({ type: z.literal("stage1"), decision: z.enum(["accept", "reject"]) }),
+  // The review at the pause: the pause question first, then the decision.
+  z.object({
+    type: z.literal("stage1"),
+    // -1 = "I don't know"
+    probeAnswer: z.number().int().min(-1).max(3),
+    decision: z.enum(["accept", "reject"]),
+  }),
   z.object({
     type: z.literal("postsurvey"),
     // favourite first
@@ -68,19 +77,19 @@ export const Action = z.discriminatedUnion("type", [
     // the order the two were shown in, left first
     shown: z.array(Style).length(2).optional(),
     comment: z.string().max(2000).optional(),
-  }),
-  z.object({
-    type: z.literal("stage2"),
-    // -1 = "I don't know"
-    probeAnswer: z.number().int().min(-1).max(3),
-    final: z.enum(["confirm", "reverse"]),
+    // per way of working, 1-7: "helped me understand the code", "interrupted my work"
+    statements: z.object({
+      PAUSE: z.object({ helped: z.number().int().min(1).max(7), disrupted: z.number().int().min(1).max(7) }),
+      END: z.object({ helped: z.number().int().min(1).max(7), disrupted: z.number().int().min(1).max(7) }),
+    }),
   }),
   z.object({
     type: z.literal("understanding"),
     answers: z.array(z.number().int().min(0).max(3)).min(1).max(UNDERSTANDING_ITEMS),
     confidences: z.array(Confidence).min(1).max(UNDERSTANDING_ITEMS),
     paas: Scale(9),
-    review: z.object({ timing: Scale(7), helped: Scale(7), disrupted: Scale(7) }),
+    // "The agent stopped for my review at a good moment."
+    pauseTiming: Scale(7),
     itemMs: z.array(z.number().nonnegative()).min(1).max(UNDERSTANDING_ITEMS),
     answerChanges: z.array(z.number().int().nonnegative()).min(1).max(UNDERSTANDING_ITEMS),
   }),
@@ -104,5 +113,9 @@ export const UiEvent = z.discriminatedUnion("type", [
   z.object({ type: z.literal("idle"), data: z.object({ idle: z.boolean() }) }),
   z.object({ type: z.literal("chat_scroll"), data: z.object({ back: z.boolean() }) }),
   z.object({ type: z.literal("tool_expand"), data: z.object({ label: z.string().max(200) }) }),
+  // the help window (question mark, top right) opened or closed
+  z.object({ type: z.literal("info"), data: z.object({ open: z.boolean() }) }),
+  // an accessibility setting changed in the help window; text size can change reading times
+  z.object({ type: z.literal("a11y"), data: z.object({ setting: z.enum(["textSize", "contrast", "theme"]), value: z.string().max(20) }) }),
 ]);
 export type UiEvent = z.infer<typeof UiEvent>;

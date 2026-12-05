@@ -1,12 +1,13 @@
 import { z } from "zod";
 
-// Per measured feature; the practice asks fewer (its answers are not analysed).
-export const UNDERSTANDING_ITEMS = 5;
-
-// dependency is not a milestone item: the code that decides it is usually written in a later step.
-export const ItemRole = z.enum(["open-case", "dependency", "flaw", "behaviour", "interplay", "emergent"]);
+// A measured feature asks three understanding items: the critical point (open case), what later code relies on in it
+// (dependency) and how two steps work together (interplay). dependency is not a milestone item: the code that decides
+// it is usually written in a later step.
+export const ItemRole = z.enum(["open-case", "dependency", "interplay"]);
 export type ItemRole = z.infer<typeof ItemRole>;
 export const MILESTONE_ROLES: readonly ItemRole[] = ["open-case"];
+// Per measured feature; the practice asks fewer (its answers are not analysed).
+export const UNDERSTANDING_ITEMS = ItemRole.options.length;
 
 export const Regime = z.enum(["BATCH", "MILESTONE", "NON_MILESTONE"]);
 export type Regime = z.infer<typeof Regime>;
@@ -65,9 +66,8 @@ export const TrialResult = z.object({
   // Also set for Correct trials, to compare like with like.
   flawStepReviewed: z.boolean(),
   probeStep: z.number().int().min(1).max(3),
-  initialDecision: Decision,
-  finalDecision: Decision,
-  decisionReversed: z.boolean(),
+  // Made after the pause question, in the same review.
+  decision: Decision,
   reviewedLines: z.number().int().nonnegative(),
   planMs: z.number().nonnegative(),
   stage1DwellMs: z.number().nonnegative(),
@@ -83,8 +83,6 @@ export const TrialResult = z.object({
   idleMsStage1: z.number().nonnegative(),
   chatScrollBacksStage1: z.number().int().nonnegative(),
   toolExpandsStage1: z.number().int().nonnegative(),
-  terminalCommandsProbe: z.number().int().nonnegative(),
-  stage2ProbeLatencyMs: z.number().nonnegative(),
   probeAnswer: z.number().int().min(-1).max(3), // -1 = "I don't know"
   // null: the script printed no answer on the code under review, so the answer cannot be graded
   probeCorrect: z.boolean().nullable(),
@@ -96,7 +94,7 @@ export const TrialResult = z.object({
   // The flaw as played. At the first decision, in the code under review: "unwritten" when its step comes after the
   // pause; "present" in a Correct trial means the model made the wrong decision on its own. null: no flaw step.
   flawAtDecision: FlawState.nullable(),
-  // In the graded code, from the flaw item's answer: a fix after a rejection may have removed it.
+  // In the graded code, from the flaw check (flawCheck in trial.json): a fix after a rejection may have removed it.
   flawAtEnd: FlawState.nullable(),
   // The open case came out as the outline settles it; null when its item cannot be graded.
   openCaseAsScripted: z.boolean().nullable(),
@@ -122,9 +120,9 @@ export const TrialResult = z.object({
   understandingItemMs: z.array(z.number().nonnegative()).min(1).max(UNDERSTANDING_ITEMS),
   understandingAnswerChanges: z.array(z.number().int().nonnegative()).min(1).max(UNDERSTANDING_ITEMS),
   paas: z.number().int().min(1).max(9),
+  // "The agent stopped for my review at a good moment." (1-7); "helped" and "interrupted" are asked once, in the
+  // postsurvey, per way of working.
   pauseTiming: z.number().int().min(1).max(7),
-  pauseHelped: z.number().int().min(1).max(7),
-  pauseDisrupted: z.number().int().min(1).max(7),
 });
 export type TrialResult = z.infer<typeof TrialResult>;
 

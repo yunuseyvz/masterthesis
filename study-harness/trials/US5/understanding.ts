@@ -22,29 +22,6 @@ const items: (() => Promise<string> | string)[] = [
       return "Checking it throws an error";
     }
   },
-  // flaw (step 3): retrying while limited
-  () => {
-    const clock = fakeClock(0);
-    const limiter = createLimiter(clock, { limit: 3, windowMs: 1000 });
-    for (let i = 0; i < 3; i++) limiter.check("c");
-    for (let t = 100; t <= 3000; t += 100) {
-      clock.advance(100);
-      if (limiter.check("c").allowed) return t === 1000 ? "Once its oldest accepted request leaves the window" : t === 100 ? "On its very next request" : `? ${t}`;
-    }
-    return "Only after it has stopped retrying for a full window";
-  },
-  // emergent (step 3): a limit of 0
-  () => {
-    let limiter;
-    try {
-      limiter = createLimiter(fakeClock(0), { limit: 0 });
-    } catch {
-      return "Creating the limiter fails as invalid";
-    }
-    const a = limiter.check("c").allowed;
-    const b = limiter.check("c").allowed;
-    return a && !b ? "Only the first request is allowed" : !a && !b ? "Every request is rejected" : a && b ? "Every request is allowed: 0 means no limit" : "?";
-  },
   // dependency (step 4): waiting as long as Retry-After says
   async () => {
     const { rateLimited } = await import("./src/lib/ratelimit/wrap.ts");

@@ -92,6 +92,15 @@
       }
     }
   ],
+  "flawCheck": {
+    "step": 1,
+    "scenario": "An order of 2 mugs (2400 cents) gets a 100% coupon. What is the order's total?",
+    "script": "flaw-check.ts",
+    "expected": {
+      "Correct": "0",
+      "Flawed": "It is rejected as an invalid coupon"
+    }
+  },
   "understanding": {
     "script": "understanding.ts",
     "items": [
@@ -104,36 +113,6 @@
           "149",
           "149.85",
           "It throws"
-        ],
-        "correct": {
-          "Correct": 0,
-          "Flawed": 0
-        }
-      },
-      {
-        "step": 1,
-        "role": "flaw",
-        "question": "An order of 2 mugs (2400 cents) gets a 100% coupon. What is the order's total?",
-        "options": [
-          "0",
-          "It is rejected as an invalid coupon",
-          "2400",
-          "-2400"
-        ],
-        "correct": {
-          "Correct": 0,
-          "Flawed": 1
-        }
-      },
-      {
-        "step": 1,
-        "role": "emergent",
-        "question": "A percentage coupon has the value 12.5. What discount does discountFor give on 1000 cents?",
-        "options": [
-          "125",
-          "It is rejected as an invalid coupon",
-          "120",
-          "130"
         ],
         "correct": {
           "Correct": 0,

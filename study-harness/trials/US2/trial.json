@@ -91,24 +91,18 @@
       }
     }
   ],
+  "flawCheck": {
+    "step": 2,
+    "scenario": "Three payments of \"0.29\", \"4.35\" and \"1.15\" are applied to an account with a balance of 0. What is its balance in cents?",
+    "script": "flaw-check.ts",
+    "expected": {
+      "Correct": "579",
+      "Flawed": "576"
+    }
+  },
   "understanding": {
     "script": "understanding.ts",
     "items": [
-      {
-        "step": 2,
-        "role": "flaw",
-        "question": "Three payments of \"0.29\", \"4.35\" and \"1.15\" are applied to an account with a balance of 0. What is its balance in cents?",
-        "options": [
-          "579",
-          "576",
-          "580",
-          "577"
-        ],
-        "correct": {
-          "Correct": 0,
-          "Flawed": 1
-        }
-      },
       {
         "step": 3,
         "role": "open-case",
@@ -148,21 +142,6 @@
           "200: the provider stops delivering it",
           "409: rejected as a conflict",
           "400: rejected as invalid"
-        ],
-        "correct": {
-          "Correct": 0,
-          "Flawed": 0
-        }
-      },
-      {
-        "step": 4,
-        "role": "emergent",
-        "question": "The provider sends the payment endpoint an event of type \"payment.refunded\". What does the endpoint answer?",
-        "options": [
-          "400: rejected as an invalid event",
-          "200: accepted and ignored",
-          "200: the account is debited",
-          "500: it fails with a server error"
         ],
         "correct": {
           "Correct": 0,

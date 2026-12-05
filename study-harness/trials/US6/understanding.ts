@@ -30,19 +30,6 @@ const items: (() => Promise<string> | string)[] = [
     const d = discount(999, 15);
     return d === "rejected" ? "It throws" : d;
   },
-  // flaw (step 1): a 100 % coupon on an order
-  () => {
-    try {
-      return String(summarizeOrder(catalog, createOrder("o", "acc", [{ productId: "mug", quantity: 2 }]), percent(100)).totalCents);
-    } catch (err) {
-      return err instanceof ValidationError ? "It is rejected as an invalid coupon" : "? it throws";
-    }
-  },
-  // emergent (step 1): a fractional percentage
-  () => {
-    const d = discount(1000, 12.5);
-    return d === "rejected" ? "It is rejected as an invalid coupon" : d;
-  },
   // dependency (step 3): the order applies the rounded discount once, to the subtotal
   () => String(summarizeOrder(catalog, createOrder("o", "acc", [{ productId: "a", quantity: 1 }, { productId: "b", quantity: 1 }, { productId: "c", quantity: 1 }]), percent(10)).totalCents),
   // interplay (step 3): an item the catalog does not have

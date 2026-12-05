@@ -2,7 +2,7 @@
 """Plays one whole study session in a real browser against a running harness (http://localhost:5185).
 
 For a mechanical end-to-end test of the UI: it clicks through the survey (and its consent box, if shown), the
-introduction, the practice feature (closing its guide and skipping its tasks), the "ready" page and the six measured features, answers every question, submits the postsurvey and finishes. Screenshots of every question page
+introduction, the practice feature (closing its guide and skipping its tasks), the "ready" page, the six measured features and the break after the third, answers every question, submits the postsurvey and finishes. Screenshots of every question page
 go to /tmp/session-browser/. The data are not meant for analysis.
 
 Usage: python3 study-harness/scripts/play-session.py [--url http://localhost:5185] [--shots /tmp/session-browser]
@@ -106,14 +106,10 @@ def main() -> int:
             shot(f"t{trial}-review")
             if guided:
                 close_guide()
-            click("Accept")
-
-            wait_text("Before you finalize", timeout=INF)
-            if guided:
-                close_guide()
+            # the pause question first: Accept unlocks once it is answered
             page.locator("[data-slot=question-options] button, [role=radiogroup] button").first.click()
             shot(f"t{trial}-probe")
-            click("Confirm my decision")
+            click("Accept")
 
             wait_text("I've finished reviewing", timeout=INF)
             shot(f"t{trial}-final")
@@ -122,8 +118,9 @@ def main() -> int:
             click("I've finished reviewing")
 
             wait_text("Question 1 of", timeout=INF)
-            for q in range(5):
-                wait_text(f"Question {q + 1} of 5", timeout=INF)
+            n_questions = 2 if guided else 3  # the practice asks two, a measured feature three
+            for q in range(n_questions):
+                wait_text(f"Question {q + 1} of {n_questions}", timeout=INF)
                 page.locator("[data-study-option]").first.click()
                 page.get_by_role("radio", name="55%").click()
                 if q == 0:
@@ -131,7 +128,7 @@ def main() -> int:
                 click("Continue")
             wait_text("Almost done", timeout=INF)
             wait_text("How much mental effort", timeout=INF)
-            # mental effort (1-9) and the three statements about the review (1-7)
+            # mental effort (1-9) and "a good moment" (1-7)
             for scale in page.locator("[data-study-scale]").all():
                 scale.get_by_role("radio", name="5", exact=True).click()
             shot(f"t{trial}-effort")
@@ -140,13 +137,18 @@ def main() -> int:
                 wait_text("You're ready", timeout=INF)
                 shot("ready")
                 click("Start feature 1")
+            if trial == 3:
+                wait_text("take a short break", timeout=INF)
+                shot("break")
+                click("Continue with feature 4")
             print(f"  trial {trial} done", flush=True)
 
-        wait_text("Your preferences", timeout=INF)
-        options = page.locator("[data-study-options] [data-study-option]")
-        options.first.click()
-        page.wait_for_timeout(300)
-        page.locator("[data-study-options] [data-study-option]").first.click()
+        wait_text("Your preference", timeout=INF)
+        page.locator("[data-study-pref]").first.click()
+        click("Clearly")
+        # per way of working: "helped me understand" and "interrupted my work" (1-7)
+        for scale in page.locator("[data-study-scale][role=radiogroup]").all():
+            scale.get_by_role("radio", name="5", exact=True).click()
         shot("postsurvey")
         click("Submit")
 

@@ -96,6 +96,12 @@ const STEPS: Partial<Record<StudyPhase, Step[]>> = {
       above: true,
     },
     {
+      target: q('[data-study-tour="question"]'),
+      title: "One question first",
+      body: <>How does the code behave? If you're not sure, check in the terminal. Accept and Reject unlock once you have answered.</>,
+      above: true,
+    },
+    {
       target: q('[data-study-tour="decide"]'),
       title: "Decide",
       body: (
@@ -104,14 +110,6 @@ const STEPS: Partial<Record<StudyPhase, Step[]>> = {
           it. In the practice, accept.
         </>
       ),
-      above: true,
-    },
-  ],
-  stage2: [
-    {
-      target: q("[data-study-dock]"),
-      title: "One question first",
-      body: <>How does the code behave? If you're not sure, check in the terminal. Then confirm your decision or reverse it.</>,
       above: true,
     },
   ],

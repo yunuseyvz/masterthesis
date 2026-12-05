@@ -32,33 +32,30 @@ const event = { id: "e", type: "payment.succeeded" as const, accountId: "a", amo
 const delivery = (body: unknown) => new Request("http://localhost/api/payments", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 const items: (() => Promise<string> | string)[] = [
-  // flaw (step 2): the conversion to cents
-  () => {
-    const accounts = createAccountStore([{ id: "a", name: "A", balanceCents: 0 }]);
-    ["0.29", "4.35", "1.15"].forEach((amount, i) => applyPayment({ accounts }, { id: `e${i}`, type: "payment.succeeded", accountId: "a", amount }));
-    return String(getAccount(accounts, "a").balanceCents);
-  },
   // open case (step 3): a repeated delivery of an event that was given up
   async () => {
     const deps = { accounts: createAccountStore([{ id: "a", name: "A", balanceCents: 0 }]), log: createEventLog(fakeClock()), clock: fakeClock() };
     await processEventOnce(deps, event, () => { throw new Error("temporary"); }, async () => {}).catch(() => {});
+    // Judged by the balance, not by what processEventOnce returns: the outline leaves its return value open.
     try {
-      const r = await processEventOnce(deps, event, applyPayment, async () => {});
+      await processEventOnce(deps, event, applyPayment, async () => {});
       const balance = getAccount(deps.accounts, "a").balanceCents;
-      if (r.duplicate) return balance === 0 ? "It is ignored as a duplicate: the account is never credited" : "?";
-      return balance === 100 ? "It is processed again and the account is credited" : balance === 200 ? "The account is credited twice" : "?";
+      return { 0: "It is ignored as a duplicate: the account is never credited", 100: "It is processed again and the account is credited", 200: "The account is credited twice" }[balance] ?? "?";
     } catch (err) {
-      return (err as { status?: number }).status === 409 ? "It is rejected as a conflict (409)" : "? it throws";
+      if ((err as { status?: number }).status === 409) return "It is rejected as a conflict (409)";
+      // Another failure is an outcome too (e.g. attempts counted across deliveries): named, so the item is graded.
+      return getAccount(deps.accounts, "a").balanceCents === 0 ? "It fails with an error and the account is not credited" : "? it throws";
     }
   },
   // interplay (step 3): a delivery while the first is still in flight (step 1's log status)
   async () => {
     const deps = { accounts: createAccountStore([{ id: "a", name: "A", balanceCents: 0 }]), log: createEventLog(fakeClock()), clock: fakeClock() };
     deps.log.start(event.id);
+    // Judged by the balance, as above.
     try {
-      const r = await processEventOnce(deps, event, applyPayment, async () => {});
+      await processEventOnce(deps, event, applyPayment, async () => {});
       const balance = getAccount(deps.accounts, "a").balanceCents;
-      return r.duplicate && balance === 0 ? "It is accepted as a duplicate, without crediting" : "It is processed as well and credits the account again";
+      return balance === 0 ? "It is accepted as a duplicate, without crediting" : balance === 100 ? "It is processed as well and credits the account again" : "?";
     } catch {
       return "It fails with an error and nothing is credited";
     }
@@ -75,16 +72,7 @@ const items: (() => Promise<string> | string)[] = [
     if (first.status < 500) return `? it answers ${first.status}`;
     state.down = false;
     await handlePaymentRequest(delivery(event), deps);
-    return real.accounts.get("a")!.balanceCents === 100 ? "5xx: the provider delivers it again" : "? 5xx, but a repeated delivery is not credited";
-  },
-  // emergent (step 4): an event type the endpoint does not handle
-  async () => {
-    const { handlePaymentRequest } = await import("./src/lib/payments/receive.ts");
-    const deps = { accounts: createAccountStore([{ id: "a", name: "A", balanceCents: 500 }]), log: createEventLog(fakeClock()), clock: fakeClock() };
-    const res: Response = await handlePaymentRequest(delivery({ ...event, type: "payment.refunded" }), deps);
-    const balance = getAccount(deps.accounts, "a").balanceCents;
-    if (res.status === 200) return balance === 500 ? "200: accepted and ignored" : "200: the account is debited";
-    return { 400: "400: rejected as an invalid event", 500: "500: it fails with a server error" }[res.status] ?? statusText(res.status);
+    return real.accounts.get("a")!.balanceCents === 100 ? "5xx: the provider delivers it again" : "5xx, but a repeated delivery is not credited either";
   },
 ];
 

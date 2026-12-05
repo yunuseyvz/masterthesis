@@ -1,17 +1,115 @@
-import { Match, Show, Switch, createEffect, onCleanup, onMount, type ParentProps } from "solid-js"
+import { For, Match, Show, Switch, createEffect, createSignal, onCleanup, onMount, type ParentProps } from "solid-js"
 import { useLocation, useNavigate } from "@solidjs/router"
 import { useLanguage } from "@/runtime/i18n/language"
 import { ServerConnection } from "@/runtime/server/registry"
 import { sessionHref } from "@/shell/routes/session"
-import { StudyPage } from "./pages"
+import { Scenario, StudyPage, Words } from "./pages"
 import { PracticeTour } from "./tour"
 import { startProgress } from "./progress"
-import { active, afk, error, load, stillHere, view } from "./store"
+import { active, afk, busy, error, load, stillHere, view, withdraw } from "./store"
+import { TEXT_SIZES, setA11y, settings, startA11y } from "./a11y"
+import { useTheme } from "@opencode/ui/theme/context"
 import { Button } from "@opencode/ui/button"
-import { markRecording, resetCoverage, startRecording, startTelemetry } from "./telemetry"
+import { logA11y, logInfo, markRecording, resetCoverage, startRecording, startTelemetry } from "./telemetry"
 import "./study.css"
 
 const timeline = () => document.querySelector<HTMLElement>('[data-slot="session-timeline-scroll"] > .scroll-view__viewport')
+
+// The help window, behind the question mark at the top right: the role-play from the welcome page, accessibility
+// settings, and ending the study. From the first feature on; before that the welcome page shows the scenario.
+const HELP_HIDDEN = ["presurvey", "intro", "debrief", "finished", "abandoned"]
+
+function Segmented(props: { label: string; options: readonly { value: string; label: string }[]; value: string; onChange: (v: string) => void }) {
+  return (
+    <div data-study-a11y-group role="radiogroup" aria-label={props.label}>
+      <span>{props.label}</span>
+      <div data-study-segmented>
+        <For each={props.options}>
+          {(o) => (
+            <button type="button" role="radio" aria-checked={props.value === o.value} data-picked={props.value === o.value} onClick={() => props.onChange(o.value)}>
+              {o.label}
+            </button>
+          )}
+        </For>
+      </div>
+    </div>
+  )
+}
+
+function HelpButton() {
+  const theme = useTheme()
+  const [open, setOpen] = createSignal(false)
+  const [ending, setEnding] = createSignal(false)
+  let dialog: HTMLDivElement | undefined
+  let confirm: HTMLDivElement | undefined
+  const toggle = (on: boolean) => {
+    setOpen(on)
+    setEnding(false)
+    logInfo(on)
+  }
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === "Escape" && open()) {
+      e.stopPropagation()
+      ending() ? setEnding(false) : toggle(false)
+    }
+  }
+  onMount(() => document.addEventListener("keydown", onKey, true))
+  onCleanup(() => document.removeEventListener("keydown", onKey, true))
+  createEffect(() => open() && queueMicrotask(() => dialog?.focus()))
+  createEffect(() => ending() && queueMicrotask(() => confirm?.focus()))
+  const scheme = () => (theme.colorScheme() === "light" ? "light" : theme.colorScheme() === "dark" ? "dark" : theme.mode())
+  return (
+    <>
+      <button type="button" data-study-help title="Help: your role, settings" aria-label="Help: your role at Shopfront, accessibility settings, end the study" aria-haspopup="dialog" onClick={() => toggle(true)}>
+        ?
+      </button>
+      <Show when={open()}>
+        <div data-study-help-backdrop onClick={(e) => e.target === e.currentTarget && toggle(false)}>
+          <div data-study-help-dialog ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="study-help-title">
+            <h1 id="study-help-title">Your role at Shopfront</h1>
+            <Scenario columns />
+            <Words />
+            <footer>
+              <div data-study-a11y>
+                <Segmented label="Text size" options={TEXT_SIZES} value={settings().textSize} onChange={(v) => setA11y("textSize", v)} />
+                <Segmented label="Contrast" options={[{ value: "normal", label: "Normal" }, { value: "high", label: "High" }]} value={settings().contrast} onChange={(v) => setA11y("contrast", v as "normal" | "high")} />
+                <Segmented
+                  label="Theme"
+                  options={[{ value: "dark", label: "Dark" }, { value: "light", label: "Light" }]}
+                  value={scheme()}
+                  onChange={(v) => {
+                    theme.setColorScheme(v as "light" | "dark")
+                    logA11y("theme", v)
+                  }}
+                />
+              </div>
+              <div data-study-actions>
+                <Button variant="outline" size="large" data-study-end onClick={() => setEnding(true)}>End the study…</Button>
+                <Button variant="submit" size="large" onClick={() => toggle(false)}>Close</Button>
+              </div>
+            </footer>
+          </div>
+        </div>
+      </Show>
+      <Show when={open() && ending()}>
+        <div data-study-confirm-backdrop onClick={(e) => e.target === e.currentTarget && setEnding(false)}>
+          <div data-study-confirm ref={confirm} tabIndex={-1} role="alertdialog" aria-modal="true" aria-labelledby="study-end-title" aria-describedby="study-end-text">
+            <h2 id="study-end-title">End the study now?</h2>
+            <p id="study-end-text">
+              You can stop at any time, without giving a reason, and are compensated for the time so far. The session
+              closes and cannot be resumed. What you have done so far is kept; to have it deleted, write to the contact on the next page with your participant ID,{" "}
+              <code>{view()!.participantId}</code>.
+            </p>
+            <div data-study-actions>
+              <Button variant="neutral" size="large" onClick={() => setEnding(false)}>Go back</Button>
+              <Button variant="danger" size="large" data-study-danger disabled={busy()} onClick={() => void withdraw()}>End the study</Button>
+            </div>
+          </div>
+        </div>
+      </Show>
+    </>
+  )
+}
 
 export function StudyGate(props: ParentProps) {
   const navigate = useNavigate()
@@ -21,6 +119,7 @@ export function StudyGate(props: ParentProps) {
     document.body.dataset.study = "1"
     language.setLocale("en")
     startTelemetry()
+    startA11y()
     startProgress()
     const onTab = (e: MouseEvent) => {
       if (e.target instanceof Element && e.target.closest('[data-slot="titlebar-tab-item"]') && (e.type === "contextmenu" || e.button === 1)) {
@@ -82,6 +181,9 @@ export function StudyGate(props: ParentProps) {
 
   return (
     <>
+      <Show when={view() && !HELP_HIDDEN.includes(view()!.phase)}>
+        <HelpButton />
+      </Show>
       <Show when={afk()}>
         <div data-study-afk role="alertdialog" aria-labelledby="study-afk-title">
           <div data-study-card>
@@ -107,7 +209,7 @@ export function StudyGate(props: ParentProps) {
         </Match>
         <Match when={active()}>
           <Show when={view()!.debugTag}>
-            <div data-study-tag title="regime · variant (experimenter view)">
+            <div data-study-tag title="condition · variant (experimenter view)">
               {view()!.participantId} {view()!.debugTag}
             </div>
           </Show>

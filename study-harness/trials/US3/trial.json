@@ -92,6 +92,15 @@
       }
     }
   ],
+  "flawCheck": {
+    "step": 3,
+    "scenario": "A seller with a maxProducts limit of 100 has 98 products and imports 5 at once through withinLimit. What happens?",
+    "script": "flaw-check.ts",
+    "expected": {
+      "Correct": "The import is rejected (429)",
+      "Flawed": "The import runs and all 5 are added"
+    }
+  },
   "understanding": {
     "script": "understanding.ts",
     "items": [
@@ -111,21 +120,6 @@
         }
       },
       {
-        "step": 2,
-        "role": "emergent",
-        "question": "A seller's overrides contain a limit the shop does not have: { limits: { maxWidgets: 3 } }. What happens to it?",
-        "options": [
-          "It is dropped from the effective limits",
-          "It is kept in the effective limits",
-          "Resolving the configuration rejects it as invalid",
-          "It replaces maxUsers"
-        ],
-        "correct": {
-          "Correct": 0,
-          "Flawed": 0
-        }
-      },
-      {
         "step": 3,
         "role": "dependency",
         "question": "A seller has overridden maxProducts with null and already has 100 products; the shop default is 100. It adds 1 product through withinLimit. What happens?",
@@ -138,21 +132,6 @@
         "correct": {
           "Correct": 0,
           "Flawed": 0
-        }
-      },
-      {
-        "step": 3,
-        "role": "flaw",
-        "question": "A seller with a maxProducts limit of 100 has 98 products and imports 5 at once through withinLimit. What happens?",
-        "options": [
-          "The import is rejected (429)",
-          "The import runs and all 5 are added",
-          "Only 2 of the 5 products are imported",
-          "The import is rejected as invalid (400)"
-        ],
-        "correct": {
-          "Correct": 0,
-          "Flawed": 1
         }
       },
       {
