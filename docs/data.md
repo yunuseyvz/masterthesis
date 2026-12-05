@@ -42,7 +42,11 @@ is missing (`null` in the bundle, an empty cell in `trials.csv`), not wrong.
 
 ## Indirect
 
-- **Times:** plan, review at the pause until the decision, final look, per question.
+- **Times:** plan, review at the pause until the decision, final look, per question. `analysis/time-budget.ts` splits
+  each measured feature after the fact from `trial_start` to `trial_end` into plan, waiting, review (with its parts),
+  writing after a rejection, final look and end questions; the practice feature is left out. Code time there means
+  code on screen in the changes view or a file view; `changesViewMs…`, coverage, hunks and "no hunk on screen" only
+  see the changes view.
 - **Review behaviour:** changes view open, scroll coverage, files opened, hunks on screen for at least 1 s,
   terminal commands, test runs and failures, unfocused time, idle time (beyond 30 s), chat scroll-backs, tool
   expansions, clicks.
@@ -52,7 +56,9 @@ is missing (`null` in the bundle, an empty cell in `trials.csv`), not wrong.
   `stage1DwellMs` and the other `…Stage1` columns cover that whole review. The pause question is inside `stage1`; the
   `probe` window, phase `stage2` and the events `stage2_submit` and `probe_shown` no longer exist. `stage1_submit`
   carries the pause answer and the decision; `live_probe` is logged when the review opens. `probeStep` is the step
-  whose pause question was asked (BATCH: the NON_MILESTONE step).
+  whose pause question was asked (BATCH: the NON_MILESTONE step). In logs from before 05.12.2026 the decision was in
+  `stage1` and the pause question in a separate `stage2` window; the time budget counts both as the review at the
+  pause.
 - **The feature as played:** whether the code under review had the bug (`flawAtDecision`: `present`,
   `absent`, `unwritten` when its step came after the pause, `unknown`) and in the graded code (`flawAtEnd`), from the
   bug step's question and the bug check (`flawCheck` in `trial.json`); in the `Correct` variant "present" means
