@@ -802,10 +802,14 @@ button[data-study-danger]:hover {
   font-size: calc(17px * var(--study-text, 1));
   color: var(--text-strong);
 }
-[data-study-confirm] p {
+[data-study-confirm] p,
+[data-study-contacts] {
   margin: 0;
   font-size: calc(14px * var(--study-text, 1));
   line-height: 1.5;
+}
+[data-study-contacts] {
+  padding-left: 20px;
 }
 
 /* The example of how a feature is described (welcome page): the story on the left with numbered marks, what each

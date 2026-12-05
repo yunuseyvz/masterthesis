@@ -109,7 +109,8 @@ Every use of an LLM is recorded under Provenance in [stimuli.md](stimuli.md).
 Session flow: consent (Conditioner's entry page) → questionnaire → introduction → guided practice (US0) → summary page →
 three features → short break → three features → preference (which way of working, how strongly) and two statements
 per way of working → debrief. A question mark at the top right opens a help window: the scenario from the
-introduction, text size, contrast and theme, and ending the study (with a confirmation; data so far kept).
+introduction, text size, contrast and theme, the contacts (as on the consent page, with the participant ID), and
+ending the study (with a confirmation; data so far kept).
 
 | When | What |
 |---|---|
@@ -213,6 +214,7 @@ Decisions that shaped the study, with their reason. Details in the linked docume
 | 04.12.2026 | The pilot premise also covers the builds-on question: in BATCH and NON_MILESTONE it must be answered correctly below 90 % | H1 is now the primary test; if the builds-on question is almost always correct without a pause at the critical point, there is no room to detect the key |
 | 04.12.2026 | Hypotheses fixed: H1 (builds-on, primary) and H2 (critical-point, prerequisite) tested, Holm within each; H4 secondary; the combination question and H3 (bug detection) descriptive, no test; P3 removed. Bugs and six features stay | The combination question stays so the end questions do not reveal the critical point and to answer "it costs elsewhere", but its equivalence test can never succeed at this N. Bug detection is not equally visible across conditions (BATCH always sees the bug) and the pause question can point to it. P3 would end up descriptive at this N and is not needed for H1; the guessing check stays for the criterion |
 | 05.12.2026 | Time budget per feature and condition, descriptive, computed after the fact from the event logs; no harness change and no new `trials.csv` columns | The supervisor asked several times how waiting for the agent, reviewing, writing and reading code relate; the event log already records the phase boundaries and the review states |
+| 05.12.2026 | The review buttons read only "Accept" and "Reject"; the hint on where to look shows only in the practice; the help window gets a contact window (the consent page's three contacts and the participant ID) | "Reject / flag defect" pointed people at hunting bugs, which bears on bug detection (H3); after the practice the hint only repeated what people knew. Participants need a way to reach the investigators during the session |
 | 01.12.2026 | Low power at N ≈ 30 is a limitation, not a reason to redesign | Supervisor |
 | 27.11.2026 | The final look shows the whole feature in every condition | Before, the steps before a pause never appeared in the changes view. NON_MILESTONE pauses later on average (step 2.5 vs. 2.0), so 8 of 30 questions asked about code it never showed as a diff (MILESTONE: 1), and in 3.5 of 6 features the critical-point step's code itself; the comparison would have measured exposure, not the place of the pause |
 

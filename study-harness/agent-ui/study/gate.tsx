@@ -16,8 +16,15 @@ import "./study.css"
 const timeline = () => document.querySelector<HTMLElement>('[data-slot="session-timeline-scroll"] > .scroll-view__viewport')
 
 // The help window, behind the question mark at the top right: the role-play from the welcome page, accessibility
-// settings, and ending the study. From the first feature on; before that the welcome page shows the scenario.
+// settings, the contacts, and ending the study. From the first feature on; before that the welcome page shows the scenario.
 const HELP_HIDDEN = ["presurvey", "intro", "debrief", "finished", "abandoned"]
+
+// The investigators, as on the consent page (conditioner/studies/agentic-coding/consent.html).
+const CONTACTS = [
+  { name: "Yunus Emre Yavuz", mail: "yunus.yavuz@campus.lmu.de" },
+  { name: "Dr. Thomas Weber", mail: "thomas.weber@ifi.lmu.de" },
+  { name: "Isabel Wanderwitz", mail: "isabel.wanderwitz@ifi.lmu.de" },
+]
 
 function Segmented(props: { label: string; options: readonly { value: string; label: string }[]; value: string; onChange: (v: string) => void }) {
   return (
@@ -40,27 +47,31 @@ function HelpButton() {
   const theme = useTheme()
   const [open, setOpen] = createSignal(false)
   const [ending, setEnding] = createSignal(false)
+  const [contact, setContact] = createSignal(false)
   let dialog: HTMLDivElement | undefined
   let confirm: HTMLDivElement | undefined
+  let contacts: HTMLDivElement | undefined
   const toggle = (on: boolean) => {
     setOpen(on)
     setEnding(false)
+    setContact(false)
     logInfo(on)
   }
   const onKey = (e: KeyboardEvent) => {
     if (e.key === "Escape" && open()) {
       e.stopPropagation()
-      ending() ? setEnding(false) : toggle(false)
+      ending() ? setEnding(false) : contact() ? setContact(false) : toggle(false)
     }
   }
   onMount(() => document.addEventListener("keydown", onKey, true))
   onCleanup(() => document.removeEventListener("keydown", onKey, true))
   createEffect(() => open() && queueMicrotask(() => dialog?.focus()))
   createEffect(() => ending() && queueMicrotask(() => confirm?.focus()))
+  createEffect(() => contact() && queueMicrotask(() => contacts?.focus()))
   const scheme = () => (theme.colorScheme() === "light" ? "light" : theme.colorScheme() === "dark" ? "dark" : theme.mode())
   return (
     <>
-      <button type="button" data-study-help title="Help: your role, settings" aria-label="Help: your role at Shopfront, accessibility settings, end the study" aria-haspopup="dialog" onClick={() => toggle(true)}>
+      <button type="button" data-study-help title="Help: your role, settings" aria-label="Help: your role at Shopfront, accessibility settings, contact, end the study" aria-haspopup="dialog" onClick={() => toggle(true)}>
         ?
       </button>
       <Show when={open()}>
@@ -85,6 +96,7 @@ function HelpButton() {
               </div>
               <div data-study-actions>
                 <Button variant="outline" size="large" data-study-end onClick={() => setEnding(true)}>End the study…</Button>
+                <Button variant="neutral" size="large" onClick={() => setContact(true)}>Contact…</Button>
                 <Button variant="submit" size="large" onClick={() => toggle(false)}>Close</Button>
               </div>
             </footer>
@@ -103,6 +115,29 @@ function HelpButton() {
             <div data-study-actions>
               <Button variant="neutral" size="large" onClick={() => setEnding(false)}>Go back</Button>
               <Button variant="danger" size="large" data-study-danger disabled={busy()} onClick={() => void withdraw()}>End the study</Button>
+            </div>
+          </div>
+        </div>
+      </Show>
+      <Show when={open() && contact()}>
+        <div data-study-confirm-backdrop onClick={(e) => e.target === e.currentTarget && setContact(false)}>
+          <div data-study-confirm ref={contacts} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="study-contact-title">
+            <h2 id="study-contact-title">Contact</h2>
+            <p>If you have questions or concerns about the study, write to any of us (the same contacts as on the consent page):</p>
+            <ul data-study-contacts>
+              <For each={CONTACTS}>
+                {(c) => (
+                  <li>
+                    {c.name}: <a href={`mailto:${c.mail}`}>{c.mail}</a>
+                  </li>
+                )}
+              </For>
+            </ul>
+            <p>
+              Please give your participant ID, <code>{view()!.participantId}</code>.
+            </p>
+            <div data-study-actions>
+              <Button variant="submit" size="large" onClick={() => setContact(false)}>Close</Button>
             </div>
           </div>
         </div>

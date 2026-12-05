@@ -102,7 +102,7 @@ def main() -> int:
                 close_guide()
             click("Approve plan")
 
-            wait_text("Review what it wrote", timeout=INF)
+            wait_text("I don't know", timeout=INF)  # the pause question's last option; the hint shows only in the practice
             shot(f"t{trial}-review")
             if guided:
                 close_guide()

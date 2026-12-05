@@ -106,7 +106,7 @@ const STEPS: Partial<Record<StudyPhase, Step[]>> = {
       title: "Decide",
       body: (
         <>
-          <b>Accept and continue</b> if the code is fine. <b>Reject / flag defect</b> if something is wrong: the agent asks what to change, and fixes
+          <b>Accept</b> if the code is fine. <b>Reject</b> if something is wrong: the agent asks what to change, and fixes
           it. In the practice, accept.
         </>
       ),
