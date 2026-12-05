@@ -56,6 +56,32 @@ describe("live endpoint", () => {
     expect(withDrehbuch({ messages: [{ role: "user", content: "hi" }] }, "SCRIPT").messages![0]).toEqual({ role: "system", content: "SCRIPT" });
   });
 
+  it("leaves the system prompt and the model's text alone when scripted is false", async () => {
+    let system = "";
+    const upstream = http.createServer((req, res) => {
+      let raw = "";
+      req.on("data", (d) => (raw += d));
+      req.on("end", () => {
+        const body = JSON.parse(raw) as { messages: { role: string; content: string }[] };
+        system = body.messages.find((m) => m.role === "system")?.content ?? "";
+        res.writeHead(200, { "content-type": "text/event-stream" });
+        res.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: "The outline stays." }, finish_reason: "stop" }] })}\n\n`);
+        res.end("data: [DONE]\n\n");
+      });
+    });
+    await new Promise<void>((r) => upstream.listen(0, "127.0.0.1", r));
+    closers.push(() => upstream.close());
+    const live = new LiveEndpoint({ upstream: `http://127.0.0.1:${(upstream.address() as { port: number }).port}/v1`, model: "m", log: () => {} });
+    const port = await live.listen(0);
+    closers.push(() => live.close());
+    const request = "As a shopper, I want a coupon.";
+    live.load({ workspaceDir: "/w", mainThread: threadKey({ messages: [{ role: "user", content: request }], tools: [{}] }, "/w"), drehbuch: "SCRIPT", scripted: false, leaks: ["outline"] });
+    const res = await fetch(`http://127.0.0.1:${port}/v1/chat/completions`, { method: "POST", body: JSON.stringify({ model: "m", stream: true, messages: [{ role: "system", content: "base" }, { role: "user", content: request }] }) });
+    const text = await res.text();
+    expect(system).toBe("base");
+    expect(text).toContain("The outline stays.");
+  });
+
   it("forwards to the model, with the Drehbuch only in the trial's main conversation, and logs each call", async () => {
     const seen: { system: string; auth?: string }[] = [];
     const upstream = http.createServer((req, res) => {
