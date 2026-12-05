@@ -704,8 +704,16 @@ export function StudyPage() {
         <Card title="You have ended the study">
           <p>
             Thank you for your time. What you did so far is kept under your participant ID, <code>{view()!.participantId}</code>.
-            If you want it deleted, or have questions, write to <Contact /> and give that ID. You can close this window.
+            If you want it deleted, or have questions, write to <Contact /> and give that ID.
           </p>
+          <Show when={view()!.withdrawUrl} fallback={
+            <p>For your compensation for the time you took part, write to <Contact /> with that ID. You can close this window.</p>
+          }>
+            <p>You are compensated for the time you took part. Please click Continue: it opens the form for your compensation.</p>
+            <div data-study-actions>
+              <Button variant="submit" size="large" onClick={() => location.assign(view()!.withdrawUrl!)}>Continue</Button>
+            </div>
+          </Show>
         </Card>
       </Match>
       <Match when={view()!.phase === "abandoned"}>
@@ -713,15 +721,15 @@ export function StudyPage() {
           <Show when={view()!.earlier} fallback={
             <p>
               There was no activity for a long time, or the session reached its time limit, so it was closed. Thank you
-              for your time. If you have questions, write to <Contact /> and give your participant
-              ID, <code>{view()!.participantId}</code>.
+              for your time. For your compensation for the time you took part, or if you have questions, write
+              to <Contact /> and give your participant ID, <code>{view()!.participantId}</code>.
             </p>
           }>
             {/* Ended in an earlier run of the pod: by then the participant knows some of the stories. */}
             <p>
               Your session ended earlier and cannot be continued, because you have already seen some of the tasks. Thank
-              you for your time. If you have questions, write to <Contact /> and give your participant
-              ID, <code>{view()!.participantId}</code>.
+              you for your time. For your compensation for the time you took part, or if you have questions, write
+              to <Contact /> and give your participant ID, <code>{view()!.participantId}</code>.
             </p>
           </Show>
         </Card>

@@ -96,8 +96,8 @@ function HelpButton() {
           <div data-study-confirm ref={confirm} tabIndex={-1} role="alertdialog" aria-modal="true" aria-labelledby="study-end-title" aria-describedby="study-end-text">
             <h2 id="study-end-title">End the study now?</h2>
             <p id="study-end-text">
-              You can stop at any time, without giving a reason. The session closes and cannot be resumed. What you have done
-              so far is kept; to have it deleted, write to the contact on the next page with your participant ID,{" "}
+              You can stop at any time, without giving a reason, and are compensated for the time so far. The session
+              closes and cannot be resumed. What you have done so far is kept; to have it deleted, write to the contact on the next page with your participant ID,{" "}
               <code>{view()!.participantId}</code>.
             </p>
             <div data-study-actions>

@@ -38,7 +38,7 @@ is missing (`null` in the bundle, an empty cell in `trials.csv`), not wrong.
   text size (the study's own text only, not the code), contrast or theme there (`ui_a11y`: text size can change reading times).
 - **Ended by the participant:** "End the study" in the help window, after a confirmation, closes the session as
   `session_abandoned` with `reason: "withdrawn"`; the data so far are kept, and the participant is replaced like any
-  dropout.
+  dropout. Online, the end page then leads to Conditioner's compensation form (`STUDY_WITHDRAW_URL`).
 
 ## Indirect
 
@@ -94,6 +94,8 @@ above. The optional comment is free text and may contain personal data.
 
 ## Open
 
-The page recording, the key presses and the command log are the most sensitive data. Anonymised data are kept and may
-be published (for example on OSF); when the pseudonymous raw data are deleted is still to be set; the consent text names no
-date and no withdrawal after the session.
+The page recording, the key presses and the command log are the most sensitive data. The consent text follows the
+group's template (`conditioner/studies/agentic-coding/consent.html`): non-anonymised data are kept for six months from
+consent, anonymised data may be published (for example on OSF), consent can be withdrawn at any time with the
+participant ID, and stopping early keeps the compensation for the time taken part ("End the study" leads to the
+compensation form; after a timeout or a closed tab the participant writes in with the ID).

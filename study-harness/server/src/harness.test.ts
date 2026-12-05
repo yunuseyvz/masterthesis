@@ -318,6 +318,25 @@ describe("completion URL", () => {
     expect(view.completionUrl).toBe("https://example.org/__complete/s/u?k=secret");
     await app.close();
   }, 120_000);
+
+  it("gives a participant who ends the study the withdrawal URL, for the compensation, and never the completion URL", async () => {
+    const urls = { completionUrl: "https://example.org/__complete/s/u?k=secret", withdrawUrl: "https://example.org/__complete/s/u?withdrawn=1&k=other" };
+    const app = await buildApp(fakeConfig("WU", "3", 1, urls));
+    const post = async (payload: unknown) => (await app.inject({ method: "POST", url: "/_study/action", payload: payload as object })).json();
+    let view = (await app.inject({ url: "/_study/state" })).json();
+    for (let guard = 0; view.phase !== "plan" && guard < 10; guard++) {
+      expect(view.withdrawUrl, view.phase).toBeUndefined();
+      view = await post(view.phase === "intro" ? { type: "begin" } : PRESURVEY);
+    }
+    expect(view.withdrawUrl).toBeUndefined();
+    view = (await app.inject({ method: "POST", url: "/_study/withdraw" })).json();
+    expect(view).toMatchObject({ phase: "abandoned", withdrawn: true, withdrawUrl: urls.withdrawUrl });
+    expect(view.completionUrl).toBeUndefined();
+    view = (await app.inject({ url: "/_study/state" })).json();
+    expect(view).toMatchObject({ withdrawUrl: urls.withdrawUrl });
+    expect(view.completionUrl).toBeUndefined();
+    await app.close();
+  }, 60_000);
 });
 
 describe("demo mode", () => {

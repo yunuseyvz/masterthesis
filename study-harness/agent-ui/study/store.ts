@@ -31,6 +31,8 @@ export interface StudyView {
   // the participant ended the study themselves (help window)
   withdrawn?: boolean
   completionUrl?: string
+  // after withdrawing: Conditioner's page that ends the run and opens the compensation form
+  withdrawUrl?: string
   story?: { title: string; brief: string; project: string }
   agentSessionId?: string
   finished?: boolean
