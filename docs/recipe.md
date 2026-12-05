@@ -136,6 +136,10 @@ session).
    ```
 4. **Power by simulation:** `Rscript analysis/power.R 250 24,30,36` (about 40 min on 4 cores); results in
    `analysis/scenario/power.txt`. Re-run for the builds-on question as primary and the pilot's variances.
+5. **Time budget (descriptive):** `npx tsx analysis/time-budget.ts EXPORT_DIR > time-budget.csv` writes one row per
+   measured feature and prints the per-condition summary; the practice feature is left out. It reads the event logs
+   after the fact, so nothing in the harness or `trials.csv` changes. Old logs with a separate `stage2` pause question
+   are counted with both windows as the review at the pause.
 
 ## 8. Checks before the pilot
 
@@ -208,6 +212,7 @@ Decisions that shaped the study, with their reason. Details in the linked docume
 | 04.12.2026 | BATCH asks the NON_MILESTONE step's pause question, not the bug step's | Without a decision before it, nothing needs the bug step's question in BATCH; with the critical-point step's, BATCH would get the key before the final look in US1, US5 and US6, and the question would point at the bug in every feature |
 | 04.12.2026 | The pilot premise also covers the builds-on question: in BATCH and NON_MILESTONE it must be answered correctly below 90 % | H1 is now the primary test; if the builds-on question is almost always correct without a pause at the critical point, there is no room to detect the key |
 | 04.12.2026 | Hypotheses fixed: H1 (builds-on, primary) and H2 (critical-point, prerequisite) tested, Holm within each; H4 secondary; the combination question and H3 (bug detection) descriptive, no test; P3 removed. Bugs and six features stay | The combination question stays so the end questions do not reveal the critical point and to answer "it costs elsewhere", but its equivalence test can never succeed at this N. Bug detection is not equally visible across conditions (BATCH always sees the bug) and the pause question can point to it. P3 would end up descriptive at this N and is not needed for H1; the guessing check stays for the criterion |
+| 05.12.2026 | Time budget per feature and condition, descriptive, computed after the fact from the event logs; no harness change and no new `trials.csv` columns | The supervisor asked several times how waiting for the agent, reviewing, writing and reading code relate; the event log already records the phase boundaries and the review states |
 | 01.12.2026 | Low power at N ≈ 30 is a limitation, not a reason to redesign | Supervisor |
 | 27.11.2026 | The final look shows the whole feature in every condition | Before, the steps before a pause never appeared in the changes view. NON_MILESTONE pauses later on average (step 2.5 vs. 2.0), so 8 of 30 questions asked about code it never showed as a diff (MILESTONE: 1), and in 3.5 of 6 features the critical-point step's code itself; the comparison would have measured exposure, not the place of the pause |
 
