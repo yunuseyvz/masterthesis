@@ -1,7 +1,7 @@
 # Stimuli
 
 How a feature and its questions are made, so that every feature is made the same way and the thesis can say how the
-stimuli came about. The files of a feature are in `study-harness/trials/<id>/`.
+stimuli came about. The files of a feature are in `study-harness/trials/<id>/`; the seven features are at the end.
 
 ## Fixed slots
 
@@ -58,7 +58,7 @@ on the reference code (`trials.test.ts`); there is no second rater.
 the user story and its acceptance criteria and propose critical points and bugs; which critical point and which bug a
 feature gets, and that no criterion settles the critical point, is decided by hand against the step's check. From
 step 4 an LLM may supply drafts (wording, options, grading scripts, files); they are checked and adopted by hand.
-Every use is recorded under [Provenance](#provenance): model, what for, and what was adopted.
+Every use is recorded in the thesis notes: model, what for, and what was adopted.
 
 Trying a draft without touching the real `study-harness/trials` (step 6):
 
@@ -116,53 +116,21 @@ experienced person see Flawed as a bug knowing only the user story, and Correct 
 open? Does a later non-test file build on the critical point? Does the title or a step summary (`steps[].summary`,
 used as commit message) reveal a decision?
 
-## Provenance
+## Features
 
-An LLM took part in three parts: the base project, the features, and the reference code. What a feature measures (the
-slot, the critical point, the bug, the correct answers) was decided by hand, and steps 6–9 check it.
+Each measured feature exists in two variants that differ only in the bug step: **Correct** follows the user story,
+**Flawed** contains one wrong design decision that contradicts one acceptance criterion. The agent's own tests pass in
+both.
 
-| Features | By hand | With an LLM | Reference code |
-|---|---|---|---|
-| Base project (`study-harness/project/`) | Requirements (domain, size, simple structure, no setup); simplified and shortened afterwards | Claude Opus 5.5: generated the project. Prompt: [TODO: link] | – |
-| US0–US6 (as of 21.11.2026) | Idea of each feature, slots, choice of critical point and bug | Claude ([TODO: model]): wording of the user story and acceptance criteria, proposals for critical points and bugs. Prompts: [TODO: link]. DeepSeek V4.1 Flash 1017: drafts of texts and other material, checked and adopted by hand | Live runs of the agent (DeepSeek V4.1 Flash), checked by hand |
-| US1–US6, plain terms (24.11.2026) | Which terms to replace, and the new terms | Claude Opus 5.5: renamed terms and identifiers in all files under `study-harness/trials` and in the base project (SKU → product, webhook → payment notification, tenant → seller, SLA credits → outage refunds, gateway and sliding window → request wrapper and recent requests); logic, critical points, bugs and correct answers unchanged | Renamed with the rest; `npm test` passes on both variants |
-| US1–US6, options (21.11.2026) | Scenarios and correct answers unchanged | Claude Opus 5.5: rewording of 37 options in 16 end questions so the correct one no longer stands out by length or an added explanation; `understanding.ts` adjusted to print the new texts | Unchanged; `npm test` passes on both variants |
+| ID | Feature | Critical-point step | Bug step | NON_MILESTONE pause | Critical point (same in both variants) | Bug: Correct vs. Flawed |
+|---|---|---|---|---|---|---|
+| US0 | Greeting formatter (practice) | 2 | – | – | Preferred name of only spaces → first name | – |
+| US1 | Flash-sale reservation | 2 | 2 | 1 or 3 | Order 5 when 3 are left → whole order rejected, stock unchanged | Sold out: product stays at 0 → 409 vs. product deleted → 404 |
+| US2 | Payment notifications | 3 | 2 | 2 | Repeated delivery of an event that was given up → processed again | Dollars to cents: exact from the digits vs. `Math.floor(amount * 100)` |
+| US3 | Seller settings | 2 | 3 | 3 | Limit set to `null` → shop default | Bulk operation counts every item vs. counts as one |
+| US4 | Outage refunds | 1 | 3 | 3 | Duration without a unit (`"90"`) → rejected as invalid | Outage crossing the month: the part inside counts vs. skipped |
+| US5 | Request limit | 3 | 3 | 2 | Request exactly one window after the oldest → allowed | Rejected requests not counted vs. counted |
+| US6 | Coupons | 1 | 1 | 3 | Fraction of a cent → rounded to the nearest cent | 100 % coupon makes it free vs. rejected |
 
-## Open
-
-- Guessing check (step 8) and contestability check (step 9) have not run yet. The evaluation matrix (step 7) is done
-  (five rounds below).
-- Evaluation matrix (step 7), 2.12.2026, DeepSeek V4.1 Flash, every feature × variant × condition: a first round
-  (36 runs) found US2's critical-point and combination scripts misgrading every run (they read `processEventOnce`'s
-  return value, which the agent's script leaves open; now graded by the balance). The second round (72 runs, twice each)
-  after the fix: the pause was never missed, no feature was left unfinished, no step was forced, the critical point
-  always came out as the script says, the agent's tests always passed, 214 of 216 end questions matched the
-  reference answer and none needed adapted options. The bug did not land in 3 of 36 runs with the bug (US2, US3, US6;
-  the first round: once more in US2), and once a Correct run of US6 broke `summarizeOrder` (it took the order's items
-  instead of the order): 2 end questions not gradeable and the bug check unknown. The agent's text leaked a decision
-  7 times; every time the harness replaced it before it was shown. Median 2 minutes per feature for the agent.
-- Third round (96 runs; US2 and US6 four times each) after clarifying US6's `summarizeOrder` and stating US2's bug as
-  the team's decision: US6 had no problem in 24 runs. 4 runs read the study's own files outside their project (the
-  reference code and both scripts), because `live-run.ts` runs the agent without the sandbox; inside the Docker image
-  the agent's user cannot read `/app`. Without those 4: the pause was never missed, nothing was unfinished or forced,
-  the critical point always came out as scripted, 271 of 273 end questions were graded as in the reference. The bug
-  did not land in 4 of 44 runs with the bug (US1 twice, US2, US3). In one US2 run the agent counted attempts across
-  deliveries, so a repeated delivery of a given-up event fails: its critical-point and builds-on scripts print "?"
-  (not graded) instead of naming that outcome.
-- Fourth round (72 runs, twice each), with the agent isolated as in the study (`SANDBOX_UID`; one run still found an
-  old world-readable copy of the scripts in `/tmp/oldrules`, now locked): the pause was never missed, nothing was
-  unfinished or forced, the critical point always came out as scripted, the agent's tests always passed, 215 of 216
-  end questions were graded as in the reference. The bug did not land in 2 of 36 runs (US1 once; US2 once, where the
-  agent used `Math.round`; a test run before used `Math.floor` with a small correction added). The one ungraded
-  question: in US1 `checkout(store, body)` took the parsed body, not the JSON text; the script says only "validates the
-  JSON request body".
-- Fifth round (48 runs, US1 and US2 four times each, isolated) after US1's script says the body is JSON text and US2's
-  Flawed script spells out `Math.floor(Number(amount) * 100)`: all 144 end questions graded as in the reference, the
-  pause never missed, the critical point always as scripted; US2's bug landed in 12 of 12, US1's in 11 of 12 (once the
-  agent removed the sold-out product but made the lookups treat a missing product as 0, so the bug had no visible
-  effect; the bug check rightly says absent).
-- Possibly solvable without code, for the guessing check: US2 end question 3 (builds-on), US3 end question 3
-  (combination), US4 end question 3 (combination), US5 end question 2 (builds-on).
-- US5 end question 3 (combination) may depend on step 4 alone.
-- After the option rewording the correct option is never the longest and in 18 of 30 end questions the second longest;
-  left as it is until the guessing check.
+Steps marked declarative (types and constants only; never a NON_MILESTONE pause): US0 1, US2 1, US3 1, US4 2,
+US5 1, US6 2. BATCH asks the NON_MILESTONE pause step's question (US1: step 1 or 3 with the round).

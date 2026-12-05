@@ -8,7 +8,7 @@ open and later code builds on) help reviewers understand the code that builds on
 elsewhere and with one review of the whole feature at the end? The builds-on question is the primary outcome (H1);
 the critical-point question is the prerequisite (H2); the combination question is descriptive. Bug detection and
 confidence are secondary (H3, descriptive; H4). They are the analyses of those outcomes, not separate research questions.
-The argument is in [study-design.md](study-design.md).
+The argument is in [concept.md](concept.md).
 
 ## 1. Design and data
 
