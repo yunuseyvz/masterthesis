@@ -121,7 +121,8 @@ export function StudyDock() {
         <Prompt
           title={v().finished ? "The agent has finished" : "The agent paused for your review"}
           text={v().probe?.question ?? ""}
-          hint="Review what it wrote (the changes view at the top right, Files, the terminal) and answer; you can run the code to check. Then decide."
+          // Only in the practice: from the first measured feature on, people know where to look.
+          hint={v().practice ? "Review what it wrote (the changes view at the top right, Files, the terminal) and answer; you can run the code to check. Then decide." : undefined}
           footer={
             <>
               <ToolButtons />
@@ -131,10 +132,10 @@ export function StudyDock() {
                 title={locked() ? "First try the tools once (practice only)" : probe() === undefined ? "Answer the question first" : undefined}
               >
                 <Button variant="neutral" size="large" disabled={!canDecide()} onClick={() => decide("reject")}>
-                  Reject / flag defect
+                  Reject
                 </Button>
                 <Button variant="submit" size="large" disabled={!canDecide()} onClick={() => decide("accept")}>
-                  {v().finished ? "Accept" : "Accept and continue"}
+                  Accept
                 </Button>
               </div>
             </>
