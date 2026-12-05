@@ -8,7 +8,7 @@ the agent live, following the agent's script for each feature, and stops for rev
 |---|---|
 | `study-harness/` | The study harness: study server, the study build of opencode's web app, the project, the features, the Docker image |
 | `shared/` | The study's types and the session plan generator |
-| `docs/` | [The study on one page](docs/overview.md), [study design](docs/study-design.md), [analysis plan](docs/analysis-plan.md), [stimuli](docs/stimuli.md), [harness](docs/harness.md), [Conditioner fork](docs/conditioner-fork.md), [data collected](docs/data.md) |
+| `docs/` | [The study on one page](docs/concept.md), [analysis plan](docs/analysis-plan.md), [stimuli](docs/stimuli.md), [harness](docs/harness.md), [Conditioner fork](docs/conditioner-fork.md), [data collected](docs/data.md) |
 | `conditioner/` | Submodule: the [Conditioner](https://github.com/mimuc/conditioner) fork that runs the online study (`git submodule update --init`) |
 | `thesis/` | Submodule: the thesis in LaTeX ([elordin/yunus-yavuz-ma-thesis](https://github.com/elordin/yunus-yavuz-ma-thesis)) |
 | `analysis/` | The planned analysis in R (`analyze.R`), fictitious data for it (`design.ts`, `simulate.R`) and the power simulation (`power.R`); the pilot's checks (`pilot/`) |
@@ -52,10 +52,9 @@ PARTICIPANT_ID=P1 STUDY_SEED=1 STUDY_GROUP=1 EXPORT_DIR=./exports ALLOW_READABLE
 
 ## Documentation
 
-- [docs/study-design.md](docs/study-design.md): research question, why critical points, critical-point criterion,
-  conditions, hypotheses.
+- [docs/concept.md](docs/concept.md): research question, key idea, conditions, hypotheses.
 - [docs/analysis-plan.md](docs/analysis-plan.md): the planned analysis, fixed before data collection.
-- [docs/stimuli.md](docs/stimuli.md): how features and questions are made, and the provenance of the existing ones.
-- [docs/harness.md](docs/harness.md): how the harness is built, isolation, deployment.
+- [docs/stimuli.md](docs/stimuli.md): how features and questions are made, and the seven features.
+- [docs/harness.md](docs/harness.md): how the harness is built, isolation, before and during data collection, deployment.
 - [docs/conditioner-fork.md](docs/conditioner-fork.md): what the Conditioner fork adds to upstream, and why.
 - [docs/data.md](docs/data.md): what is recorded.

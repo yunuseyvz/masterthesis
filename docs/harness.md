@@ -107,6 +107,52 @@ A closed window ends the same way. Conditioner's own idle stop is only the secon
 
 `study-harness/server/src/live-run.ts` plays one feature against the real model without a participant.
 
+## Before and during data collection
+
+The analysis plan is [analysis-plan.md](analysis-plan.md); `analysis/analyze.R` implements it. Fictitious data, the
+analysis and the power simulation:
+
+```sh
+npx tsx analysis/design.ts 30 > design.csv
+Rscript analysis/simulate.R design.csv trials.csv
+Rscript analysis/analyze.R trials.csv
+Rscript analysis/power.R 250 24,30,36          # about 40 min on 4 cores; analysis/scenario/power.txt
+npx tsx analysis/time-budget.ts EXPORT_DIR > time-budget.csv
+```
+
+The time budget writes one row per measured feature and prints the per-condition summary; the practice feature is
+left out. It reads the event logs after the fact, so the harness and `trials.csv` do not change.
+
+**Checks before the pilot:**
+
+| Check | How | Passes when |
+|---|---|---|
+| Tests | `npm run typecheck`, `npm test` | no errors |
+| Evaluation matrix | `server/src/live-run.ts` several times per feature and variant | the bug is written, every question can be graded |
+| Guessing check | 6–8 people outside the sample: `npx tsx analysis/pilot/guess-check.ts sheet SEED`, then `grade SEED:answers.txt …` (writes `analysis/pilot/expectation.csv`) | overall not above chance (one-sided p < .05, as the command prints); on each critical-point question the answers do not converge on the correct option and spread over at least two of the reasonable ones |
+| Critical-point criterion | `npm test` (`trials.test.ts`: later code builds on the critical point, at the pause no code does yet) | passes; replaces a second rater, together with the guessing check |
+| Contestability | 3–5 people judge `Correct` and `Flawed` against the user story, blind | `Flawed` seen as a bug, `Correct` not |
+| Walkthrough | one whole session clicked through in a browser as a participant (`run-session.sh --demo`) | every phase works, the review shows the right code |
+
+**Pilot.** A few sessions with real people, run exactly as the study, read with
+`npx tsx analysis/pilot/pilot-check.ts EXPORT_DIR`: session length, difficulty per question and role, share correct per
+position, idle stretches per phase, and the premise check.
+
+**The premise (fixed rule):** the critical-point question and the builds-on question in BATCH and NON_MILESTONE (no
+pause at the critical point) must each be answered correctly clearly less than almost always, below 90 % overall. A
+feature whose critical-point or builds-on question everyone gets right there is too easy: rework the question or the
+critical point. At 90 % or more overall the premise is not met for this material; it must get harder before data
+collection. Also look at the reading times at the pause and in the final look.
+
+If the session is too long (median over 75 min), move "good moment" to the post-survey as well; over 90 min, decide
+with the supervisor. Change only stimuli and limits, never the hypotheses; rerun power with the pilot's baseline and
+variances only. Pilot data are not analysed with the study data.
+
+**Data collection.** Run sessions in group order (`study-harness/scripts/run-session.sh`, or online through
+Conditioner). During collection check only exclusions and technical problems (`featureComplete`, `pauseMissed`, the
+attention check), never the outcomes. Stop by schedule or participant supply, never by results. Analyse once:
+`Rscript analysis/analyze.R exports/trials.csv [excluded IDs]`.
+
 ## Changing things
 
 - **A feature:** edit the agent's script, public plan and questions, update `reference/`, run `npm test`, then check
