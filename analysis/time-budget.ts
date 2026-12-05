@@ -14,8 +14,8 @@
 // The parts of the review are exclusive. A millisecond is credited in this order: unfocused, idle, the pause question
 // (old logs only), the changes view, the terminal, a file view, other. So the parts add up to the review time. The
 // existing columns use the same signals (changes view open, idle, unfocused) but let them overlap; the budget has to
-// choose one part per millisecond. The final look is split into code on screen (changes view or file view, focused and
-// not idle) and other.
+// choose one part per millisecond. Review code is the sum of the changes view and file-view parts; the final look is
+// split into code on screen (changes view or file view, focused and not idle) and other.
 //
 // The practice feature is left out. BATCH has no pause partway: its review comes at the end, after all the building
 // time, so the whole wait for the agent is working_before_ms. After an accept the short close-out between the review and
@@ -33,6 +33,8 @@ export type StudyEvent = { t: number; type: string; data: Data };
 type BundlePlan = { participantId?: unknown; studySeed?: unknown; group?: unknown };
 
 export interface ReviewParts {
+  // code on screen in the changes view or a file view (focused, not idle), like finalCodeMs
+  codeMs: number;
   questionMs: number;
   changesViewMs: number;
   terminalMs: number;
@@ -348,6 +350,7 @@ export function budgetFromEvents(file: string, rawEvents: StudyEvent[], bundlePl
       workingAfterMs,
       reviewMs,
       review: {
+        codeMs: parts.changes + parts.files,
         questionMs: parts.question,
         changesViewMs: parts.changes,
         terminalMs: parts.terminal,
@@ -388,17 +391,17 @@ function csvCell(v: unknown) {
 const COLUMNS = [
   "participant_id", "study_seed", "harness_version", "group", "position", "story", "regime", "variant",
   "review_at_end", "decision", "total_ms", "plan_ms", "working_before_ms", "working_after_ms", "review_ms",
-  "review_question_ms", "review_changes_view_ms", "review_terminal_ms", "review_files_ms", "review_idle_ms",
-  "review_unfocused_ms", "review_other_ms", "feedback_ms", "final_ms", "final_code_ms", "final_other_ms",
-  "understanding_ms", "other_ms",
+  "review_code_ms", "review_question_ms", "review_changes_view_ms", "review_terminal_ms", "review_files_ms",
+  "review_idle_ms", "review_unfocused_ms", "review_other_ms", "feedback_ms", "final_ms", "final_code_ms",
+  "final_other_ms", "understanding_ms", "other_ms",
 ] as const;
 
 function featureRow(f: FeatureBudget): unknown[] {
   return [
     f.participantId, f.studySeed, f.harnessVersion ?? "", f.group ?? "", f.position, f.story, f.regime, f.variant,
     f.reviewAtEnd ? "yes" : "no", f.decision ?? "", f.totalMs, f.planMs, f.workingBeforeMs, f.workingAfterMs, f.reviewMs,
-    f.review.questionMs, f.review.changesViewMs, f.review.terminalMs, f.review.filesMs, f.review.idleMs,
-    f.review.unfocusedMs, f.review.otherMs, f.feedbackMs, f.finalMs, f.finalCodeMs, f.finalOtherMs,
+    f.review.codeMs, f.review.questionMs, f.review.changesViewMs, f.review.terminalMs, f.review.filesMs,
+    f.review.idleMs, f.review.unfocusedMs, f.review.otherMs, f.feedbackMs, f.finalMs, f.finalCodeMs, f.finalOtherMs,
     f.understandingMs, f.otherMs,
   ];
 }
@@ -419,7 +422,7 @@ function printFeature(f: FeatureBudget) {
   ].join(" | ");
   console.error(line);
   console.error(
-    `       review: question ${clock(review.questionMs)}, changes view ${clock(review.changesViewMs)}, terminal ${clock(review.terminalMs)}, files ${clock(review.filesMs)}, idle ${clock(review.idleMs)}, unfocused ${clock(review.unfocusedMs)}, other ${clock(review.otherMs)}` +
+    `       review: code ${clock(review.codeMs)} (changes view ${clock(review.changesViewMs)}, files ${clock(review.filesMs)}), question ${clock(review.questionMs)}, terminal ${clock(review.terminalMs)}, idle ${clock(review.idleMs)}, unfocused ${clock(review.unfocusedMs)}, other ${clock(review.otherMs)}` +
       ` | final: code ${clock(f.finalCodeMs)}, other ${clock(f.finalOtherMs)}` +
       (f.notable.length ? ` | ! ${f.notable.join("; ")}` : ""),
   );
@@ -429,17 +432,18 @@ const SEGMENTS = [
   ["plan", (f: FeatureBudget) => f.planMs],
   ["working before review", (f: FeatureBudget) => f.workingBeforeMs],
   ["review at pause", (f: FeatureBudget) => f.reviewMs],
+  ["  code (changes + file view)", (f: FeatureBudget) => f.review.codeMs],
+  ["    changes view", (f: FeatureBudget) => f.review.changesViewMs],
+  ["    files", (f: FeatureBudget) => f.review.filesMs],
   ["  pause question", (f: FeatureBudget) => f.review.questionMs],
-  ["  changes view", (f: FeatureBudget) => f.review.changesViewMs],
   ["  terminal", (f: FeatureBudget) => f.review.terminalMs],
-  ["  files", (f: FeatureBudget) => f.review.filesMs],
   ["  idle", (f: FeatureBudget) => f.review.idleMs],
   ["  unfocused", (f: FeatureBudget) => f.review.unfocusedMs],
   ["  review other", (f: FeatureBudget) => f.review.otherMs],
   ["working after review", (f: FeatureBudget) => f.workingAfterMs],
   ["writing (after reject)", (f: FeatureBudget) => f.feedbackMs],
   ["final look", (f: FeatureBudget) => f.finalMs],
-  ["  code", (f: FeatureBudget) => f.finalCodeMs],
+  ["  code (changes or file view)", (f: FeatureBudget) => f.finalCodeMs],
   ["  other", (f: FeatureBudget) => f.finalOtherMs],
   ["end questions", (f: FeatureBudget) => f.understandingMs],
   ["other", (f: FeatureBudget) => f.otherMs],
@@ -450,12 +454,12 @@ function printCondition(regime: Regime, features: FeatureBudget[]) {
   if (xs.length === 0) return;
   const note = regime === "BATCH" ? "review at the end, after all working time" : "review at the pause";
   console.error(`\n== ${regime} (${xs.length} feature${xs.length === 1 ? "" : "s"}; ${note})`);
-  console.error("  segment                    median   share of total");
+  console.error("  segment                          median   share of total");
   for (const [label, value] of SEGMENTS) {
     const ms = xs.map(value);
     const share = ms.reduce((a, b) => a + b, 0) / xs.reduce((a, f) => a + f.totalMs, 0);
     const shown = label === "review at pause" && regime === "BATCH" ? "review at end" : label;
-    console.error(`  ${shown.padEnd(26)} ${clock(median(ms)).padStart(6)}   ${pct(share).padStart(6)}`);
+    console.error(`  ${shown.padEnd(32)} ${clock(median(ms)).padStart(6)}   ${pct(share).padStart(6)}`);
   }
   const ratios = xs
     .map((f) => {
@@ -481,9 +485,10 @@ export function writeSummary(sessions: SessionBudget[]) {
   console.error(`\n=== Summary (${all.length} measured features from ${sessions.length} session${sessions.length === 1 ? "" : "s"})`);
   for (const regime of ["BATCH", "MILESTONE", "NON_MILESTONE"] as const) printCondition(regime, all);
   console.error(
-    "\nShares are of the feature's total time (trial_start to trial_end). The parts of the review are exclusive " +
+    "\nShares are of the feature's total time (trial_start to trial_end). The review parts are exclusive " +
       "(unfocused, idle, pause question, changes view, terminal, files, other, in that order), so they add up to the " +
-      "review. other_ms is the leftover: trial_start to plan_shown, the BATCH close-out after an accept, and any gap " +
+      "review; code is the sum of changes view and files, and final-look code is code on screen in either view. " +
+      "other_ms is the leftover: trial_start to plan_shown, the BATCH close-out after an accept, and any gap " +
       "between logged boundaries. BATCH has no pause partway: its whole building time is before the review at the " +
       "end; after an accept working_after_ms is 0. In current logs the pause question has no separate window, so it " +
       "is not separated from changes view/files/other.",

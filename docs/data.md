@@ -44,7 +44,9 @@ is missing (`null` in the bundle, an empty cell in `trials.csv`), not wrong.
 
 - **Times:** plan, review at the pause until the decision, final look, per question. `analysis/time-budget.ts` splits
   each measured feature after the fact from `trial_start` to `trial_end` into plan, waiting, review (with its parts),
-  writing after a rejection, final look and end questions; the practice feature is left out.
+  writing after a rejection, final look and end questions; the practice feature is left out. Code time there means
+  code on screen in the changes view or a file view; `changesViewMs…`, coverage, hunks and "no hunk on screen" only
+  see the changes view.
 - **Review behaviour:** changes view open, scroll coverage, files opened, hunks on screen for at least 1 s,
   terminal commands, test runs and failures, unfocused time, idle time (beyond 30 s), chat scroll-backs, tool
   expansions, clicks.

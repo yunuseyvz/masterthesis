@@ -197,25 +197,26 @@ for a correct answer, pooled over people).
 
 ### Descriptive
 
-**Manipulation check: was the code read?** Per condition: time in the review at the pause until the decision
-(`stage1DwellMs`, also per 100 changed lines), time in the changes view then and in the final look, time for the
-final look (`finalReviewMs`), and the share of reviews with no hunk on screen. The final look is where the code after
-the pause is read, so it is the main check for H1: the key can only help if that code is read. Not a reason to
-exclude a feature: reading time depends on the condition.
+**Manipulation check: was the code read?** Per condition, from the time budget: time in the review at the pause
+until the decision (`stage1DwellMs`, also per 100 changed lines), review code time and final-look code time, where
+code time means code on screen in the changes view or the file view, and the share of reviews with no hunk on screen.
+The hunk measures (`hunksViewed…`, coverage, "no hunk on screen") only see the changes view, so they are a lower bound
+when people read in the file view; the time budget's code time is the main check for H1: the key can only help if
+that code is read. Not a reason to exclude a feature: reading time depends on the condition.
 
 **Time budget.** Per measured feature, `analysis/time-budget.ts` splits the time from `trial_start` to `trial_end`
 into reading and approving the plan, waiting for the agent before and after the review, the review at the pause
-(changes view, terminal, files, pause question, idle, unfocused, other), writing the message after a rejection, the
-final look (code on screen vs. other) and the three end questions. It reads the event logs after the fact; the harness
-and `trials.csv` do not change and the practice feature is left out. Per condition it reports medians and shares of
-the feature time and the ratio of review time to waiting time. The segments add up to the feature's total time; a
-small `other` holds `trial_start` to `plan_shown`, the BATCH close-out after an accept and any gap between logged
-boundaries. BATCH has no pause partway: its review is at the end
-and all its building time is before that review; only a rejection after the end review gives it a working-after
-interval. The parts of the review do not
-overlap and add up to the review; idle and unfocused can therefore be smaller than the `…Stage1` columns, which count
-them independently. Logs of the old harness have the pause question in a separate `stage2` window; there it counts as
-the pause question. In current logs it is inside phase `stage1` and cannot be separated. Descriptive only, no test.
+(code in the changes view or file view, pause question, terminal, idle, unfocused, other), writing the message after a
+rejection, the final look (code on screen vs. other) and the three end questions. It reads the event logs after the
+fact; the harness and `trials.csv` do not change and the practice feature is left out. Per condition it reports
+medians and shares of the feature time and the ratio of review time to waiting time. The segments add up to the
+feature's total time; a small `other` holds `trial_start` to `plan_shown`, the BATCH close-out after an accept and
+any gap between logged boundaries. BATCH has no pause partway: its review is at the end and all its building time is
+before that review; only a rejection after the end review gives it a working-after interval. The review parts do not
+overlap and add up to the review; idle and unfocused can therefore be smaller than the `…Stage1` columns, which
+count them independently. Logs of the old harness have the pause question in a separate `stage2` window; there it
+counts as the pause question. In current logs it is inside phase `stage1` and cannot be separated. Descriptive only,
+no test.
 
 Also: the pause question share correct per condition (descriptive), mental effort (Paas 1–9), "The agent stopped for
 my review at a good moment" (`pauseTiming`, 1–7, mean per condition: whether people perceive the critical point as the

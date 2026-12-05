@@ -46,7 +46,7 @@ describe("time budget", () => {
     expect(f.workingBeforeMs).toBe(4000);
     expect(f.workingAfterMs).toBe(3000);
     expect(f.reviewMs).toBe(10000);
-    expect(f.review).toEqual({ questionMs: 0, changesViewMs: 4000, terminalMs: 1000, filesMs: 4000, idleMs: 500, unfocusedMs: 500, otherMs: 0 });
+    expect(f.review).toEqual({ codeMs: 8000, questionMs: 0, changesViewMs: 4000, terminalMs: 1000, filesMs: 4000, idleMs: 500, unfocusedMs: 500, otherMs: 0 });
     expect(f.finalMs).toBe(2000);
     expect(f.finalCodeMs).toBe(1000);
     expect(f.finalOtherMs).toBe(1000);
@@ -78,7 +78,7 @@ describe("time budget", () => {
     expect(s.oldReview).toBe(true);
     const f = s.features[0]!;
     expect(f.reviewMs).toBe(6100);
-    expect(f.review).toEqual({ questionMs: 3000, changesViewMs: 3000, terminalMs: 0, filesMs: 0, idleMs: 0, unfocusedMs: 0, otherMs: 100 });
+    expect(f.review).toEqual({ codeMs: 3000, questionMs: 3000, changesViewMs: 3000, terminalMs: 0, filesMs: 0, idleMs: 0, unfocusedMs: 0, otherMs: 100 });
     expect(f.feedbackMs).toBe(5000);
     expect(f.workingAfterMs).toBe(3900); // wait for the agent's question + its fix
     expect(f.decision).toBe("reject");
@@ -102,6 +102,7 @@ describe("time budget", () => {
     expect(f.workingBeforeMs).toBe(10000);
     expect(f.workingAfterMs).toBe(0);
     expect(f.reviewMs).toBe(2000);
+    expect(f.review.codeMs).toBe(0);
     expect(f.finalMs).toBe(2000);
     expect(f.otherMs).toBe(3000); // close-out between the end review and the final look
     expect(sums(f)).toBe(f.totalMs);
