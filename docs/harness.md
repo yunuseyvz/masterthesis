@@ -203,7 +203,7 @@ timer `study-backup.timer`, before the 5–6 am reboot window). It copies every 
 (kept when only a pod goes; removed for runs deleted on the dashboard) and dumps the `provisioning` and `litellm`
 databases plus a tarball of `~/exports` to `~/backups/`, kept 7 days. Data leave the VM only through
 `study-harness/scripts/fetch-study-data.sh [DEST]` (SSH over eduVPN, default `~/study-data`), which first collects
-the latest exports and lists completed sessions (Conditioner's `session_end`) that have no `<id>_<seed>.json`. Each
+the latest exports and lists completed sessions (Conditioner's status `completed`, not withdrawals) that have no `<id>_<seed>.json`. Each
 run reports its outcome to Conditioner's dashboard (`POST 127.0.0.1:8180/monitor/report/backup`, or `.../collect`),
 also when it fails. Install or update on the VM: copy the script to `~/bin/` and the two units to
 `~/.config/systemd/user/`, then `systemctl --user daemon-reload && systemctl --user enable --now study-backup.timer`.

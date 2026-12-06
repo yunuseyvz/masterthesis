@@ -58,7 +58,8 @@ disk=
 status() {
   completed=0
   missing=0
-  for id in $(psql "SELECT user_id FROM users WHERE session_end IS NOT NULL AND NOT is_test;"); do
+  # Only runs that reached Finish: a withdrawal also has a session_end (for the compensation), but no result file.
+  for id in $(psql "SELECT user_id FROM users WHERE status = 'completed' AND NOT is_test;"); do
     completed=$((completed + 1))
     safe=$(printf '%s' "$id" | tr -c 'a-zA-Z0-9_.-' '_')
     if ! ls "$EXPORTS/$safe"/*_*.json >/dev/null 2>&1; then
