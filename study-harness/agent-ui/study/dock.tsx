@@ -1,13 +1,48 @@
 import { For, Match, Show, Switch, createSignal } from "solid-js"
 import { Button } from "@opencode/ui/button"
+import { Icon } from "@opencode/ui/icon"
+import { Keybind } from "@opencode/ui/keybind"
+import { Tooltip } from "@opencode/ui/tooltip"
 import { DockPrompt } from "@opencode/session-ui/dock-prompt"
+import { useCommand } from "@/shell/commands/command"
 import { act, busy, view } from "./store"
 import { notePracticeFiles, practiceTasksDone } from "./tour"
 
-// Ctrl+` is opencode's terminal shortcut, which participants would not know.
-function openTerminal() {
-  const target = document.activeElement ?? document.body
-  target.dispatchEvent(new KeyboardEvent("keydown", { key: "`", code: "Backquote", ctrlKey: true, bubbles: true, cancelable: true }))
+// opencode's own terminal command (Ctrl+`, which participants would not know): opens the terminal below the right
+// panel and focuses it, or closes it.
+const TERMINAL = "terminal.toggle"
+
+// The phases in which the participant looks at the code, so the tools are offered.
+const reviewing = () => view()?.phase === "stage1" || view()?.phase === "reviewing"
+
+// A "Terminal" tab in the right panel's tab strip, after the file tabs (opencode.patch, side-region.tsx). It looks
+// like opencode's own tabs but only toggles the terminal; the icon fills while the terminal is open.
+export function StudyTerminalTab(props: { opened: boolean }) {
+  const command = useCommand()
+
+  return (
+    <Show when={reviewing()}>
+      <div data-slot="tabs-trigger-wrapper">
+        <Tooltip
+          placement="bottom"
+          class="flex items-center"
+          value={
+            <>
+              Open or close the terminal
+              <Keybind keys={command.keybindParts(TERMINAL)} variant="neutral" />
+            </>
+          }
+        >
+          <button type="button" data-slot="tabs-trigger" aria-pressed={props.opened} onClick={() => command.trigger(TERMINAL)}>
+            <div class="flex items-center gap-1.5">
+              <Icon name={props.opened ? "terminal-active" : "terminal"} size="small" />
+              <span>Terminal</span>
+            </div>
+          </button>
+        </Tooltip>
+      </div>
+    </Show>
+  )
 }
 
 function openFiles() {
@@ -19,13 +54,16 @@ function openFiles() {
 }
 
 function ToolButtons() {
+  const command = useCommand()
+
   return (
     <div style={{ display: "flex", gap: "4px" }} data-study-tour="tools">
-      <Button variant="ghost" size="large" onClick={openFiles}>
+      <Button variant="ghost" size="large" icon="folder" onClick={openFiles}>
         Files
       </Button>
-      <Button variant="ghost" size="large" onClick={openTerminal}>
-        Terminal (Ctrl+`)
+      <Button variant="ghost" size="large" icon="terminal" onClick={() => command.trigger(TERMINAL)}>
+        Terminal
+        <Keybind keys={command.keybindParts(TERMINAL)} variant="neutral" />
       </Button>
     </div>
   )

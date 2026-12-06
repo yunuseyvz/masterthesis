@@ -614,7 +614,7 @@ html[data-study-contrast="high"] {
 [data-study-help-dialog] {
   width: min(1120px, 100%);
   max-height: calc(100vh - 32px);
-  overflow-y: auto;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -625,6 +625,24 @@ html[data-study-contrast="high"] {
   color: var(--text-base);
   box-shadow: 0 16px 60px rgb(0 0 0 / 0.45);
   outline: none;
+}
+/* The content scrolls between the dialog's top and its footer, which always stays visible. */
+[data-study-help-body] {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  /* Room for focus outlines at the edges of the scroll area. */
+  margin: -4px;
+  padding: 4px;
+}
+[data-study-help-body] > * {
+  flex-shrink: 0;
+}
+[data-study-help-dialog] footer {
+  flex: none;
 }
 [data-study-help-dialog] header {
   display: flex;

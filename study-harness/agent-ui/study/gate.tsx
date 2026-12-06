@@ -77,9 +77,12 @@ function HelpButton() {
       <Show when={open()}>
         <div data-study-help-backdrop onClick={(e) => e.target === e.currentTarget && toggle(false)}>
           <div data-study-help-dialog ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="study-help-title">
-            <h1 id="study-help-title">Your role at Shopfront</h1>
-            <Scenario columns />
-            <Words />
+            {/* Only this part scrolls, so the settings and buttons below stay in view on a small screen. */}
+            <div data-study-help-body>
+              <h1 id="study-help-title">Your role at Shopfront</h1>
+              <Scenario columns />
+              <Words />
+            </div>
             <footer>
               <div data-study-a11y>
                 <Segmented label="Text size" options={TEXT_SIZES} value={settings().textSize} onChange={(v) => setA11y("textSize", v)} />
