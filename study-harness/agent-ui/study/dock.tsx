@@ -1,6 +1,7 @@
 import { For, Match, Show, Switch, createSignal } from "solid-js"
 import { Button } from "@opencode/ui/button"
 import { Icon } from "@opencode/ui/icon"
+import { IconButton } from "@opencode/ui/icon-button"
 import { Keybind } from "@opencode/ui/keybind"
 import { Tooltip } from "@opencode/ui/tooltip"
 import { DockPrompt } from "@opencode/session-ui/dock-prompt"
@@ -15,32 +16,39 @@ const TERMINAL = "terminal.toggle"
 // The phases in which the participant looks at the code, so the tools are offered.
 const reviewing = () => view()?.phase === "stage1" || view()?.phase === "reviewing"
 
-// A "Terminal" tab in the right panel's tab strip, after the file tabs (opencode.patch, side-region.tsx). It looks
-// like opencode's own tabs but only toggles the terminal; the icon fills while the terminal is open.
-export function StudyTerminalTab(props: { opened: boolean }) {
+// The terminal toggle at the top right, next to opencode's review toggle (opencode.patch,
+// session-header-actions.tsx), built like that one: pressed and with the filled icon while the terminal is open.
+export function StudyTerminalToggle(props: { opened: boolean }) {
   const command = useCommand()
 
   return (
     <Show when={reviewing()}>
-      <div data-slot="tabs-trigger-wrapper">
-        <Tooltip
-          placement="bottom"
-          class="flex items-center"
-          value={
-            <>
-              Open or close the terminal
-              <Keybind keys={command.keybindParts(TERMINAL)} variant="neutral" />
-            </>
-          }
-        >
-          <button type="button" data-slot="tabs-trigger" aria-pressed={props.opened} onClick={() => command.trigger(TERMINAL)}>
-            <div class="flex items-center gap-1.5">
-              <Icon name={props.opened ? "terminal-active" : "terminal"} size="small" />
-              <span>Terminal</span>
-            </div>
-          </button>
-        </Tooltip>
-      </div>
+      <Tooltip
+        class="shrink-0"
+        placement="bottom"
+        value={
+          <>
+            Toggle terminal
+            <Keybind keys={command.keybindParts(TERMINAL)} variant="neutral" />
+          </>
+        }
+      >
+        <IconButton
+          type="button"
+          variant="ghost-muted"
+          size="large"
+          class="shrink-0"
+          style={{
+            "--v2-overlay-simple-overlay-hover": "var(--v2-background-bg-layer-01)",
+            "--v2-overlay-simple-overlay-pressed": "var(--v2-background-bg-layer-02)",
+          }}
+          state={props.opened ? "pressed" : undefined}
+          onClick={() => command.trigger(TERMINAL)}
+          aria-label="Toggle terminal"
+          aria-expanded={props.opened}
+          icon={<Icon name={props.opened ? "terminal-active" : "terminal"} />}
+        />
+      </Tooltip>
     </Show>
   )
 }
@@ -63,7 +71,6 @@ function ToolButtons() {
       </Button>
       <Button variant="ghost" size="large" icon="terminal" onClick={() => command.trigger(TERMINAL)}>
         Terminal
-        <Keybind keys={command.keybindParts(TERMINAL)} variant="neutral" />
       </Button>
     </div>
   )

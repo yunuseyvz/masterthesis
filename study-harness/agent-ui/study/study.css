@@ -537,19 +537,6 @@ body[data-study] [data-slot="titlebar-tab-item"]:not([data-active="true"]) {
   text-decoration: underline;
   cursor: pointer;
 }
-[data-study-tour-again] {
-  position: fixed;
-  right: 16px;
-  top: 52px;
-  z-index: 900;
-  padding: 5px 12px;
-  border-radius: 999px;
-  border: 1px solid #00883a;
-  background: var(--background-base, #fff);
-  color: #00883a;
-  font: 600 12px/1.4 inherit;
-  cursor: pointer;
-}
 [data-study-practice] {
   margin: 0 0 12px;
   padding: 10px 12px;

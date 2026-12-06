@@ -227,11 +227,6 @@ export function PracticeTour() {
           </div>
         </div>
       </Show>
-      <Show when={!open() && steps().length > 0}>
-        <button type="button" data-study-tour-again onClick={() => (setIndex(0), setSeen((s) => (s.delete(phase()!), new Set(s))))}>
-          Show the guide
-        </button>
-      </Show>
     </>
   )
 }

@@ -55,30 +55,6 @@ index b9760dd..1cab422 100644
  import "@/runtime/polyfills"
  import { init } from "@sentry/solid"
  import { render } from "solid-js/web"
-diff --git a/packages/app/src/runtime/extension/side-region.tsx b/packages/app/src/runtime/extension/side-region.tsx
-index 7f4a0c2..ab41bdc 100644
---- a/packages/app/src/runtime/extension/side-region.tsx
-+++ b/packages/app/src/runtime/extension/side-region.tsx
-@@ -31,6 +31,8 @@ import { PanelTrigger } from "./panel-trigger"
- import { RegionContent, type Region } from "./panels"
- import { ExtensionSlot } from "./render"
- import { createTabStripScroll } from "./tab-strip-scroll"
-+import { StudyTerminalTab } from "@/study/dock"
-+import { active as studyActive } from "@/study/store"
- 
- const FILE_TREE_WIDTH_MIN = 240
- 
-@@ -191,6 +193,10 @@ export function SideRegion(props: {
-                               </Show>
-                             )}
-                           </For>
-+                          {/* Study mode (beacon): a "Terminal" tab after the file tabs, toggling the terminal below. */}
-+                          <Show when={studyActive()}>
-+                            <StudyTerminalTab opened={!!view().dock.opened()} />
-+                          </Show>
-                           <div class="h-full shrink-0 sticky end-0 z-10 flex items-center justify-center bg-v2-background-bg-base">
-                             <Show
-                               when={menu().length > 1}
 diff --git a/packages/app/src/session/composer/session-composer-region.tsx b/packages/app/src/session/composer/session-composer-region.tsx
 index d4632fc..b28f250 100644
 --- a/packages/app/src/session/composer/session-composer-region.tsx
@@ -106,6 +82,50 @@ index d4632fc..b28f250 100644
            <div
              classList={{
                "relative z-[70]": true,
+diff --git a/packages/app/src/session/header/session-header-actions.tsx b/packages/app/src/session/header/session-header-actions.tsx
+index d21c8e6..f95be72 100644
+--- a/packages/app/src/session/header/session-header-actions.tsx
++++ b/packages/app/src/session/header/session-header-actions.tsx
+@@ -6,6 +6,8 @@ import { Tooltip } from "@opencode/ui/tooltip"
+ import { useCommand } from "@/shell/commands/command"
+ import { useLanguage } from "@/runtime/i18n/language"
+ import { useSessionLayout } from "@/session/session-layout"
++import { StudyTerminalToggle } from "@/study/dock"
++import { active as studyActive } from "@/study/store"
+ 
+ export function SessionReviewToggle() {
+   const command = useCommand()
+@@ -13,15 +15,21 @@ export function SessionReviewToggle() {
+   const { view } = useSessionLayout()
+ 
+   return (
+-    <SessionHeaderActions
+-      state={{
+-        reviewLabel: language.t("command.review.toggle"),
+-        reviewKeybind: command.keybindParts("review.toggle"),
+-        reviewVisible: true,
+-        reviewOpened: view().side.opened(),
+-        onReviewToggle: () => view().side.toggle(),
+-      }}
+-    />
++    <div class="flex items-center gap-2">
++      {/* Study mode (beacon): a terminal toggle next to the review toggle, built like it. */}
++      <Show when={studyActive()}>
++        <StudyTerminalToggle opened={!!view().dock.opened()} />
++      </Show>
++      <SessionHeaderActions
++        state={{
++          reviewLabel: language.t("command.review.toggle"),
++          reviewKeybind: command.keybindParts("review.toggle"),
++          reviewVisible: true,
++          reviewOpened: view().side.opened(),
++          onReviewToggle: () => view().side.toggle(),
++        }}
++      />
++    </div>
+   )
+ }
+ 
 diff --git a/packages/gui-extensions/src/file/renderer.tsx b/packages/gui-extensions/src/file/renderer.tsx
 index dd9fc96..412f1d2 100644
 --- a/packages/gui-extensions/src/file/renderer.tsx
