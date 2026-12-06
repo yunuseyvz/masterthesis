@@ -26,7 +26,7 @@ dashboard listing participants.
 |---|---|---|---|
 | Security | Admin pages only on a second listener (`127.0.0.1:8089`, over the tailnet); public listener only for participants | Upstream warns that nothing is authenticated: anyone reaching nginx could see participants and start or stop pods | General |
 | Security | Pods on an internal network without host ports or internet; a per-pod token on every proxied request | Participants get a terminal and an agent; without the token one pod could reach another participant's app | General |
-| Security | Rate limits on entry and compensation, pinned images, `POD_CAPACITY` (3) | A public URL on a small VM; reproducible images | General |
+| Security | Rate limits on entry and compensation, pinned images, `POD_CAPACITY` (6, load-tested) | A public URL on a small VM; reproducible images | General |
 | Entry | Own information and consent page; the pod starts only after consent, checked against the current text by hash; a signed cookie returns to the same run | Upstream expects consent in an external pre-survey; this study has none | General |
 | Compensation | Single-use claim after completion or after ending early (`STUDY_WITHDRAW_URL`, own key, run `ended`, not completed), claims stored without any link to the run, not logged | Payment (12 €/h, also for the time until stopping early, as the consent text promises) without making the data identifiable | General |
 | Counting | Only participants who count are balanced and count towards the cap: no test pods, no exclusions, no dropouts; the cap (`stop_at_n`) is enforced | Six counterbalancing groups must stay balanced over complete sessions; upstream counts every created pod and doesn't enforce the cap | General |

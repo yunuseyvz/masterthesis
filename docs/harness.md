@@ -174,8 +174,10 @@ groups.
 counts except dropouts (their pod stopped before the debrief) and participants excluded on the dashboard, for example
 after a failed attention check (in the nightly exports); the next participant takes their place. Conditioner numbers
 the participants within a group (`STUDY_CONDITION_NUMBER`, a dropout's number goes to their replacement), and the
-round is that number modulo 2. `stop_at_n` (36) counts participants who count, and at most `POD_CAPACITY` pods (3) run
-at once: a participant beyond that gets a "try again later" page and isn't recorded.
+round is that number modulo 2. `stop_at_n` (36) counts participants who count, and at most `POD_CAPACITY` pods (6) run
+at once: a participant beyond that gets a "try again later" page and isn't recorded. The 6 come from a load test on
+the VM (2 vCPU, 11 GiB): 8 simulated sessions at once ran, limited by CPU, not memory
+(notes/2026-12-06/stress-test.md).
 
 Consent is collected only by the entry page of the Conditioner fork (served at the site root, study
 `agentic-coding`: `info.html` and `consent.html`, with required checkboxes). The pod starts only after that.
