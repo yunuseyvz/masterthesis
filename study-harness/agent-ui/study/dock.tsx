@@ -1,13 +1,52 @@
 import { For, Match, Show, Switch, createSignal } from "solid-js"
 import { Button } from "@opencode/ui/button"
+import { Icon } from "@opencode/ui/icon"
+import { IconButton } from "@opencode/ui/icon-button"
+import { Keybind } from "@opencode/ui/keybind"
+import { Tooltip } from "@opencode/ui/tooltip"
 import { DockPrompt } from "@opencode/session-ui/dock-prompt"
+import { useCommand } from "@/shell/commands/command"
 import { act, busy, view } from "./store"
 import { notePracticeFiles, practiceTasksDone } from "./tour"
 
-// Ctrl+` is opencode's terminal shortcut, which participants would not know.
-function openTerminal() {
-  const target = document.activeElement ?? document.body
-  target.dispatchEvent(new KeyboardEvent("keydown", { key: "`", code: "Backquote", ctrlKey: true, bubbles: true, cancelable: true }))
+// opencode's own terminal command (Ctrl+`, which participants would not know): opens the terminal below the right
+// panel and focuses it, or closes it.
+const TERMINAL = "terminal.toggle"
+
+// The terminal toggle at the top right, next to opencode's review toggle (opencode.patch,
+// session-header-actions.tsx), built like that one: pressed and with the filled icon while the terminal is open.
+// Offered in every phase of the session, also while the agent works (decided 6 Dec 2026).
+export function StudyTerminalToggle(props: { opened: boolean }) {
+  const command = useCommand()
+
+  return (
+    <Tooltip
+      class="shrink-0"
+      placement="bottom"
+      value={
+        <>
+          Toggle terminal
+          <Keybind keys={command.keybindParts(TERMINAL)} variant="neutral" />
+        </>
+      }
+    >
+      <IconButton
+        type="button"
+        variant="ghost-muted"
+        size="large"
+        class="shrink-0"
+        style={{
+          "--v2-overlay-simple-overlay-hover": "var(--v2-background-bg-layer-01)",
+          "--v2-overlay-simple-overlay-pressed": "var(--v2-background-bg-layer-02)",
+        }}
+        state={props.opened ? "pressed" : undefined}
+        onClick={() => command.trigger(TERMINAL)}
+        aria-label="Toggle terminal"
+        aria-expanded={props.opened}
+        icon={<Icon name={props.opened ? "terminal-active" : "terminal"} />}
+      />
+    </Tooltip>
+  )
 }
 
 function openFiles() {
@@ -19,13 +58,15 @@ function openFiles() {
 }
 
 function ToolButtons() {
+  const command = useCommand()
+
   return (
     <div style={{ display: "flex", gap: "4px" }} data-study-tour="tools">
-      <Button variant="ghost" size="large" onClick={openFiles}>
+      <Button variant="ghost" size="large" icon="folder" onClick={openFiles}>
         Files
       </Button>
-      <Button variant="ghost" size="large" onClick={openTerminal}>
-        Terminal (Ctrl+`)
+      <Button variant="ghost" size="large" icon="terminal" onClick={() => command.trigger(TERMINAL)}>
+        Terminal
       </Button>
     </div>
   )

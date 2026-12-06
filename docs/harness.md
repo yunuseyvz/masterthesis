@@ -45,7 +45,9 @@ browser ── HTTP/WS ──► study server (Fastify)
    graded by running the feature's grading scripts on the code the agent wrote.
 
 Session flow: questionnaire → welcome (Shopfront) → practice feature with a guide → "You're ready" summary → three
-features → short break → three features → preference (which way of working, how strongly) → debrief. The question
+features → short break → three features → preference (which way of working, how strongly) → debrief. The terminal
+toggle at the top right, next to the review toggle, opens the terminal in every phase of a feature, also while the
+agent works. The question
 mark at the top right opens the help window (the scenario, text size, contrast, theme, the contacts, ending the study). The guide (`agent-ui/study/tour.tsx`) runs only
 in the practice: a spotlight and a card per part of the screen, and in the first review three tasks (open a changed
 file, open a file via Files, run `npm test`), then the pause question, before Accept and Reject unlock. Only the
