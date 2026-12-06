@@ -22,6 +22,12 @@
 // the final look (grading, mostly) is in other_ms. For MILESTONE and NON_MILESTONE, working_after_ms is the wait for
 // the agent after the decision (the agent's question after a rejection and its fix), and writing is the message in
 // between; a rejected BATCH feature has the same wait after its end review.
+//
+// Each wait for the agent is also split into exclusive parts from the UI events of phase working: away (unfocused or
+// idle; idle means no input for 30 s), read ahead (focused, not idle, and code on screen in the changes view or a file
+// view), and watch (the rest: focused, not idle, no code on screen, i.e. following the agent in the chat). Code on
+// screen is the ui_diff_view signal, the same one the review and final-look code time use; the per-hunk review_window
+// data is only kept while a review window is open, so it cannot be used during working.
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -44,6 +50,12 @@ export interface ReviewParts {
   otherMs: number;
 }
 
+export interface WaitingParts {
+  awayMs: number;
+  readAheadMs: number;
+  watchMs: number;
+}
+
 export interface FeatureBudget {
   participantId: string;
   studySeed: string;
@@ -58,7 +70,9 @@ export interface FeatureBudget {
   totalMs: number;
   planMs: number;
   workingBeforeMs: number;
+  waitingBefore: WaitingParts;
   workingAfterMs: number;
+  waitingAfter: WaitingParts;
   reviewMs: number;
   review: ReviewParts;
   feedbackMs: number;
@@ -165,6 +179,21 @@ function integrate(events: StudyEvent[], from: number, to: number, question: [nu
     if (state.focused && !state.idle && state.code) parts.code += dt;
   }
   return parts;
+}
+
+// Splits one or more waiting intervals into exclusive away / read ahead / watch parts. The intervals are disjoint;
+// integrate replays the state before each one, so a view or focus change from an earlier phase carries over.
+function waitingParts(events: StudyEvent[], intervals: Array<[number, number]>): WaitingParts {
+  const out: WaitingParts = { awayMs: 0, readAheadMs: 0, watchMs: 0 };
+  for (const [from, to] of intervals) {
+    if (to <= from) continue;
+    const parts = integrate(events, from, to, null);
+    const away = parts.unfocused + parts.idle;
+    out.awayMs += away;
+    out.readAheadMs += parts.code;
+    out.watchMs += to - from - away - parts.code;
+  }
+  return out;
 }
 
 function readEvents(file: string): { events: StudyEvent[]; bundlePlan: BundlePlan | null } {
@@ -311,6 +340,14 @@ export function budgetFromEvents(file: string, rawEvents: StudyEvent[], bundlePl
     if (feedbackShown && feedbackSubmit) workingAfterMs = feedbackShown.t - reviewTo + (finishTo - feedbackSubmit.t);
     else if (!reviewAtEnd) workingAfterMs = finishTo - reviewTo;
 
+    // The same intervals the budget calls waiting, split by what the participant did. Rejected features write a
+    // message between the agent's question and its fix, so the wait after the review has two intervals.
+    const afterIntervals: Array<[number, number]> = [];
+    if (feedbackShown && feedbackSubmit) afterIntervals.push([reviewTo, feedbackShown.t], [feedbackSubmit.t, finishTo]);
+    else if (!reviewAtEnd) afterIntervals.push([reviewTo, finishTo]);
+    const waitingBefore = waitingParts(events, [[planApproved!.t, reviewFrom]]);
+    const waitingAfter = waitingParts(events, afterIntervals);
+
     const totalMs = trialEnd.t - trialStart.t;
     const finalMs = reviewed!.t - finalShown!.t;
     const understandingMs = trialEnd.t - reviewed!.t;
@@ -347,7 +384,9 @@ export function budgetFromEvents(file: string, rawEvents: StudyEvent[], bundlePl
       totalMs,
       planMs,
       workingBeforeMs,
+      waitingBefore,
       workingAfterMs,
+      waitingAfter,
       reviewMs,
       review: {
         codeMs: parts.changes + parts.files,
@@ -390,7 +429,9 @@ function csvCell(v: unknown) {
 
 const COLUMNS = [
   "participant_id", "study_seed", "harness_version", "group", "position", "story", "regime", "variant",
-  "review_at_end", "decision", "total_ms", "plan_ms", "working_before_ms", "working_after_ms", "review_ms",
+  "review_at_end", "decision", "total_ms", "plan_ms", "working_before_ms",
+  "wait_before_away_ms", "wait_before_read_ahead_ms", "wait_before_watch_ms",
+  "working_after_ms", "wait_after_away_ms", "wait_after_read_ahead_ms", "wait_after_watch_ms", "review_ms",
   "review_code_ms", "review_question_ms", "review_changes_view_ms", "review_terminal_ms", "review_files_ms",
   "review_idle_ms", "review_unfocused_ms", "review_other_ms", "feedback_ms", "final_ms", "final_code_ms",
   "final_other_ms", "understanding_ms", "other_ms",
@@ -399,7 +440,9 @@ const COLUMNS = [
 function featureRow(f: FeatureBudget): unknown[] {
   return [
     f.participantId, f.studySeed, f.harnessVersion ?? "", f.group ?? "", f.position, f.story, f.regime, f.variant,
-    f.reviewAtEnd ? "yes" : "no", f.decision ?? "", f.totalMs, f.planMs, f.workingBeforeMs, f.workingAfterMs, f.reviewMs,
+    f.reviewAtEnd ? "yes" : "no", f.decision ?? "", f.totalMs, f.planMs, f.workingBeforeMs,
+    f.waitingBefore.awayMs, f.waitingBefore.readAheadMs, f.waitingBefore.watchMs,
+    f.workingAfterMs, f.waitingAfter.awayMs, f.waitingAfter.readAheadMs, f.waitingAfter.watchMs, f.reviewMs,
     f.review.codeMs, f.review.questionMs, f.review.changesViewMs, f.review.terminalMs, f.review.filesMs,
     f.review.idleMs, f.review.unfocusedMs, f.review.otherMs, f.feedbackMs, f.finalMs, f.finalCodeMs, f.finalOtherMs,
     f.understandingMs, f.otherMs,
@@ -421,8 +464,12 @@ function printFeature(f: FeatureBudget) {
     `other ${clock(f.otherMs)}`,
   ].join(" | ");
   console.error(line);
+  const waiting = (parts: WaitingParts) =>
+    `away ${clock(parts.awayMs)}, read ahead ${clock(parts.readAheadMs)}, watch ${clock(parts.watchMs)}`;
   console.error(
-    `       review: code ${clock(review.codeMs)} (changes view ${clock(review.changesViewMs)}, files ${clock(review.filesMs)}), question ${clock(review.questionMs)}, terminal ${clock(review.terminalMs)}, idle ${clock(review.idleMs)}, unfocused ${clock(review.unfocusedMs)}, other ${clock(review.otherMs)}` +
+    `       waiting: before ${clock(f.workingBeforeMs)} (${waiting(f.waitingBefore)})` +
+      (f.workingAfterMs > 0 ? ` | after ${clock(f.workingAfterMs)} (${waiting(f.waitingAfter)})` : "") +
+      `\n       review: code ${clock(review.codeMs)} (changes view ${clock(review.changesViewMs)}, files ${clock(review.filesMs)}), question ${clock(review.questionMs)}, terminal ${clock(review.terminalMs)}, idle ${clock(review.idleMs)}, unfocused ${clock(review.unfocusedMs)}, other ${clock(review.otherMs)}` +
       ` | final: code ${clock(f.finalCodeMs)}, other ${clock(f.finalOtherMs)}` +
       (f.notable.length ? ` | ! ${f.notable.join("; ")}` : ""),
   );
@@ -468,6 +515,21 @@ function printCondition(regime: Regime, features: FeatureBudget[]) {
     })
     .filter((x): x is number => x !== null);
   console.error(`  review : waiting           ${ratios.length ? median(ratios).toFixed(2) + " : 1" : "–"}`);
+  const waits = [
+    ["before", (f: FeatureBudget) => f.waitingBefore, (f: FeatureBudget) => f.workingBeforeMs],
+    ["after", (f: FeatureBudget) => f.waitingAfter, (f: FeatureBudget) => f.workingAfterMs],
+  ] as const;
+  console.error("  use of waiting time        median   away   read ahead   watch");
+  for (const [label, partsOf, totalOf] of waits) {
+    const total = xs.reduce((sum, f) => sum + totalOf(f), 0);
+    if (total === 0) continue;
+    const away = xs.reduce((sum, f) => sum + partsOf(f).awayMs, 0);
+    const readAhead = xs.reduce((sum, f) => sum + partsOf(f).readAheadMs, 0);
+    const watch = xs.reduce((sum, f) => sum + partsOf(f).watchMs, 0);
+    console.error(
+      `  waiting ${label.padEnd(8)} ${clock(median(xs.map(totalOf))).padStart(6)}   ${pct(away / total).padStart(6)}   ${pct(readAhead / total).padStart(10)}   ${pct(watch / total).padStart(6)}`,
+    );
+  }
 }
 
 export function writeSummary(sessions: SessionBudget[]) {
@@ -488,6 +550,10 @@ export function writeSummary(sessions: SessionBudget[]) {
     "\nShares are of the feature's total time (trial_start to trial_end). The review parts are exclusive " +
       "(unfocused, idle, pause question, changes view, terminal, files, other, in that order), so they add up to the " +
       "review; code is the sum of changes view and files, and final-look code is code on screen in either view. " +
+      "The waiting parts are exclusive too and add up to each wait: away is unfocused or idle (idle after 30 s), " +
+      "read ahead is focused, not idle and code on screen in the changes view or a file view (ui_diff_view; the " +
+      "per-hunk review_window data is not kept during working), and watch is the rest, focused and not idle with no " +
+      "code on screen. " +
       "other_ms is the leftover: trial_start to plan_shown, the BATCH close-out after an accept, and any gap " +
       "between logged boundaries. BATCH has no pause partway: its whole building time is before the review at the " +
       "end; after an accept working_after_ms is 0. In current logs the pause question has no separate window, so it " +

@@ -218,6 +218,15 @@ count them independently. Logs of the old harness have the pause question in a s
 counts as the pause question. In current logs it is inside phase `stage1` and cannot be separated. Descriptive only,
 no test.
 
+**Waiting time.** The time budget also splits each wait for the agent into *away* (window unfocused or idle, idle
+after 30 s without input), *read ahead* (focused, not idle, and code on screen in the changes view or a file view, the
+same `ui_diff_view` signal as review code time) and *watch* (focused, not idle, no code on screen: following the agent
+in the chat). The parts are exclusive and add up to the wait. Per condition it reports their shares separately for the
+wait before the pause and the wait after it; BATCH has only the former unless its end review is rejected. Descriptive
+only and not tested, fixed before data collection. The key argument suggests that after a MILESTONE pause people may
+read ahead more than in BATCH, where the review comes at the end; this is exploratory, because waiting is observed and
+not manipulated, so the comparison is correlational.
+
 Also: the pause question share correct per condition (descriptive), mental effort (Paas 1–9), "The agent stopped for
 my review at a good moment" (`pauseTiming`, 1–7, mean per condition: whether people perceive the critical point as the
 better moment), the share of correct decisions, and from the post-survey the preference (which of the two ways of

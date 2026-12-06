@@ -8,6 +8,7 @@ const sums = (f: ReturnType<typeof session>["features"][number]) =>
   f.planMs + f.workingBeforeMs + f.workingAfterMs + f.reviewMs + f.feedbackMs + f.finalMs + f.understandingMs + f.otherMs;
 const reviewParts = (f: ReturnType<typeof session>["features"][number]) =>
   f.review.questionMs + f.review.changesViewMs + f.review.terminalMs + f.review.filesMs + f.review.idleMs + f.review.unfocusedMs + f.review.otherMs;
+const waitParts = (p: { awayMs: number; readAheadMs: number; watchMs: number }) => p.awayMs + p.readAheadMs + p.watchMs;
 
 describe("time budget", () => {
   it("splits a current-log feature into exclusive review parts that add up", () => {
@@ -21,6 +22,13 @@ describe("time budget", () => {
       e(1000, "trial_start", { practice: false, position: 1, story: "US1", regime: "MILESTONE", variant: "Flawed" }),
       e(1010, "plan_shown"),
       e(2010, "plan_approved"),
+      e(2500, "ui_diff_view", { views: [{ file: "a.ts", from: 1, to: 5 }] }),
+      e(3500, "ui_idle", { idle: true }),
+      e(4000, "ui_idle", { idle: false }),
+      e(4000, "ui_focus", { focused: false }),
+      e(4500, "ui_focus", { focused: true }),
+      e(4500, "ui_diff_view", { views: [] }),
+      e(5010, "ui_diff_view", { views: [{ file: "a.ts", from: 1, to: 5 }] }),
       e(6010, "review_shown"),
       e(6010, "ui_review", { open: true }),
       e(10010, "ui_review", { open: false }),
@@ -32,6 +40,12 @@ describe("time budget", () => {
       e(15510, "ui_idle", { idle: false }),
       e(15510, "ui_focus", { focused: false }),
       e(16010, "stage1_submit", { decision: "accept" }),
+      e(16100, "ui_focus", { focused: true }),
+      e(16100, "ui_diff_view", { views: [{ file: "a.ts", from: 1, to: 5 }] }),
+      e(16600, "ui_idle", { idle: true }),
+      e(17100, "ui_idle", { idle: false }),
+      e(17100, "ui_diff_view", { views: [] }),
+      e(17600, "ui_focus", { focused: false }),
       e(18000, "ui_focus", { focused: true }),
       e(19010, "final_review_shown"),
       e(19010, "ui_diff_view", { views: [{ file: "a.ts", from: 1, to: 5 }] }),
@@ -44,7 +58,9 @@ describe("time budget", () => {
     expect(f.totalMs).toBe(25010);
     expect(f.planMs).toBe(1000);
     expect(f.workingBeforeMs).toBe(4000);
+    expect(f.waitingBefore).toEqual({ awayMs: 1000, readAheadMs: 2000, watchMs: 1000 });
     expect(f.workingAfterMs).toBe(3000);
+    expect(f.waitingAfter).toEqual({ awayMs: 990, readAheadMs: 500, watchMs: 1510 });
     expect(f.reviewMs).toBe(10000);
     expect(f.review).toEqual({ codeMs: 8000, questionMs: 0, changesViewMs: 4000, terminalMs: 1000, filesMs: 4000, idleMs: 500, unfocusedMs: 500, otherMs: 0 });
     expect(f.finalMs).toBe(2000);
@@ -53,6 +69,8 @@ describe("time budget", () => {
     expect(f.understandingMs).toBe(5000);
     expect(f.otherMs).toBe(10); // trial_start to plan_shown
     expect(reviewParts(f)).toBe(f.reviewMs);
+    expect(waitParts(f.waitingBefore)).toBe(f.workingBeforeMs);
+    expect(waitParts(f.waitingAfter)).toBe(f.workingAfterMs);
     expect(sums(f)).toBe(f.totalMs);
   });
 
@@ -81,8 +99,12 @@ describe("time budget", () => {
     expect(f.review).toEqual({ codeMs: 3000, questionMs: 3000, changesViewMs: 3000, terminalMs: 0, filesMs: 0, idleMs: 0, unfocusedMs: 0, otherMs: 100 });
     expect(f.feedbackMs).toBe(5000);
     expect(f.workingAfterMs).toBe(3900); // wait for the agent's question + its fix
+    expect(f.waitingBefore).toEqual({ awayMs: 0, readAheadMs: 0, watchMs: 4000 });
+    expect(f.waitingAfter).toEqual({ awayMs: 0, readAheadMs: 0, watchMs: 3900 });
     expect(f.decision).toBe("reject");
     expect(reviewParts(f)).toBe(f.reviewMs);
+    expect(waitParts(f.waitingBefore)).toBe(f.workingBeforeMs);
+    expect(waitParts(f.waitingAfter)).toBe(f.workingAfterMs);
     expect(sums(f)).toBe(f.totalMs);
   });
 
@@ -100,7 +122,9 @@ describe("time budget", () => {
     const f = s.features[0]!;
     expect(f.reviewAtEnd).toBe(true);
     expect(f.workingBeforeMs).toBe(10000);
+    expect(f.waitingBefore).toEqual({ awayMs: 0, readAheadMs: 0, watchMs: 10000 });
     expect(f.workingAfterMs).toBe(0);
+    expect(f.waitingAfter).toEqual({ awayMs: 0, readAheadMs: 0, watchMs: 0 });
     expect(f.reviewMs).toBe(2000);
     expect(f.review.codeMs).toBe(0);
     expect(f.finalMs).toBe(2000);
@@ -126,6 +150,8 @@ describe("time budget", () => {
     expect(f.workingBeforeMs).toBe(10000);
     expect(f.feedbackMs).toBe(5000);
     expect(f.workingAfterMs).toBe(4000); // 1 s to the agent's question + 3 s to its fix
+    expect(f.waitingAfter).toEqual({ awayMs: 0, readAheadMs: 0, watchMs: 4000 });
+    expect(waitParts(f.waitingAfter)).toBe(f.workingAfterMs);
     expect(sums(f)).toBe(f.totalMs);
   });
 });

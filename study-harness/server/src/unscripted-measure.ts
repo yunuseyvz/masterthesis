@@ -7,7 +7,7 @@ import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { runProbe } from "./runner.js";
 import { makeStoryLoader } from "./trial.js";
-import { orderOf } from "./unscripted-order.js";
+import { orderOf, windowOf } from "./unscripted-order.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const { values: a } = parseArgs({ options: { runs: { type: "string", default: "/tmp/unscripted-runs" } } });
@@ -113,6 +113,25 @@ async function measure(runDir: string) {
     const order = item.role === "open-case" ? orderOf(decisionOrderCall, dependentOrderCall, calls) : null;
     // When the behaviour itself first matches the final one, compared with the dependent code's first write.
     const behaviorOrder = item.role === "open-case" && decided ? orderOf(decided.call, dependentOrderCall, calls) : null;
+    // The window from the first write of the decision's step to the first write of the dependent code. The decision
+    // point for the window is the step write, not the behaviour: a card would appear when the decision is written.
+    // The behaviour point is kept as a check, because it can come later (or after the dependent code).
+    const decisionWrite = changedFile;
+    const decisionPoint = {
+      call: decisionOrderCall,
+      snapshot: decisionWrite ? snaps.indexOf(decisionWrite) : null,
+      time: decisionWrite?.t ?? null,
+    };
+    const dependentPoint = {
+      call: dependentOrderCall,
+      snapshot: dependent ? snaps.indexOf(dependent) : null,
+      time: dependent?.t ?? null,
+    };
+    const window = windowOf(decisionPoint, dependentPoint);
+    const behaviorWindow = windowOf(
+      { call: null, snapshot: decided ? snaps.indexOf(decided) : null, time: decided?.t ?? null },
+      dependentPoint,
+    );
     const query = [item.question, ...item.options].join(" ");
     const wanted = terms(query);
     let textAt: number | null = null;
@@ -142,6 +161,13 @@ async function measure(runDir: string) {
       dependentSnapshot: dependent ? snaps.indexOf(dependent) : null,
       order,
       behaviorOrder,
+      decisionWriteCall: item.role === "open-case" ? (changedFile?.call ?? null) : null,
+      decisionWriteSnapshot: item.role === "open-case" && changedFile ? snaps.indexOf(changedFile) : null,
+      windowSeconds: item.role === "open-case" ? window.seconds : null,
+      windowCalls: item.role === "open-case" ? window.calls : null,
+      windowResolution: item.role === "open-case" ? window.resolution : null,
+      sameCallWindowSeconds: item.role === "open-case" && order === "same_call" ? window.seconds : null,
+      behaviorWindowSeconds: item.role === "open-case" ? behaviorWindow.seconds : null,
       textCall: textAt,
       textBeforeDecision: textAt !== null && decisionSnap !== null && textAt < (decisionSnap.call ?? Infinity),
       text,
@@ -177,11 +203,11 @@ for (const dir of findRuns(a.runs!)) {
   console.log(`measuring ${path.basename(dir)}`);
   results.push(await measure(dir));
 }
-const header = ["story", "run", "minutes", "prompt", "completion", "tests", "continuations", "open_outcome", "open_script", "open_call", "open_step", "dep_call", "dep_step", "order", "behavior_order", "text_call", "interplay_outcome", "dependency_outcome"];
+const header = ["story", "run", "minutes", "prompt", "completion", "tests", "continuations", "open_outcome", "open_script", "open_call", "open_step", "dep_call", "dep_step", "order", "behavior_order", "window_s", "window_calls", "window_resolution", "same_call_window_s", "behavior_window_s", "text_call", "interplay_outcome", "dependency_outcome"];
 const rows = results.map((r) => {
   const dep = r.items.find((x) => x.role === "dependency")!;
   const inter = r.items.find((x) => x.role === "interplay")!;
-  return [r.story, r.run, r.minutes, r.tokens.prompt, r.tokens.completion, r.testsPass ? "pass" : "fail", r.continuations, r.open.outcome ?? "", r.open.scriptOutcome, r.open.decisionCall ?? "", r.open.step, r.open.dependentCall ?? "", dep.step, r.open.order, r.open.behaviorOrder ?? "", r.open.textCall ?? "", inter.outcome ?? "", dep.outcome ?? ""];
+  return [r.story, r.run, r.minutes, r.tokens.prompt, r.tokens.completion, r.testsPass ? "pass" : "fail", r.continuations, r.open.outcome ?? "", r.open.scriptOutcome, r.open.decisionCall ?? "", r.open.step, r.open.dependentCall ?? "", dep.step, r.open.order, r.open.behaviorOrder ?? "", r.open.windowSeconds ?? "", r.open.windowCalls ?? "", r.open.windowResolution ?? "", r.open.sameCallWindowSeconds ?? "", r.open.behaviorWindowSeconds ?? "", r.open.textCall ?? "", inter.outcome ?? "", dep.outcome ?? ""];
 });
 const csv = [header, ...rows].map((row) => row.map((v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v))).join(",")).join("\n") + "\n";
 const found = findRuns(a.runs!);
