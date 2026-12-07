@@ -25,6 +25,9 @@ correctly: a threshold of `"30"` makes the bill fail. Whoever does not fills the
 - At the pause (BATCH: at the end) one review screen shows the changes, Files and terminal. The **pause question** with
   its options comes first; Accept and Reject stay greyed out until it is answered. Then the decision, and after a
   rejection one message to the agent. BATCH asks the NON_MILESTONE step's pause question.
+- The pause question makes sure the pause is a review: every condition has one, always about the step paused at, so
+  answering it means reading that step's code. At the critical-point step it never asks about the case the user story
+  leaves open, so it does not hand over the decision.
 - After the feature the code is hidden, and a colleague from support asks **three end questions** about what the code
   does: what later code makes of the critical-point decision (**builds-on question**), how the critical point itself
   settled the case the user story leaves open (**critical-point question**), and how two steps work together

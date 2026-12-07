@@ -76,8 +76,9 @@ feature, and the help window repeats them. The user story itself stays as it is:
 **Pause questions** (one per step 1–3; the paused step's is asked, in BATCH the NON_MILESTONE step's; the participant
 may run the code): an input and its consequence for the feature, never a constant or a type ("What is the default?"),
 and not one an acceptance criterion answers. Its scenario differs from every end question of the feature: a pause
-question that rehearses an end question gives the condition that asks it practice on that end question. The pause
-question at the bug step shows the bug (Correct ≠ Flawed).
+question that rehearses an end question gives the condition that asks it practice on that end question. Its job is to
+make people read the paused step's code, not to point at the decision: at the critical-point step it does not ask about
+the case the user story leaves open. The pause question at the bug step shows the bug (Correct ≠ Flawed).
 
 **End questions** name a concrete input and ask for the consequence. The answer follows from the code;
 `understanding.ts` determines it on the code as played. The user story and public plan must not give it away. Every
@@ -109,7 +110,8 @@ prints replaces a wrong option. It must then look like the others: the grading s
 (`404: not found`, `25% of the subtotal`, `Five times`), or starts it with `?` when it has no such form. A `?` answer
 is not graded (missing, not wrong), so a raw text never stands out as the right answer.
 
-**Self-check** before step 6: Does a pause question share its scenario with any end question? Can someone answer an
+**Self-check** before step 6: Does a pause question share its scenario with any end question? Does the critical-point
+step's pause question ask about the case the user story leaves open? Can someone answer an
 end question from the user story and public plan alone? Is the correct option the longest, or the only one with an
 explanation? Does every outcome a grading script can print have the options' form, or start with `?`? Would an
 experienced person see Flawed as a bug knowing only the user story, and Correct not? Is the critical point really
