@@ -33,8 +33,9 @@ correctly: a threshold of `"30"` makes the bill fail. Whoever does not fills the
   does: what later code makes of the critical-point decision (**builds-on question**), how the critical point itself
   settled the case the user story leaves open (**critical-point question**), and how two steps work together
   (**combination question**).
-- In half the features the agent plants one bug against the user story (variant `Flawed`); the decision shows whether
-  the pause helped to find it (H3, descriptive).
+- In half the features the agent plants one bug against the user story (variant `Flawed`). The bugs keep the review
+  real: without them Accept would always be right, and people would learn to click through. Whether the pause helped to
+  find a bug is reported as a by-product (H3, descriptive).
 
 | Condition | Review | Pause question |
 |---|---|---|
