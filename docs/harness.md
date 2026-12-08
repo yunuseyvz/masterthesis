@@ -107,6 +107,12 @@ Key environment variables: `PARTICIPANT_ID`, `STUDY_SEED`, `STUDY_GROUP`, `LIVE_
 
 A closed window ends the same way. Conditioner's own idle stop is only the second line.
 
+**The time limit** is part of the design, not server protection: `STUDY_TIME_LIMIT_MIN` (default 60, `0` = off). After
+each measured feature, if that many minutes have passed since the practice started (the questionnaire and the welcome page do not
+count), no further feature starts and the
+post-survey follows (`time_limit_reached`), which says the time is up. The first measured feature always starts. The
+next feature's plan is not prepared once the limit has passed. See [analysis-plan.md](analysis-plan.md) §1.
+
 `study-harness/server/src/live-run.ts` plays one feature against the real model without a participant.
 
 ## Before and during data collection

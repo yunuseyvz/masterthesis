@@ -30,6 +30,15 @@ describe("generateSessionPlan", () => {
     for (const n of counts.values()) expect(n).toBe(1);
   });
 
+  // The time limit can end a session early; the sensitivity analysis on the first three features relies on this.
+  it("gives each half of the session (features 1-3, 4-6) every regime once", () => {
+    for (let g = 0; g < 6; g++) {
+      const regimes = generateSessionPlan({ participantId: "P", studySeed: "1", group: g }).trials.map((t) => t.regime);
+      expect(new Set(regimes.slice(0, 3)).size).toBe(3);
+      expect(new Set(regimes.slice(3)).size).toBe(3);
+    }
+  });
+
   it("rejects groups outside 0..5", () => {
     expect(() => generateSessionPlan({ participantId: "P", studySeed: "1", group: 6 })).toThrow();
   });

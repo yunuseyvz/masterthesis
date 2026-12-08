@@ -171,13 +171,16 @@ interface CurrentTrial {
 // a step is accepted anyway after this many failed checks, so a session never hangs
 const STEP_CHECK_TRIES = 2;
 
-// protects the server, not the measures; 0 turns a limit off
+// warnMs, abortMs and maxSessionMs protect the server, not the measures. softLimitMs is the study's time limit, counted
+// from the start of the practice (the questionnaire and the welcome page do not count): no measured feature starts after
+// it, the current one is finished first (not shown to the participant). 0 turns a limit off.
 export interface SessionLimits {
   warnMs: number;
   abortMs: number;
   maxSessionMs: number;
+  softLimitMs: number;
 }
-export const DEFAULT_LIMITS: SessionLimits = { warnMs: 10 * 60_000, abortMs: 10 * 60_000, maxSessionMs: 120 * 60_000 };
+export const DEFAULT_LIMITS: SessionLimits = { warnMs: 10 * 60_000, abortMs: 10 * 60_000, maxSessionMs: 120 * 60_000, softLimitMs: 60 * 60_000 };
 
 export type WatchOutcome = "finish" | "abandoned" | null;
 
@@ -211,6 +214,9 @@ export class StudySession {
   private lastInput: number;
   private phaseSince: number;
   private afkPromptAt: number | null = null;
+  private timeUp = false;
+  // when the practice started; the time limit counts from here
+  private practiceStartedAt: number | null = null;
   private readonly limits: SessionLimits;
 
   constructor(
@@ -301,6 +307,12 @@ export class StudySession {
     const e = { t: this.now(), type, data };
     this.events.push(e);
     this.sink(e);
+  }
+
+  // Whether trial idx would start after the time limit. The practice and the first measured feature always start.
+  private pastSoftLimit(idx: number): boolean {
+    const { softLimitMs } = this.limits;
+    return idx > 1 && softLimitMs > 0 && this.practiceStartedAt !== null && this.now() - this.practiceStartedAt >= softLimitMs;
   }
 
   private get trial(): TrialPlan {
@@ -642,6 +654,7 @@ export class StudySession {
     this.prepared = null;
     this.current = c;
     this.pending = null;
+    if (this.trialIdx === 0) this.practiceStartedAt = this.now();
     this.log("trial_start", { practice: this.trialIdx === 0, position: t.position, story: t.story, regime: t.regime, variant: t.variant, milestoneStep: story.milestoneStep, flawStep: story.flawStep, pauseStep: c.pauseStep, sessionId: c.sessionId, waitedForPlanMs: this.now() - waitFrom });
     this.phase = "plan";
     this.shownAt = this.now();
@@ -668,6 +681,7 @@ export class StudySession {
     };
     if (this.run.ended) base.earlier = true;
     if (this.withdrawn) base.withdrawn = true;
+    if (this.timeUp) base.timeUp = true;
     if (!this.current || ["intro", "presurvey", "ready", "break", "postsurvey", "debrief", "finished", "abandoned"].includes(this.phase)) return base;
 
     const story = this.story;
@@ -832,7 +846,8 @@ export class StudySession {
         this.log("reviewed", { trial: this.trial.position, ms: this.pending!.finalReviewMs });
         this.phase = "understanding";
         this.shownAt = this.now();
-        this.prepare(this.trialIdx + 1);
+        // Past the time limit the next feature never starts, so its agent session is not set up.
+        if (!this.pastSoftLimit(this.trialIdx + 1)) this.prepare(this.trialIdx + 1);
         break;
       }
 
@@ -875,7 +890,11 @@ export class StudySession {
         this.log("trial_end", { practice: this.trialIdx === 0, ...result });
         this.deps.archive?.({ position: this.trial.position, story: this.trial.story, regime: this.trial.regime, variant: this.trial.variant, snapshots: c.snapshots ?? [] });
         this.trialIdx++;
-        if (this.trialIdx >= this.allTrials.length) {
+        if (this.trialIdx < this.allTrials.length && this.pastSoftLimit(this.trialIdx)) {
+          this.timeUp = true;
+          this.log("time_limit_reached", { completedTrials: this.results.length, ms: this.now() - this.practiceStartedAt!, sessionMs: this.now() - this.startedAt });
+        }
+        if (this.trialIdx >= this.allTrials.length || this.timeUp) {
           this.current = null;
           this.phase = "postsurvey";
           this.shownAt = this.now();

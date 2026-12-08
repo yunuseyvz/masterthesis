@@ -20,8 +20,9 @@ correctly: a threshold of `"30"` makes the bill fail. Whoever does not fills the
 
 - An AI coding agent implements six features, each in four steps.
 - It stops for review in one of three places: right after the critical point (**MILESTONE**), after another step of
-  similar size (**NON_MILESTONE**), or only at the end (**BATCH**). Each person sees each condition twice; about 30
-  people, about 60 minutes.
+  similar size (**NON_MILESTONE**), or only at the end (**BATCH**). Each person sees each condition up to twice;
+  about 30 people. No feature starts once 60 minutes have passed since the practice
+  started (the current one is finished), so some people do fewer than six.
 - At the pause (BATCH: at the end) one review screen shows the changes, Files and terminal. The **pause question** with
   its options comes first; Accept and Reject stay greyed out until it is answered. Then the decision, and after a
   rejection one message to the agent. BATCH asks the NON_MILESTONE step's pause question.

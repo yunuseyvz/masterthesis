@@ -594,6 +594,9 @@ function PostSurvey() {
   }
   return (
     <Card step="Final questions" title="Your preference">
+      <Show when={view()!.timeUp}>
+        <p data-study-lead>You've reached the end of the time for this study, so the remaining features are skipped. Thank you, just a few final questions.</p>
+      </Show>
       <div data-study-field>
         <div data-study-label>You worked with the agent in two ways. Which did you prefer?</div>
         <div data-study-prefs>

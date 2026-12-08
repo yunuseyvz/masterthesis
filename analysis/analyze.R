@@ -155,6 +155,13 @@ report <- function(d) {
   items <- items_long(d)
   cat(sprintf("%d participants, %d trials, %d understanding items\n\n", length(unique(d$participant_id)), nrow(d), nrow(items)))
 
+  # The time limit ends some sessions before the sixth feature (time_limit_reached).
+  cat("== Features completed per participant (number of participants)\n")
+  print(table(table(d$participant_id)))
+  cat("Features per regime and group:\n")
+  print(with(d, table(regime, group)))
+  cat("\n")
+
   cat("== Understanding: share correct (regime x question type)\n")
   print(with(items, tapply(correct, list(regime, item_type), function(x) round(100 * mean(x)))))
 
@@ -178,6 +185,13 @@ report <- function(d) {
   unadapted <- items[!(items$adapted %in% TRUE), ]
   print(regime_contrasts(fit_items(unadapted, "dependency")), digits = 3)
   print(regime_contrasts(fit_items(unadapted, "open-case")), digits = 3)
+
+  # Positions 1-3 hold each regime once in every group, so this subset is balanced within every person who reached the
+  # third feature, wherever the time limit cut.
+  cat("\nSensitivity: only the first three measured features (H1, then H2)\n")
+  first3 <- items[items$position_c < 0, ]
+  print(regime_contrasts(fit_items(first3, "dependency")), digits = 3)
+  print(regime_contrasts(fit_items(first3, "open-case")), digits = 3)
 
   cat("\nExploratory: beyond having seen the code (builds-on item, pause regimes; regime + reviewed)\n")
   print(beyond_seen_contrast(fit_beyond_seen(items)), digits = 3)
