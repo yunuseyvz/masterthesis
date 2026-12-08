@@ -48,8 +48,6 @@ Every feature goes through these steps in order; the next one starts only once t
 | 5 | Pause questions and end questions, by the rules below | The self-check below |
 | 6 | Files in `trials/<id>/`, one live run, the reference code (`reference/`) | `npm test` |
 | 7 | Evaluation matrix: several live runs per variant | The bug is present in the Flawed runs, every end question can be graded |
-| 8 | Guessing check without code, 6–8 people (`analysis/pilot/guess-check.ts`); it also gives the option people expect from the user story alone (`expectation.csv`) | No end question is solvable by everyone without code; the critical-point answers spread over at least two reasonable options (the user story leaves the critical point open) |
-| 9 | Contestability check: 3–5 people judge blind whether Flawed and Correct contradict the user story | Flawed is seen as a bug, Correct is not |
 
 The rest of the critical-point criterion (later code builds on the critical point, at the pause none does yet) is a test
 on the reference code (`trials.test.ts`); there is no second rater.
