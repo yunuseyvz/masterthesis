@@ -166,13 +166,6 @@ describe("study flow", () => {
         expect((await app.inject({ method: "POST", url: "/_study/action", payload: { type: "approvePlan" } })).statusCode).toBe(409);
         view = await post("/_study/action", { type: "continue" });
       }
-      if (i === 3) {
-        // After the third measured feature, a short break.
-        expect(view.phase).toBe("break");
-        expect(view.sessions).toHaveLength(4);
-        expect((await app.inject({ method: "POST", url: "/_study/action", payload: { type: "approvePlan" } })).statusCode).toBe(409);
-        view = await post("/_study/action", { type: "resume" });
-      }
     }
     expect(view.phase).toBe("postsurvey");
     expect(view.sessions).toHaveLength(7);
@@ -311,7 +304,6 @@ describe("completion URL", () => {
         case "understanding": view = await post(answerFor(view)); break;
         case "postsurvey": view = await post(POSTSURVEY); break;
         case "ready": view = await post({ type: "continue" }); break;
-        case "break": view = await post({ type: "resume" }); break;
       }
     }
     expect(view.phase).toBe("debrief");
@@ -357,7 +349,6 @@ describe("demo mode", () => {
         case "understanding": view = await post("/_study/action", answerFor(view)); break;
         case "postsurvey": view = await post("/_study/action", POSTSURVEY); break;
         case "ready": view = await post("/_study/action", { type: "continue" }); break;
-        case "break": view = await post("/_study/action", { type: "resume" }); break;
       }
     }
     expect(view.phase).toBe("debrief");
@@ -519,7 +510,6 @@ describe("a participant who has gone (server protection)", () => {
         case "understanding": view = await s.act(answerFor(view)); break;
         case "postsurvey": view = await s.act(POSTSURVEY); break;
         case "ready": view = await s.act({ type: "continue" }); break;
-        case "break": view = await s.act({ type: "resume" }); break;
       }
     }
     expect(view.phase).toBe("debrief");
@@ -545,7 +535,6 @@ describe("a participant who has gone (server protection)", () => {
         case "understanding": view = await s.act(answerFor(view)); break;
         case "postsurvey": view = await s.act(POSTSURVEY); break;
         case "ready": view = await s.act({ type: "continue" }); break;
-        case "break": view = await s.act({ type: "resume" }); break;
       }
     }
     return view;
@@ -566,9 +555,8 @@ describe("a participant who has gone (server protection)", () => {
     });
     expect(postsurvey).toMatchObject({ phase: "postsurvey", timeUp: true });
     expect(s.events.find((e) => e.type === "time_limit_reached")!.data).toMatchObject({ completedTrials: 2, ms: 61 * MIN, sessionMs: 91 * MIN });
-    // The third feature was never set up, and there was no break.
+    // The third feature was never set up.
     expect(s.events.filter((e) => e.type === "trial_prepare").map((e) => (e.data as { position: number }).position)).toEqual([0, 1, 2]);
-    expect(types(s)).not.toContain("break_shown");
     expect(s.finish().trials.map((t) => t.position)).toEqual([1, 2]);
   }, 120_000);
 
@@ -645,7 +633,6 @@ describe("code regions for review telemetry", () => {
       await s.act({ type: "reviewed" });
       await s.act(answerFor(s.view()));
       if (i === 0) await s.act({ type: "continue" });
-      if (i === 3) await s.act({ type: "resume" });
     }
     const hunks = loadReference(loader(trials[k]!.story)).hunks(trials[k]!.variant, 1, 4);
     const seen = hunks[0]!;

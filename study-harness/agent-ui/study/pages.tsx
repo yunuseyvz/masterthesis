@@ -330,7 +330,7 @@ function Ready() {
     <Show when={!busy()} fallback={<Preparing />}>
       <Card step="Practice done" title="You're ready">
         <p data-study-intro>
-          Now come {view()!.nTrials} features of Shopfront. Each works like the practice, but without the guide:
+          Now come several features of Shopfront. Each works like the practice, but without the guide:
         </p>
         <section data-study-panel>
           <ol data-study-steps>
@@ -361,26 +361,6 @@ function Ready() {
         <div data-study-actions>
           <Button variant="submit" size="large" disabled={busy()} onClick={() => act({ type: "continue" })}>
             Start feature 1
-          </Button>
-        </div>
-      </Card>
-    </Show>
-  )
-}
-
-function Break() {
-  const v = () => view()!
-  return (
-    <Show when={!busy()} fallback={<Preparing />}>
-      <Card step={`${v().trial - 1} of ${v().nTrials} features done`} title="Halfway: take a short break">
-        <p data-study-intro>
-          Stand up, look away from the screen, get a drink. Two or three minutes are enough; the next feature is being
-          prepared meanwhile.
-        </p>
-        <p data-study-lead>The remaining {v().nTrials - (v().trial - 1)} features work the same way. Continue when you are ready.</p>
-        <div data-study-actions>
-          <Button variant="submit" size="large" disabled={busy()} onClick={() => act({ type: "resume" })}>
-            Continue with feature {v().trial}
           </Button>
         </div>
       </Card>
@@ -526,7 +506,7 @@ function Quiz() {
 
   return (
     <Show when={!busy()} fallback={<Preparing />}>
-      <Card step={`${v().practice ? "Practice feature" : `Feature ${v().trial - 1} of ${v().nTrials}`} · the code is hidden now`} title={onEffort() ? "Almost done" : `Question ${step() + 1} of ${items().length}`}>
+      <Card step={`${v().practice ? "Practice feature" : `Feature ${v().trial - 1}`} · the code is hidden now`} title={onEffort() ? "Almost done" : `Question ${step() + 1} of ${items().length}`}>
         <Show
           when={!onEffort()}
           fallback={
@@ -595,7 +575,7 @@ function PostSurvey() {
   return (
     <Card step="Final questions" title="Your preference">
       <Show when={view()!.timeUp}>
-        <p data-study-lead>You've reached the end of the time for this study, so the remaining features are skipped. Thank you, just a few final questions.</p>
+        <p data-study-lead>You've reached the end of the time for this study. Thank you, just a few final questions.</p>
       </Show>
       <div data-study-field>
         <div data-study-label>You worked with the agent in two ways. Which did you prefer?</div>
@@ -764,7 +744,6 @@ export function StudyPage() {
       </Match>
       <Match when={view()!.phase === "intro"}><Intro /></Match>
       <Match when={view()!.phase === "ready"}><Ready /></Match>
-      <Match when={view()!.phase === "break"}><Break /></Match>
       <Match when={view()!.phase === "presurvey"}><PreSurvey /></Match>
       <Match when={view()!.phase === "understanding"}><Quiz /></Match>
       <Match when={view()!.phase === "postsurvey"}><PostSurvey /></Match>

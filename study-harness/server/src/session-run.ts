@@ -119,10 +119,6 @@ try {
       await phase("ready");
       await act({ type: "continue" });
     }
-    if (i === 3) {
-      await phase("break");
-      await act({ type: "resume" });
-    }
     if (i < 6) await phase("plan");
   }
 

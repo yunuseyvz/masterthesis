@@ -44,8 +44,9 @@ browser ── HTTP/WS ──► study server (Fastify)
    pause to one step are reset, the files stay. Three end questions with confidence, then mental effort. Answers are
    graded by running the feature's grading scripts on the code the agent wrote.
 
-Session flow: questionnaire → welcome (Shopfront) → practice feature with a guide → "You're ready" summary → three
-features → short break → three features → preference (which way of working, how strongly) → debrief. The terminal
+Session flow: questionnaire → welcome (Shopfront) → practice feature with a guide → "You're ready" summary → up to
+six features, without a break (the time limit ends the session earlier; the pages never name the total) → preference
+(which way of working, how strongly) → debrief. The terminal
 toggle at the top right, next to the review toggle, opens the terminal in every phase of a feature, also while the
 agent works. The question
 mark at the top right opens the help window (the scenario, text size, contrast, theme, the contacts, ending the study). The guide (`agent-ui/study/tour.tsx`) runs only
@@ -228,12 +229,13 @@ echo -dirty)`, as `run-session.sh` does: `session_start` records it as `version`
 join afterwards.
 
 **Deploy.** The image is built on the study VM with Podman, from a clean `main`; the VM has no GitHub access, so the
-build context goes over SSH. Build while no participant's pod runs (`podman ps`): the build takes the VM's two CPUs.
+build context goes over SSH. The build runs at the lowest CPU priority (`nice -n 19`), so a session running meanwhile
+(`podman ps`) keeps the VM's two CPUs first.
 
 ```sh
 SHA=$(git rev-parse --short HEAD)
 git archive HEAD | ssh code-pause "d=\$(mktemp -d); tar -x -C \$d && cd \$d \
-  && podman build -f study-harness/Dockerfile -t localhost/beacon:$SHA --build-arg HARNESS_COMMIT=$SHA . \
+  && nice -n 19 podman build -f study-harness/Dockerfile -t localhost/beacon:$SHA --build-arg HARNESS_COMMIT=$SHA . \
   && podman tag localhost/beacon:$SHA localhost/beacon:latest; cd /; rm -rf \$d"
 ```
 
