@@ -229,12 +229,13 @@ echo -dirty)`, as `run-session.sh` does: `session_start` records it as `version`
 join afterwards.
 
 **Deploy.** The image is built on the study VM with Podman, from a clean `main`; the VM has no GitHub access, so the
-build context goes over SSH. Build while no participant's pod runs (`podman ps`): the build takes the VM's two CPUs.
+build context goes over SSH. The build runs at the lowest CPU priority (`nice -n 19`), so a session running meanwhile
+(`podman ps`) keeps the VM's two CPUs first.
 
 ```sh
 SHA=$(git rev-parse --short HEAD)
 git archive HEAD | ssh code-pause "d=\$(mktemp -d); tar -x -C \$d && cd \$d \
-  && podman build -f study-harness/Dockerfile -t localhost/beacon:$SHA --build-arg HARNESS_COMMIT=$SHA . \
+  && nice -n 19 podman build -f study-harness/Dockerfile -t localhost/beacon:$SHA --build-arg HARNESS_COMMIT=$SHA . \
   && podman tag localhost/beacon:$SHA localhost/beacon:latest; cd /; rm -rf \$d"
 ```
 
