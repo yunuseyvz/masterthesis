@@ -24,6 +24,8 @@ export interface ViewState {
   earlier?: boolean;
   // the participant ended the study themselves (help window)
   withdrawn?: boolean;
+  // the time limit ended the measured features early (see SessionLimits.softLimitMs)
+  timeUp?: boolean;
   debugTag?: string;
   sessions: { trial: number; title: string; project: string }[];
   story?: { title: string; brief: string; project: string };

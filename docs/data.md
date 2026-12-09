@@ -33,6 +33,8 @@ is missing (`null` in the bundle, an empty cell in `trials.csv`), not wrong.
   shown in (`shown`, swapped for half the participants), per way of working "Reviewing at that point helped me
   understand the code" and "Stopping for the review interrupted my work" (`statements.PAUSE` / `statements.END`, 1–7),
   optional comment.
+- **Time limit:** `time_limit_reached` (features completed; `ms` since the practice started, `sessionMs` since the
+  session started) when the 60-minute limit ended the session before the sixth feature; the bundle and `trials.csv` then hold fewer than six features.
 - **Break and help window:** the break after the third feature (`break_shown`, `break_done` with its length); each
   time the help window (question mark, top right) was opened or closed (`ui_info`, with the phase); each change of
   text size (the study's own text only, not the code), contrast or theme there (`ui_a11y`: text size can change reading times).

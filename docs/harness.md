@@ -107,6 +107,12 @@ Key environment variables: `PARTICIPANT_ID`, `STUDY_SEED`, `STUDY_GROUP`, `LIVE_
 
 A closed window ends the same way. Conditioner's own idle stop is only the second line.
 
+**The time limit** is part of the design, not server protection: `STUDY_TIME_LIMIT_MIN` (default 60, `0` = off). After
+each measured feature, if that many minutes have passed since the practice started (the questionnaire and the welcome page do not
+count), no further feature starts and the
+post-survey follows (`time_limit_reached`), which says the time is up. The first measured feature always starts. The
+next feature's plan is not prepared once the limit has passed. See [analysis-plan.md](analysis-plan.md) §1.
+
 `study-harness/server/src/live-run.ts` plays one feature against the real model without a participant.
 
 ## Before and during data collection
@@ -131,9 +137,7 @@ left out. It reads the event logs after the fact, so the harness and `trials.csv
 |---|---|---|
 | Tests | `npm run typecheck`, `npm test` | no errors |
 | Evaluation matrix | `server/src/live-run.ts` several times per feature and variant | the bug is written, every question can be graded |
-| Guessing check | 6–8 people outside the sample: `npx tsx analysis/pilot/guess-check.ts sheet SEED`, then `grade SEED:answers.txt …` (writes `analysis/pilot/expectation.csv`) | overall not above chance (one-sided p < .05, as the command prints); on each critical-point question the answers do not converge on the correct option and spread over at least two of the reasonable ones |
-| Critical-point criterion | `npm test` (`trials.test.ts`: later code builds on the critical point, at the pause no code does yet) | passes; replaces a second rater, together with the guessing check |
-| Contestability | 3–5 people judge `Correct` and `Flawed` against the user story, blind | `Flawed` seen as a bug, `Correct` not |
+| Critical-point criterion | `npm test` (`trials.test.ts`: later code builds on the critical point, at the pause no code does yet) | passes; replaces a second rater |
 | Walkthrough | one whole session clicked through in a browser as a participant (`run-session.sh --demo`) | every phase works, the review shows the right code |
 
 **Pilot.** A few sessions with real people, run exactly as the study, read with

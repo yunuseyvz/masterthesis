@@ -444,6 +444,56 @@ body[data-study] [data-slot="titlebar-tab-item"]:not([data-active="true"]) {
   justify-content: flex-end;
   padding-top: 10px;
 }
+[data-study-actions-note] {
+  flex: 1;
+  align-self: center;
+  color: var(--text-weak);
+  font-size: calc(13px * var(--study-text, 1));
+}
+
+/* Debrief */
+[data-study-tiles] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+[data-study-tiles] > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-weak-base);
+  line-height: 1.5;
+}
+[data-study-tiles] b {
+  color: var(--text-strong);
+}
+[data-study-tiles] span {
+  color: var(--text-weak);
+  font-size: calc(13px * var(--study-text, 1));
+}
+[data-study-idrow] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-weak);
+  font-size: calc(13px * var(--study-text, 1));
+}
+[data-study-id] {
+  font: 500 calc(15px * var(--study-text, 1)) / 1.4 var(--font-family-mono, ui-monospace, monospace);
+  color: var(--text-strong);
+  padding: 8px 12px;
+  border: 1px solid var(--border-base);
+  border-radius: 8px;
+  word-break: break-all;
+  user-select: all;
+}
+[data-study-card] p[data-study-small] {
+  color: var(--text-weak);
+  font-size: calc(13px * var(--study-text, 1));
+}
 
 /* Practice guide (tour.tsx): the dimmed screen lets clicks through; only the card takes them. */
 [data-study-tour-layer] {

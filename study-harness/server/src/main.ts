@@ -82,6 +82,7 @@ const app = await buildApp({
     warnMs: minutes(env.STUDY_AFK_WARN_MIN, 10),
     abortMs: minutes(env.STUDY_AFK_ABORT_MIN, 10),
     maxSessionMs: minutes(env.STUDY_MAX_SESSION_MIN, 120),
+    softLimitMs: minutes(env.STUDY_TIME_LIMIT_MIN, 60),
   },
   agent:
     env.AGENT === "fake"

@@ -594,6 +594,9 @@ function PostSurvey() {
   }
   return (
     <Card step="Final questions" title="Your preference">
+      <Show when={view()!.timeUp}>
+        <p data-study-lead>You've reached the end of the time for this study, so the remaining features are skipped. Thank you, just a few final questions.</p>
+      </Show>
       <div data-study-field>
         <div data-study-label>You worked with the agent in two ways. Which did you prefer?</div>
         <div data-study-prefs>
@@ -651,27 +654,52 @@ function PostSurvey() {
   )
 }
 
+// What the debrief reveals: the hidden script, the varied pause, the planted bugs.
+const REVEALED = [
+  {
+    title: "The agent followed a script",
+    text: "The model was real, but the study told it how to split each feature and which design decisions to make. We wrote the plan you approved.",
+  },
+  {
+    title: "The pause varied",
+    text: "The agent stopped after a key decision, after another step, or only at the end. We compare how well people understand the code in each case.",
+  },
+  { title: "Some features had a bug", text: "The agent made a wrong design decision on purpose. The tests did not catch it." },
+] as const
+
 function Debrief(props: { onDone: () => void }) {
+  const [copied, setCopied] = createSignal(false)
+  const copy = () => navigator.clipboard?.writeText(view()!.participantId).then(() => setCopied(true), () => {})
   return (
-    <Card title="Thank you, and a few things we couldn't tell you earlier">
-      <p>
-        The agent you worked with was a real AI model, but it followed hidden instructions from the study: how to split each
-        feature into steps, which design decisions to take, and when to stop for your review. The plan you approved was
-        written by the study, not by the model, and left those decisions out. In some features the
-        instructions included a deliberately wrong design decision, a defect the happy-path tests do not catch. The study
-        compares when the agent pauses for your review, and how well people understand the code and spot such defects.
+    <Card title="Thank you for taking part">
+      <p>Some things we could not tell you before:</p>
+      <div data-study-tiles>
+        <For each={REVEALED}>
+          {(r) => (
+            <div>
+              <b>{r.title}</b>
+              <span>{r.text}</span>
+            </div>
+          )}
+        </For>
+      </div>
+      <div data-study-idrow>
+        <span>Participant ID</span>
+        <code data-study-id>{view()!.participantId}</code>
+        <Button variant="outline" size="normal" onClick={copy}>
+          {copied() ? "Copied" : "Copy"}
+        </Button>
+      </div>
+      <p data-study-small>
+        Your data is stored under this ID only, not under your name. Keep it if you want to ask questions or have your data
+        deleted: <Contact />.
       </p>
-      <p>
-        Your answers and interaction data are stored under your participant ID only, <code>{view()!.participantId}</code>.
-        If you have questions or want your data removed, write to <Contact /> and give that ID; please keep it, since it
-        is not linked to your name.
-      </p>
-      <Show when={view()!.completionUrl}>
-        <p>Please click Finish: it records that you have completed the study and opens the form for your compensation.</p>
-      </Show>
       <div data-study-actions>
+        <Show when={view()!.completionUrl}>
+          <span data-study-actions-note>This also records that you completed the study.</span>
+        </Show>
         <Button variant="submit" size="large" disabled={busy()} onClick={() => finish().then(props.onDone)}>
-          Finish
+          {view()!.completionUrl ? "Finish and go to compensation →" : "Finish"}
         </Button>
       </div>
     </Card>

@@ -128,7 +128,8 @@ export type TrialResult = z.infer<typeof TrialResult>;
 
 export const SessionBundle = z.object({
   plan: SessionPlan,
-  trials: z.array(TrialResult).length(6),
+  // fewer than the plan's six when the time limit ended the session early (time_limit_reached)
+  trials: z.array(TrialResult).min(1).max(6),
   practice: TrialResult.optional(),
   events: z.array(z.object({ t: z.number(), type: z.string(), data: z.unknown() })),
   survey: z.record(z.unknown()),

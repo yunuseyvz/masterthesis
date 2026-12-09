@@ -152,7 +152,7 @@ def main() -> int:
         shot("postsurvey")
         click("Submit")
 
-        wait_text("we couldn't tell you earlier", timeout=INF)
+        wait_text("we could not tell you before", timeout=INF)
         shot("debrief")
         click("Finish")
         wait_text("Thank you", timeout=INF)

@@ -20,6 +20,16 @@ The argument is in [concept.md](concept.md).
   groups. The N reached and the power at it are reported as a limitation. Counts below are for N = 30.
 - Per person: 6 measured features, 2 per condition (BATCH, MILESTONE, NON_MILESTONE), in each condition one feature
   without the bug and one with (`Correct`, `Flawed`). The practice feature (`US0`) is not analysed.
+- **Time limit:** no measured feature starts once 60 minutes have passed since the practice started (the questionnaire
+  and the welcome page do not count, so a slow reader does not lose features); the current one is finished, then the
+  session goes to the post-survey (`time_limit_reached`, not shown in advance). The first measured feature always
+  starts. So a person contributes one to six features. Against fatigue: in the pilot a session with all
+  six took 80–90 minutes. Every completed feature is analysed. A missing late feature depends only on the time the
+  earlier ones took, not on how it would have gone (missing at random), so the mixed models need no correction. Across
+  the six groups each condition is equally often at each position, so cutting late positions removes the conditions
+  about equally (condition × variant is balanced only over positions 5 and 6 together: a cut after the fifth feature
+  unbalances the variants, which bears only on H3); reported: features per condition and group, features completed per
+  person. The counts below and the power in §5 assume all six features; with fewer they are lower.
 - **180 features, 540 questions** (3 per feature, one per role: builds-on, critical-point, combination; `ItemRole` in
   `shared/src/schema.ts`), **180 per condition**: 60 builds-on, 60 critical-point, 60 combination. Whether the bug is
   in the finished code (`flawAtEnd`) comes from the bug check, a script without a question.
@@ -123,6 +133,9 @@ H1 is the test of the key. If H2 fails, H1 cannot be read as a test of the key.
 
 **Sensitivity: without adapted questions.** Where the code as played did something no option said, that outcome
 replaced a wrong option (`uK_adapted`). The same models without those questions.
+
+**Sensitivity: the first three features.** Positions 1–3 hold each condition once in every group, so this subset is
+balanced within every person who reached the third feature, wherever the time limit cut. The same models on it.
 
 ### Combination question (descriptive): does the pause cost understanding elsewhere?
 

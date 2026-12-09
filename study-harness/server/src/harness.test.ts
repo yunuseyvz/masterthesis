@@ -531,6 +531,57 @@ describe("a participant who has gone (server protection)", () => {
     expect(types(s)).not.toContain("session_abandoned");
   }, 120_000);
 
+  // Plays the session to the debrief; before each action, at(view) may move the clock.
+  const playThrough = async (s: StudySession, at: (view: ReturnType<StudySession["view"]>) => void) => {
+    let view = s.view();
+    for (let guard = 0; view.phase !== "debrief" && guard < 100; guard++) {
+      at(view);
+      switch (view.phase) {
+        case "intro": view = await s.act({ type: "begin" }); break;
+        case "presurvey": view = await s.act(PRESURVEY); break;
+        case "plan": view = await s.act({ type: "approvePlan" }); break;
+        case "stage1": view = await s.act({ type: "stage1", probeAnswer: 0, decision: "accept" }); break;
+        case "reviewing": view = await s.act({ type: "reviewed" }); break;
+        case "understanding": view = await s.act(answerFor(view)); break;
+        case "postsurvey": view = await s.act(POSTSURVEY); break;
+        case "ready": view = await s.act({ type: "continue" }); break;
+        case "break": view = await s.act({ type: "resume" }); break;
+      }
+    }
+    return view;
+  };
+
+  it("starts no measured feature after the time limit, but lets the current one finish", async () => {
+    const clock = { t: 0 };
+    const s = mk(clock, { warnMs: 0, softLimitMs: 60 * MIN });
+    let postsurvey: ReturnType<StudySession["view"]> | null = null;
+    await playThrough(s, (view) => {
+      // The questionnaire and the welcome page take 30 minutes; they do not count.
+      if (view.phase === "intro") clock.t = 30 * MIN;
+      // 59 minutes into the practice and features: the next feature still starts.
+      if (view.phase === "reviewing" && view.trial === 2) clock.t = 89 * MIN;
+      // The limit passes while the second measured feature is under review.
+      if (view.phase === "reviewing" && view.trial === 3) clock.t = 91 * MIN;
+      if (view.phase === "postsurvey") postsurvey = view;
+    });
+    expect(postsurvey).toMatchObject({ phase: "postsurvey", timeUp: true });
+    expect(s.events.find((e) => e.type === "time_limit_reached")!.data).toMatchObject({ completedTrials: 2, ms: 61 * MIN, sessionMs: 91 * MIN });
+    // The third feature was never set up, and there was no break.
+    expect(s.events.filter((e) => e.type === "trial_prepare").map((e) => (e.data as { position: number }).position)).toEqual([0, 1, 2]);
+    expect(types(s)).not.toContain("break_shown");
+    expect(s.finish().trials.map((t) => t.position)).toEqual([1, 2]);
+  }, 120_000);
+
+  it("always starts the first measured feature, even when the practice ends after the time limit", async () => {
+    const clock = { t: 0 };
+    const s = mk(clock, { warnMs: 0, softLimitMs: 60 * MIN });
+    await playThrough(s, (view) => {
+      if (view.phase === "understanding" && view.practice) clock.t = 61 * MIN;
+    });
+    expect(s.events.find((e) => e.type === "time_limit_reached")!.data).toMatchObject({ completedTrials: 1 });
+    expect(s.finish().trials.map((t) => t.position)).toEqual([1]);
+  }, 120_000);
+
   it("is served to the browser at /_study/presence", async () => {
     const app = await buildApp(fakeConfig("AFKP", "4", 0));
     const res = await app.inject({ method: "POST", url: "/_study/presence", payload: { inputAgoMs: 1000 } });

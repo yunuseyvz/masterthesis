@@ -174,8 +174,8 @@ describe("milestone and flaw position", () => {
   });
 
   // The milestone criterion, checked on the reference code instead of by a second rater: later code builds on the
-  // milestone (tests do not count), and at the pause nothing does yet. That the story leaves the case open is the
-  // guessing check's part (analysis/pilot/guess-check.ts).
+  // milestone (tests do not count), and at the pause nothing does yet. That the story leaves the case open is checked by
+  // hand (docs/stimuli.md, recipe step 2).
   it("later code builds on the milestone, and at the pause no code does yet", () => {
     const code = (f: string) => /\.tsx?$/.test(f) && !f.startsWith("test/");
     const noExt = (f: string) => f.replace(/\.(tsx?|js)$/, "");

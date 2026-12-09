@@ -30,6 +30,8 @@ export interface StudyView {
   earlier?: boolean
   // the participant ended the study themselves (help window)
   withdrawn?: boolean
+  // the time limit ended the features early
+  timeUp?: boolean
   completionUrl?: string
   // after withdrawing: Conditioner's page that ends the run and opens the compensation form
   withdrawUrl?: string
