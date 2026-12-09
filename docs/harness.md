@@ -227,4 +227,17 @@ echo -dirty)`, as `run-session.sh` does: `session_start` records it as `version`
 `localhost/beacon:latest`, and a pod keeps the image it was created with, so a rebuild reaches only participants who
 join afterwards.
 
+**Deploy.** The image is built on the study VM with Podman, from a clean `main`; the VM has no GitHub access, so the
+build context goes over SSH. Build while no participant's pod runs (`podman ps`): the build takes the VM's two CPUs.
+
+```sh
+SHA=$(git rev-parse --short HEAD)
+git archive HEAD | ssh code-pause "d=\$(mktemp -d); tar -x -C \$d && cd \$d \
+  && podman build -f study-harness/Dockerfile -t localhost/beacon:$SHA --build-arg HARNESS_COMMIT=$SHA . \
+  && podman tag localhost/beacon:$SHA localhost/beacon:latest; cd /; rm -rf \$d"
+```
+
+Every image keeps its commit tag, so going back is `ssh code-pause podman tag localhost/beacon:<commit>
+localhost/beacon:latest`.
+
 Still missing before participants: an allowlist for opencode's API and a load test with several sessions.
