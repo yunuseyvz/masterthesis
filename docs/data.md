@@ -35,8 +35,8 @@ is missing (`null` in the bundle, an empty cell in `trials.csv`), not wrong.
   optional comment.
 - **Time limit:** `time_limit_reached` (features completed; `ms` since the practice started, `sessionMs` since the
   session started) when the 60-minute limit ended the session before the sixth feature; the bundle and `trials.csv` then hold fewer than six features.
-- **Break and help window:** the break after the third feature (`break_shown`, `break_done` with its length); each
-  time the help window (question mark, top right) was opened or closed (`ui_info`, with the phase); each change of
+- **Help window:** each time the help window (question mark, top right) was opened or closed (`ui_info`, with the
+  phase); each change of
   text size (the study's own text only, not the code), contrast or theme there (`ui_a11y`: text size can change reading times).
 - **Ended by the participant:** "End the study" in the help window, after a confirmation, closes the session as
   `session_abandoned` with `reason: "withdrawn"`; the data so far are kept, and the participant is replaced like any

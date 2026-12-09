@@ -2,7 +2,7 @@
 """Plays one whole study session in a real browser against a running harness (http://localhost:5185).
 
 For a mechanical end-to-end test of the UI: it clicks through the survey (and its consent box, if shown), the
-introduction, the practice feature (closing its guide and skipping its tasks), the "ready" page, the six measured features and the break after the third, answers every question, submits the postsurvey and finishes. Screenshots of every question page
+introduction, the practice feature (closing its guide and skipping its tasks), the "ready" page, the six measured features (start the harness with STUDY_TIME_LIMIT_MIN=0 if they may take over an hour), answers every question, submits the postsurvey and finishes. Screenshots of every question page
 go to /tmp/session-browser/. The data are not meant for analysis.
 
 Usage: python3 study-harness/scripts/play-session.py [--url http://localhost:5185] [--shots /tmp/session-browser]
@@ -137,10 +137,6 @@ def main() -> int:
                 wait_text("You're ready", timeout=INF)
                 shot("ready")
                 click("Start feature 1")
-            if trial == 3:
-                wait_text("take a short break", timeout=INF)
-                shot("break")
-                click("Continue with feature 4")
             print(f"  trial {trial} done", flush=True)
 
         wait_text("Your preference", timeout=INF)

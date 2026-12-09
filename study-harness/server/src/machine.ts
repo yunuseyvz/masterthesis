@@ -79,10 +79,7 @@ type WindowSummary = ReturnType<Window["summary"]>;
 
 // Phases from which the participant can end the study: not before the introduction, and not once everything is
 // recorded (the debrief only needs Finish).
-const WITHDRAWABLE: Phase[] = ["intro", "plan", "working", "stage1", "feedback", "reviewing", "understanding", "ready", "break", "postsurvey"];
-
-// measured features before the short break
-export const BREAK_AFTER = 3;
+const WITHDRAWABLE: Phase[] = ["intro", "plan", "working", "stage1", "feedback", "reviewing", "understanding", "ready", "postsurvey"];
 
 const REGIME_LETTER = { BATCH: "B", MILESTONE: "M", NON_MILESTONE: "N" } as const;
 
@@ -663,8 +660,8 @@ export class StudySession {
 
   private sessionsSoFar(): ViewState["sessions"] {
     if (this.phase === "intro" || this.phase === "presurvey") return [];
-    // On the "ready" page and in the break the next feature has not started yet.
-    return this.allTrials.slice(0, this.phase === "ready" || this.phase === "break" ? this.trialIdx : this.trialIdx + 1).map((t, i) => {
+    // On the "ready" page the next feature has not started yet.
+    return this.allTrials.slice(0, this.phase === "ready" ? this.trialIdx : this.trialIdx + 1).map((t, i) => {
       const def = this.loadStory(t.story).def;
       return { trial: i + 1, title: def.title, project: def.project };
     });
@@ -674,7 +671,7 @@ export class StudySession {
     const base: ViewState = {
       phase: this.phase,
       participantId: this.plan.participantId,
-      trial: this.phase === "intro" || this.phase === "presurvey" ? 0 : this.phase === "ready" ? 1 : this.phase === "break" ? this.trialIdx : Math.min(this.trialIdx, this.allTrials.length - 1) + 1,
+      trial: this.phase === "intro" || this.phase === "presurvey" ? 0 : this.phase === "ready" ? 1 : Math.min(this.trialIdx, this.allTrials.length - 1) + 1,
       nTrials: this.plan.trials.length,
       practice: this.trialIdx === 0,
       sessions: this.sessionsSoFar(),
@@ -682,7 +679,7 @@ export class StudySession {
     if (this.run.ended) base.earlier = true;
     if (this.withdrawn) base.withdrawn = true;
     if (this.timeUp) base.timeUp = true;
-    if (!this.current || ["intro", "presurvey", "ready", "break", "postsurvey", "debrief", "finished", "abandoned"].includes(this.phase)) return base;
+    if (!this.current || ["intro", "presurvey", "ready", "postsurvey", "debrief", "finished", "abandoned"].includes(this.phase)) return base;
 
     const story = this.story;
     if (this.showCondition) base.debugTag = `${REGIME_LETTER[this.trial.regime]}·${this.trial.variant === "Flawed" ? "F" : "C"}`;
@@ -718,12 +715,6 @@ export class StudySession {
       case "continue":
         this.require("ready");
         this.log("ready_done", { ms: this.now() - this.shownAt });
-        await this.startTrial();
-        break;
-
-      case "resume":
-        this.require("break");
-        this.log("break_done", { ms: this.now() - this.shownAt });
         await this.startTrial();
         break;
 
@@ -905,12 +896,6 @@ export class StudySession {
           this.phase = "ready";
           this.shownAt = this.now();
           this.log("ready_shown", {});
-        } else if (this.trialIdx === BREAK_AFTER + 1) {
-          // Halfway through the measured features: a short break against fatigue; the next feature is prepared meanwhile.
-          this.current = null;
-          this.phase = "break";
-          this.shownAt = this.now();
-          this.log("break_shown", {});
         } else {
           await this.startTrial();
         }

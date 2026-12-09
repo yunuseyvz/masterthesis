@@ -2,7 +2,7 @@ import { z } from "zod";
 import { Confidence, Style, UNDERSTANDING_ITEMS } from "./schema.js";
 
 export type Phase =
-  | "presurvey" | "intro" | "plan" | "working" | "stage1" | "feedback" | "reviewing" | "understanding" | "ready" | "break" | "postsurvey" | "debrief" | "finished" | "abandoned";
+  | "presurvey" | "intro" | "plan" | "working" | "stage1" | "feedback" | "reviewing" | "understanding" | "ready" | "postsurvey" | "debrief" | "finished" | "abandoned";
 
 export const Presence = z.object({
   inputAgoMs: z.number().int().min(0).max(24 * 60 * 60 * 1000),
@@ -50,8 +50,6 @@ export const Action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("begin") }),
   // from the "You're ready" page after the practice to the first measured feature
   z.object({ type: z.literal("continue") }),
-  // from the short break halfway through to the next feature
-  z.object({ type: z.literal("resume") }),
   z.object({ type: z.literal("approvePlan") }),
   z.object({ type: z.literal("reviewed") }),
   z.object({
