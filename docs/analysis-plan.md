@@ -197,7 +197,8 @@ out as scripted (`openCaseAsScripted`).
 
 ### H4 (secondary): confidence vs. correctness
 
-> A pause elsewhere raises confidence without raising understanding.
+> A pause elsewhere raises confidence without raising understanding: overconfidence is higher under NON_MILESTONE
+> than under MILESTONE.
 
 Per question, overconfidence = confidence − 100 × correct. Confidence runs from 25 % to 100 % (25, 40, 55, 70, 85,
 100): with four options per question 25 % is guessing, so someone who guesses and says so scores about 0. Linear
