@@ -29,6 +29,7 @@ dashboard listing participants.
 | Security | Rate limits on entry and compensation, pinned images, `POD_CAPACITY` (6, load-tested) | A public URL on a small VM; reproducible images | General |
 | Entry | Own information and consent page; the pod starts only after consent, checked against the current text by hash; a signed cookie returns to the same run | Upstream expects consent in an external pre-survey; this study has none | General |
 | Compensation | Single-use claim after completion or after ending early (`STUDY_WITHDRAW_URL`, own key, run `ended`, not completed), claims stored without any link to the run, not logged | Payment (12 €/h, also for the time until stopping early, as the consent text promises) without making the data identifiable | General |
+| Recruitment | `via_prolific` requires a Prolific ID at the entry; redirects for ending early and declining, next to upstream's for completing | A second study recruits on Prolific, which needs each end reported back with its own code | General |
 | Counting | Only participants who count are balanced and count towards the cap: no test pods, no exclusions, no dropouts; the cap (`stop_at_n`) is enforced | Six counterbalancing groups must stay balanced over complete sessions; upstream counts every created pod and doesn't enforce the cap | General |
 | Counting | `STUDY_CONDITION_NUMBER`, the participant's number within the group; a study-level lock | The round order comes from it (`% 2`) inside Beacon; parallel starts | Mechanism general, use study-specific |
 | Administration | Exclude, End session (final), Delete a run completely incl. its backup copy | Removing failed attention checks from balancing, ending runs, withdrawal of consent | General |
@@ -36,7 +37,7 @@ dashboard listing participants.
 | Data | ZIP downloads of all exports with `participants.csv` and merged `trials.csv`; claims as CSV | Getting the data out of the pods' volumes | General |
 | Monitoring | Host, pod memory, LLM gateway, backup reports, each session's step (new progress endpoint) | Running unattended sessions with a model service that can fail | General; phase labels study-specific |
 | Recording | Recorder under a neutral URL; a blocked recorder is reported and flagged | Ad blockers had stopped the recording | General |
-| Study files | `conditions.json` (six groups, from `study-harness/deploy/make-conditions.mjs`), `studies/agentic-coding/`, the model in `litellm.yaml` | This study's groups, texts and model | Study-specific |
+| Study files | `conditions.json` (two studies with the same six groups, from `study-harness/deploy/make-conditions.mjs`), `studies/agentic-coding/` and `studies/coding-agent-prolific/`, the model in `litellm.yaml` | This study's groups, texts and model | Study-specific |
 
 In size, the fork roughly doubles the provisioning service (`app/service.py` 597 → 1012 lines, `app/main.py`
 196 → 587) and the dashboard (386 → 803 lines), and adds `app/monitor.py`, `deploy/nginx-admin.conf` and the

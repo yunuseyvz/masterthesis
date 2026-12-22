@@ -112,7 +112,7 @@ function HelpButton() {
             <h2 id="study-end-title">End the study now?</h2>
             <p id="study-end-text">
               You can stop at any time, without giving a reason, and are compensated for the time so far. The session
-              closes and cannot be resumed. What you have done so far is kept; to have it deleted, write to the contact on the next page with your participant ID,{" "}
+              closes and cannot be resumed. What you have done so far is kept; to have it deleted, {view()!.prolific ? "send us a message on Prolific" : "write to the contact on the next page"} with your participant ID,{" "}
               <code>{view()!.participantId}</code>.
             </p>
             <div data-study-actions>
@@ -126,7 +126,14 @@ function HelpButton() {
         <div data-study-confirm-backdrop onClick={(e) => e.target === e.currentTarget && setContact(false)}>
           <div data-study-confirm ref={contacts} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="study-contact-title">
             <h2 id="study-contact-title">Contact</h2>
-            <p>If you have questions or concerns about the study, write to any of us (the same contacts as on the consent page):</p>
+            <Show when={view()!.prolific} fallback={
+              <p>If you have questions or concerns about the study, write to any of us (the same contacts as on the consent page):</p>
+            }>
+              <p>
+                If you have questions or concerns about the study, send us a message on Prolific, so that you don't have to share
+                your email address. You can also write to any of us (the same contacts as on the consent page):
+              </p>
+            </Show>
             <ul data-study-contacts>
               <For each={CONTACTS}>
                 {(c) => (

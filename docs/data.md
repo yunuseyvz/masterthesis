@@ -90,6 +90,8 @@ database:
 - **Session:** consent time, pod starts and stops, completion, and the study app's progress reports (phase and feature,
   never answers).
 - **Compensation:** PayPal e-mail or matriculation number, in tables without the user ID or a timestamp.
+- **Prolific only:** the Prolific ID, in the participant's row (`users.prolific_id`) and in the web server's access log,
+  not in the exports or `participants.csv`. No compensation details.
 
 The consent text on the entry page names all of this.
 
@@ -106,4 +108,4 @@ The page recording, the key presses and the command log are the most sensitive d
 group's template (`conditioner/studies/agentic-coding/consent.html`): non-anonymised data are kept for six months from
 consent, anonymised data may be published (for example on OSF), consent can be withdrawn at any time with the
 participant ID, and stopping early keeps the compensation for the time taken part ("End the study" leads to the
-compensation form; after a timeout or a closed tab the participant writes in with the ID).
+compensation form; after a timeout or a closed tab the participant writes in with the ID). On Prolific, both go through Prolific.

@@ -331,6 +331,19 @@ describe("completion URL", () => {
   }, 60_000);
 });
 
+describe("recruited on Prolific", () => {
+  it("tells the page so, for its last texts, and says nothing for everyone else", async () => {
+    for (const prolific of [true, undefined]) {
+      const app = await buildApp(fakeConfig("PR", "3", 1, { prolific }));
+      expect((await app.inject({ url: "/_study/state" })).json().prolific).toBe(prolific);
+      // Ending the study is possible once the questionnaire is done.
+      await app.inject({ method: "POST", url: "/_study/action", payload: PRESURVEY });
+      expect((await app.inject({ method: "POST", url: "/_study/withdraw" })).json().prolific).toBe(prolific);
+      await app.close();
+    }
+  }, 60_000);
+});
+
 describe("demo mode", () => {
   it("starts a fresh session after Finish instead of stopping", async () => {
     const cfg = fakeConfig("DEMO1", "11", 5, { exitOnFinish: true, demo: true });

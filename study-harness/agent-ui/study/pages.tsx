@@ -13,6 +13,8 @@ const CONSENT_RECORDING =
 // Online nobody is there to ask: questions and requests to delete data go here, with the participant ID.
 const CONTACT = "yunus.yavuz@campus.lmu.de"
 const Contact = () => <a href={`mailto:${CONTACT}`}>{CONTACT}</a>
+// How to reach us, as the object of a sentence. On Prolific through its messages, so nobody has to give an email address.
+const WriteToUs = () => <Show when={view()!.prolific} fallback={<>write to <Contact /></>}>send us a message on Prolific</Show>
 
 // NCS-6 (Coelho et al., 2018). Items 3 and 4 are reverse-keyed (scored on the server).
 const NCS_ITEMS = [
@@ -671,15 +673,22 @@ function Debrief(props: { onDone: () => void }) {
         </Button>
       </div>
       <p data-study-small>
-        Your data is stored under this ID only, not under your name. Keep it if you want to ask questions or have your data
-        deleted: <Contact />.
+        <Show when={view()!.prolific} fallback={
+          <>
+            Your data is stored under this ID only, not under your name. Keep it if you want to ask questions or have your data
+            deleted: <Contact />.
+          </>
+        }>
+          Your data is stored under this ID, not under your name. Keep it if you want to ask questions or have your data
+          deleted: send us a message on Prolific.
+        </Show>
       </p>
       <div data-study-actions>
         <Show when={view()!.completionUrl}>
           <span data-study-actions-note>This also records that you completed the study.</span>
         </Show>
         <Button variant="submit" size="large" disabled={busy()} onClick={() => finish().then(props.onDone)}>
-          {view()!.completionUrl ? "Finish and go to compensation →" : "Finish"}
+          {!view()!.completionUrl ? "Finish" : view()!.prolific ? "Finish and return to Prolific →" : "Finish and go to compensation →"}
         </Button>
       </div>
     </Card>
@@ -712,12 +721,19 @@ export function StudyPage() {
         <Card title="You have ended the study">
           <p>
             Thank you for your time. What you did so far is kept under your participant ID, <code>{view()!.participantId}</code>.
-            If you want it deleted, or have questions, write to <Contact /> and give that ID.
+            If you want it deleted, or have questions, <WriteToUs /> and give that ID.
           </p>
           <Show when={view()!.withdrawUrl} fallback={
-            <p>For your compensation for the time you took part, write to <Contact /> with that ID. You can close this window.</p>
+            <p>For your compensation for the time you took part, <WriteToUs /> with that ID. You can close this window.</p>
           }>
-            <p>You are compensated for the time you took part. Please click Continue: it opens the form for your compensation.</p>
+            <Show when={view()!.prolific} fallback={
+              <p>You are compensated for the time you took part. Please click Continue: it opens the form for your compensation.</p>
+            }>
+              <p>
+                You are paid for the time you took part. Please click Continue: it takes you back to Prolific. If Prolific asks
+                you to return your submission, please do; we pay you with a bonus payment.
+              </p>
+            </Show>
             <div data-study-actions>
               <Button variant="submit" size="large" onClick={() => location.assign(view()!.withdrawUrl!)}>Continue</Button>
             </div>
@@ -729,15 +745,15 @@ export function StudyPage() {
           <Show when={view()!.earlier} fallback={
             <p>
               There was no activity for a long time, or the session reached its time limit, so it was closed. Thank you
-              for your time. For your compensation for the time you took part, or if you have questions, write
-              to <Contact /> and give your participant ID, <code>{view()!.participantId}</code>.
+              for your time. For your compensation for the time you took part, or if you have questions,{" "}
+              <WriteToUs /> and give your participant ID, <code>{view()!.participantId}</code>.
             </p>
           }>
             {/* Ended in an earlier run of the pod: by then the participant knows some of the stories. */}
             <p>
               Your session ended earlier and cannot be continued, because you have already seen some of the tasks. Thank
-              you for your time. For your compensation for the time you took part, or if you have questions, write
-              to <Contact /> and give your participant ID, <code>{view()!.participantId}</code>.
+              you for your time. For your compensation for the time you took part, or if you have questions,{" "}
+              <WriteToUs /> and give your participant ID, <code>{view()!.participantId}</code>.
             </p>
           </Show>
         </Card>

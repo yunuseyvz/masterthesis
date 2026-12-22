@@ -204,6 +204,13 @@ After the debrief, the harness sends the browser to Conditioner's completion URL
 since it carries a key), which opens a compensation form outside the pod: PayPal email or matriculation number, stored
 without participant ID or timestamp (see the fork's README).
 
+**Prolific.** Participants from Prolific take part in a second Conditioner study, `coding-agent-prolific`: same image and
+groups, balanced on its own, with its own consent text (`studies/coding-agent-prolific/`). Finishing, ending early and
+declining each lead back to Prolific with their own code, and there is no compensation form. The pods get
+`STUDY_RECRUITMENT=prolific`, which only changes the texts about payment and contact on the last pages and in the help
+window. `make-conditions.mjs COMPLETED ENDED_EARLY NO_CONSENT` writes the codes into `conditions.json`; without them it
+has placeholders. Setup on Prolific: the fork's README.
+
 Conditioner stops a pod 135 min after it started (`SESSION_CEILING_SECONDS`), after the harness's own 120-min limit.
 
 **Data.** Each pod writes its exports to `/data/exports` in its own volume; the screen recordings go to Conditioner's

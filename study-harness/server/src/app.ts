@@ -29,6 +29,8 @@ export interface ServerConfig {
   demo?: boolean;
   recording?: boolean;
   externalConsent?: boolean;
+  // recruited on Prolific: the completion and withdrawal URLs lead back there instead of to the compensation form
+  prolific?: boolean;
   // Behind Conditioner: its nginx sends this per-pod token with every request, so other pods on the network can't use this one.
   proxyToken?: string;
   // never for real participants
@@ -170,7 +172,7 @@ export async function buildApp(cfg: ServerConfig) {
   const ended = (v: object) => ["debrief", "finished"].includes((v as { phase?: string }).phase ?? "");
   // Likewise the withdrawal URL, once the participant has ended the study.
   const withdrawn = (v: object) => (v as { withdrawn?: boolean }).withdrawn === true;
-  const decorate = <T extends object>(v: T) => ({ ...v, ...(cfg.demo ? { demo: true } : {}), ...(cfg.recording ? { recording: true } : {}), ...(cfg.externalConsent ? { externalConsent: true } : {}), ...(cfg.completionUrl && ended(v) ? { completionUrl: cfg.completionUrl } : {}), ...(cfg.withdrawUrl && withdrawn(v) ? { withdrawUrl: cfg.withdrawUrl } : {}) });
+  const decorate = <T extends object>(v: T) => ({ ...v, ...(cfg.demo ? { demo: true } : {}), ...(cfg.recording ? { recording: true } : {}), ...(cfg.externalConsent ? { externalConsent: true } : {}), ...(cfg.prolific ? { prolific: true } : {}), ...(cfg.completionUrl && ended(v) ? { completionUrl: cfg.completionUrl } : {}), ...(cfg.withdrawUrl && withdrawn(v) ? { withdrawUrl: cfg.withdrawUrl } : {}) });
   // Everything else on this origin is opencode, so the browser never talks to it directly or sees its password.
   app.get("/_study/state", async () => decorate(session.view()));
   app.post("/_study/action", async (req) => decorate(await session.act(req.body)));

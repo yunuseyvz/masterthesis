@@ -25,6 +25,8 @@ export interface StudyView {
   debugTag?: string
   recording?: boolean
   externalConsent?: boolean
+  // recruited on Prolific, which pays and passes on messages
+  prolific?: boolean
   // the session ended in an earlier run of the pod (restarted by the platform)
   earlier?: boolean
   // the participant ended the study themselves (help window)
@@ -32,7 +34,7 @@ export interface StudyView {
   // the time limit ended the features early
   timeUp?: boolean
   completionUrl?: string
-  // after withdrawing: Conditioner's page that ends the run and opens the compensation form
+  // after withdrawing: Conditioner's page that ends the run and opens the compensation form (or leads back to Prolific)
   withdrawUrl?: string
   story?: { title: string; brief: string; project: string }
   agentSessionId?: string

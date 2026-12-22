@@ -11,7 +11,7 @@
 set -eu
 umask 077
 export XDG_RUNTIME_DIR="/run/user/$(id -u)"
-STUDY=agentic-coding
+STUDIES="agentic-coding coding-agent-prolific"
 EXPORTS="$HOME/exports"
 BACKUPS="$HOME/backups"
 KEEP_DAYS=7
@@ -21,6 +21,11 @@ psql() { podman exec "$DB" sh -c "psql -tA -U \"\$POSTGRES_USER\" -d provisionin
 
 collect() {
   mkdir -p "$EXPORTS"
+  for study in $STUDIES; do collect_study "$study"; done
+}
+
+collect_study() {
+  STUDY=$1
   for vol in $(podman volume ls --format '{{.Name}}' | grep "^user-$STUDY-.*-data$" || true); do
     id=${vol#user-"$STUDY"-}
     id=${id%-data}
