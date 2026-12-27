@@ -473,6 +473,11 @@ body[data-study] [data-slot="titlebar-tab-item"]:not([data-active="true"]) {
   color: var(--text-weak);
   font-size: calc(13px * var(--study-text, 1));
 }
+/* The rule against outside help (ready page) */
+[data-study-rule] {
+  color: var(--text-strong);
+  font-weight: 600;
+}
 [data-study-idrow] {
   display: flex;
   flex-wrap: wrap;

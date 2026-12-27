@@ -359,7 +359,9 @@ function Ready() {
             </li>
           </ol>
         </section>
-        <p data-study-lead>Treat it as real: accepting broken code costs the shop; rejecting good code delays a feature.</p>
+        <p data-study-lead>
+          <b data-study-rule>Please work on your own, without other AI tools</b> (e.g., ChatGPT, Claude, Copilot). Wrong answers are fine.
+        </p>
         <div data-study-actions>
           <Button variant="submit" size="large" disabled={busy()} onClick={() => act({ type: "continue" })}>
             Start feature 1
@@ -650,8 +652,6 @@ const REVEALED = [
 ] as const
 
 function Debrief(props: { onDone: () => void }) {
-  const [copied, setCopied] = createSignal(false)
-  const copy = () => navigator.clipboard?.writeText(view()!.participantId).then(() => setCopied(true), () => {})
   return (
     <Card title="Thank you for taking part">
       <p>Some things we could not tell you before:</p>
@@ -668,9 +668,6 @@ function Debrief(props: { onDone: () => void }) {
       <div data-study-idrow>
         <span>Participant ID</span>
         <code data-study-id>{view()!.participantId}</code>
-        <Button variant="outline" size="normal" onClick={copy}>
-          {copied() ? "Copied" : "Copy"}
-        </Button>
       </div>
       <p data-study-small>
         <Show when={view()!.prolific} fallback={
