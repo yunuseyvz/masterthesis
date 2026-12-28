@@ -23,7 +23,8 @@ is missing (`null` in the bundle, an empty cell in `trials.csv`), not wrong.
 ## Direct
 
 - **Before:** consent (online on Conditioner's entry page, locally in the questionnaire), demographics, NCS-6,
-  attention check, S-TIAS.
+  attention check, S-TIAS. After the practice, the pledge to work without other AI tools (`ready_done`, `pledge`, from
+  28.12.2026): feature 1 starts only with it.
 - **Per feature:** plan approval, pause question, accept/reject, answer to the agent after a rejection, three end
   questions with confidence (the critical-point question, the builds-on question, the combination question; `u1`–`u3`
   in `trials.csv`, in step order), mental effort (Paas), "The agent stopped for my review at a good moment"
@@ -52,6 +53,12 @@ is missing (`null` in the bundle, an empty cell in `trials.csv`), not wrong.
 - **Review behaviour:** changes view open, scroll coverage, files opened, hunks on screen for at least 1 s,
   terminal commands, test runs and failures, unfocused time, idle time (beyond 30 s), chat scroll-backs, tool
   expansions, clicks.
+- **Away from the study** (events only, no columns): `ui_focus` says for every change whether the page has the focus
+  and whether its tab is on screen (`visible`, from 28.12.2026). Visible without focus is, for example, a click into a
+  window next to it; not visible is another tab or a minimised window. Looking at another window without clicking, or
+  at a second device, leaves no trace. `ui_question` logs when each end question came on screen, so time away can be
+  assigned to a question. `ui_clipboard` logs each copy, cut and paste with its length and place (pause question or
+  study page, code, terminal, chat, text field, copy button), never the text.
 - **Agent and server:** every model call (with the model that answered), checkpoint, hidden reminder, opencode event
   and blocked API request.
 - **Measurement windows:** `stage1` (the review with the pause question, until the decision) and `final` (final look).
@@ -98,7 +105,8 @@ The consent text on the entry page names all of this.
 ## Not collected
 
 No name or contact data in the study data (a random participant ID is used, which the debrief shows for deletion
-requests), no camera, microphone or other windows, no clipboard. Run locally, nothing records the terminal's contents
+requests), no camera, microphone or other windows, and not what is copied or pasted (only that it happened, how long the
+text was and where). Run locally, nothing records the terminal's contents
 or password input (the harness's recording masks inputs), only the terminal's commands and test results; online, see
 above. The optional comment is free text and may contain personal data.
 

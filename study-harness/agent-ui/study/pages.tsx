@@ -1,7 +1,8 @@
-import { For, Index, Match, Show, Switch, createSignal } from "solid-js"
+import { For, Index, Match, Show, Switch, createEffect, createSignal, on } from "solid-js"
 import { createStore } from "solid-js/store"
 import { Button } from "@opencode/ui/button"
 import { act, busy, finish, view } from "./store"
+import { logQuestion } from "./telemetry"
 
 // NOTE: consent wording must match the approved ethics protocol before real use.
 const CONSENT =
@@ -328,6 +329,7 @@ function Intro() {
 }
 
 function Ready() {
+  const [pledge, setPledge] = createSignal(false)
   return (
     <Show when={!busy()} fallback={<Preparing />}>
       <Card step="Practice done" title="You're ready">
@@ -359,11 +361,15 @@ function Ready() {
             </li>
           </ol>
         </section>
-        <p data-study-lead>
-          <b data-study-rule>Please work on your own, without other AI tools</b> (e.g., ChatGPT, Claude, Copilot). Wrong answers are fine.
-        </p>
+        <div data-study-pledge>
+          <label data-study-consent>
+            <input type="checkbox" checked={pledge()} onChange={(e) => setPledge(e.currentTarget.checked)} />
+            <span>I will work on my own, without other AI tools (e.g., ChatGPT, Claude, Copilot).</span>
+          </label>
+          <p data-study-small>Wrong answers are fine and don't affect your payment.</p>
+        </div>
         <div data-study-actions>
-          <Button variant="submit" size="large" disabled={busy()} onClick={() => act({ type: "continue" })}>
+          <Button variant="submit" size="large" disabled={busy() || !pledge()} onClick={() => act({ type: "continue", pledge: true })}>
             Start feature 1
           </Button>
         </div>
@@ -492,6 +498,7 @@ function Quiz() {
   const [paas, setPaas] = createSignal<number | undefined>()
   const [timing, setTiming] = createSignal<number | undefined>()
   const onEffort = () => step() >= items().length
+  createEffect(on(step, (s) => logQuestion(s >= items().length ? "ratings" : s + 1)))
   const itemMs = items().map(() => 0)
   const changes = items().map(() => 0)
   let since = Date.now()

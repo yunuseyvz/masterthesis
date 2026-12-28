@@ -117,7 +117,7 @@ try {
     await act({ type: "understanding", answers: each(0), confidences: each(55), paas: 5, pauseTiming: 4, itemMs: each(1000), answerChanges: each(0) });
     if (i === 0) {
       await phase("ready");
-      await act({ type: "continue" });
+      await act({ type: "continue", pledge: true });
     }
     if (i < 6) await phase("plan");
   }

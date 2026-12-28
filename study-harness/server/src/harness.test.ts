@@ -164,7 +164,7 @@ describe("study flow", () => {
         expect(view.phase).toBe("ready");
         expect(view.sessions).toHaveLength(1);
         expect((await app.inject({ method: "POST", url: "/_study/action", payload: { type: "approvePlan" } })).statusCode).toBe(409);
-        view = await post("/_study/action", { type: "continue" });
+        view = await post("/_study/action", { type: "continue", pledge: true });
       }
     }
     expect(view.phase).toBe("postsurvey");
@@ -303,7 +303,7 @@ describe("completion URL", () => {
         case "reviewing": view = await post({ type: "reviewed" }); break;
         case "understanding": view = await post(answerFor(view)); break;
         case "postsurvey": view = await post(POSTSURVEY); break;
-        case "ready": view = await post({ type: "continue" }); break;
+        case "ready": view = await post({ type: "continue", pledge: true }); break;
       }
     }
     expect(view.phase).toBe("debrief");
@@ -361,7 +361,7 @@ describe("demo mode", () => {
         case "reviewing": view = await post("/_study/action", { type: "reviewed" }); break;
         case "understanding": view = await post("/_study/action", answerFor(view)); break;
         case "postsurvey": view = await post("/_study/action", POSTSURVEY); break;
-        case "ready": view = await post("/_study/action", { type: "continue" }); break;
+        case "ready": view = await post("/_study/action", { type: "continue", pledge: true }); break;
       }
     }
     expect(view.phase).toBe("debrief");
@@ -522,7 +522,7 @@ describe("a participant who has gone (server protection)", () => {
         case "reviewing": view = await s.act({ type: "reviewed" }); break;
         case "understanding": view = await s.act(answerFor(view)); break;
         case "postsurvey": view = await s.act(POSTSURVEY); break;
-        case "ready": view = await s.act({ type: "continue" }); break;
+        case "ready": view = await s.act({ type: "continue", pledge: true }); break;
       }
     }
     expect(view.phase).toBe("debrief");
@@ -547,7 +547,7 @@ describe("a participant who has gone (server protection)", () => {
         case "reviewing": view = await s.act({ type: "reviewed" }); break;
         case "understanding": view = await s.act(answerFor(view)); break;
         case "postsurvey": view = await s.act(POSTSURVEY); break;
-        case "ready": view = await s.act({ type: "continue" }); break;
+        case "ready": view = await s.act({ type: "continue", pledge: true }); break;
       }
     }
     return view;
@@ -628,6 +628,39 @@ describe("telemetry from the agent UI", () => {
     expect(end.changesViewMsFinal).toBe(1500);
     expect(() => s.recordUi({ type: "nonsense", data: {} })).toThrow();
   });
+
+  it("starts the first measured feature only with the pledge to work without other AI tools", async () => {
+    const plan = generateSessionPlan({ participantId: "PT8", studySeed: "4", group: 0 });
+    const s = new StudySession(plan, makeStoryLoader(trialsDir, projectDir), fakeDeps(plan), () => {});
+    await startSession(s);
+    await s.act({ type: "approvePlan" });
+    await s.act({ type: "stage1", probeAnswer: 0, decision: "accept" });
+    await s.act({ type: "reviewed" });
+    await s.act(answerFor(s.view()));
+    expect(s.view().phase).toBe("ready");
+    await expect(s.act({ type: "continue" })).rejects.toThrow();
+    await expect(s.act({ type: "continue", pledge: false })).rejects.toThrow();
+    expect(s.view().phase).toBe("ready");
+    await s.act({ type: "continue", pledge: true });
+    expect(s.view().phase).toBe("plan");
+    expect(s.events.find((e) => e.type === "ready_done")!.data).toMatchObject({ pledge: true });
+  });
+
+  it("logs hidden tabs, end questions and copying, but never what was copied", async () => {
+    const plan = generateSessionPlan({ participantId: "PT7", studySeed: "4", group: 0 });
+    const s = new StudySession(plan, makeStoryLoader(trialsDir, projectDir), fakeDeps(plan), () => {});
+    await startSession(s);
+    const last = () => s.events.at(-1)!;
+    s.recordUi({ type: "focus", data: { focused: false, visible: true } });
+    expect(last()).toMatchObject({ type: "ui_focus", data: { focused: false, visible: true } });
+    s.recordUi({ type: "focus", data: { focused: true } }); // a page from before `visible`
+    s.recordUi({ type: "question", data: { item: 1 } });
+    s.recordUi({ type: "question", data: { item: "ratings" } });
+    expect(last()).toMatchObject({ type: "ui_question", data: { item: "ratings" } });
+    s.recordUi({ type: "clipboard", data: { action: "paste", length: 336, area: "input", text: "secret" } });
+    expect(last()).toMatchObject({ type: "ui_clipboard", data: { action: "paste", length: 336, area: "input" } });
+    expect(JSON.stringify(last())).not.toContain("secret");
+  });
 });
 
 describe("code regions for review telemetry", () => {
@@ -645,7 +678,7 @@ describe("code regions for review telemetry", () => {
       await s.act({ type: "stage1", probeAnswer: 0, decision: "accept" });
       await s.act({ type: "reviewed" });
       await s.act(answerFor(s.view()));
-      if (i === 0) await s.act({ type: "continue" });
+      if (i === 0) await s.act({ type: "continue", pledge: true });
     }
     const hunks = loadReference(loader(trials[k]!.story)).hunks(trials[k]!.variant, 1, 4);
     const seen = hunks[0]!;

@@ -2,6 +2,7 @@
 import { withBase } from "./base"
 
 type View = { file: string; from: number; to: number }
+type ClipboardArea = "question" | "code" | "terminal" | "chat" | "input" | "button" | "other"
 type UiEvent =
   | { type: "click"; data: { label: string; area?: string } }
   | { type: "review"; data: { open: boolean } }
@@ -11,7 +12,9 @@ type UiEvent =
   | { type: "terminal"; data: { open: boolean } }
   | { type: "terminal_command"; data: { line: string } }
   | { type: "test_result"; data: { pass: number; fail: number } }
-  | { type: "focus"; data: { focused: boolean } }
+  | { type: "focus"; data: { focused: boolean; visible: boolean } }
+  | { type: "clipboard"; data: { action: "copy" | "cut" | "paste"; length: number; area: ClipboardArea } }
+  | { type: "question"; data: { item: number | "ratings" } }
   | { type: "idle"; data: { idle: boolean } }
   | { type: "chat_scroll"; data: { back: boolean } }
   | { type: "tool_expand"; data: { label: string } }
@@ -27,6 +30,9 @@ function send(e: UiEvent) {
 // The help window (question mark) opened or closed: its time is not reading time.
 export const logInfo = (open: boolean) => send({ type: "info", data: { open } })
 export const logA11y = (setting: "textSize" | "contrast" | "theme", value: string) => send({ type: "a11y", data: { setting, value } })
+
+// An end question or the ratings after them came on screen (pages.tsx).
+export const logQuestion = (item: number | "ratings") => send({ type: "question", data: { item } })
 
 const REVIEW = '[data-component="session-review-v2"], [data-component="session-review"]'
 // The changes view only: the file browser ("Open file") uses the same panel component, and both stay in the page.
@@ -135,6 +141,51 @@ function codeOnScreen(): View[] {
   return views.slice(0, 10)
 }
 
+function areaOf(el: Element | null | undefined): ClipboardArea {
+  if (!el) return "other"
+  if (el.closest(TERMINAL)) return "terminal"
+  if (el.closest('input, textarea, [contenteditable]:not([contenteditable="false"])')) return "input"
+  if (el.closest("[data-study-dock], [data-study-page]")) return "question"
+  if (el.closest(`${REVIEW}, diffs-container`)) return "code"
+  if (el.closest('[data-slot="session-timeline-scroll"]')) return "chat"
+  return "other"
+}
+
+// The length of the selected text; code is in a shadow root, which has a selection of its own in Chromium.
+function selectedLength(path: EventTarget[]) {
+  const field = path[0]
+  if (field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement) return Math.abs((field.selectionEnd ?? 0) - (field.selectionStart ?? 0))
+  let length = document.getSelection()?.toString().length ?? 0
+  for (const node of path) {
+    if (node instanceof ShadowRoot) length = Math.max(length, (node as ShadowRoot & { getSelection?: () => Selection | null }).getSelection?.()?.toString().length ?? 0)
+  }
+  return length
+}
+
+// Copying and pasting, by keys, menu or a copy button: only that it happened, how long the text was and where.
+function watchClipboard() {
+  const onClipboard = (e: ClipboardEvent) => {
+    const path = e.composedPath()
+    const area = areaOf(path.find((n): n is Element => n instanceof Element && !(n.getRootNode() instanceof ShadowRoot)))
+    if (e.type === "paste") return send({ type: "clipboard", data: { action: "paste", length: e.clipboardData?.getData("text/plain").length ?? 0, area } })
+    const length = selectedLength(path)
+    if (length) send({ type: "clipboard", data: { action: e.type === "cut" ? "cut" : "copy", length, area } })
+  }
+  for (const type of ["copy", "cut", "paste"] as const) document.addEventListener(type, onClipboard, true)
+  // Only in a secure context (https or localhost)
+  const clipboard = navigator.clipboard
+  if (!clipboard?.writeText) return
+  const write = clipboard.writeText.bind(clipboard)
+  try {
+    clipboard.writeText = (value: string) => {
+      send({ type: "clipboard", data: { action: "copy", length: value.length, area: "button" } })
+      return write(value)
+    }
+  } catch {
+    /* read-only in this browser: copy buttons are not logged */
+  }
+}
+
 let started = false
 let best = 0
 let reportCoverage = () => {}
@@ -143,6 +194,7 @@ export function startTelemetry() {
   if (started) return
   started = true
   watchTerminal()
+  watchClipboard()
 
   let lastInput = Date.now()
   let idle = false
@@ -164,17 +216,20 @@ export function startTelemetry() {
   for (const type of ["wheel", "keydown", "touchmove", "pointerdown"]) document.addEventListener(type, onScrollInput, { capture: true, passive: true })
 
   // A (re)loaded page starts from a clean state; tell the server, whose state may be left over from the last page.
-  const hasFocus = () => document.visibilityState === "visible" && document.hasFocus()
-  let focused = hasFocus()
-  send({ type: "focus", data: { focused } })
+  const readFocus = () => {
+    const onScreen = document.visibilityState === "visible"
+    return { focused: onScreen && document.hasFocus(), visible: onScreen }
+  }
+  let focus = readFocus()
+  send({ type: "focus", data: focus })
   send({ type: "idle", data: { idle: false } })
   send({ type: "review", data: { open: false } })
   send({ type: "diff_view", data: { views: [] } })
   const onFocus = () => {
-    const now = hasFocus()
-    if (now === focused) return
-    focused = now
-    send({ type: "focus", data: { focused: now } })
+    const now = readFocus()
+    if (now.focused === focus.focused && now.visible === focus.visible) return
+    focus = now
+    send({ type: "focus", data: now })
   }
   window.addEventListener("focus", onFocus)
   window.addEventListener("blur", onFocus)

@@ -473,10 +473,23 @@ body[data-study] [data-slot="titlebar-tab-item"]:not([data-active="true"]) {
   color: var(--text-weak);
   font-size: calc(13px * var(--study-text, 1));
 }
-/* The rule against outside help (ready page) */
-[data-study-rule] {
-  color: var(--text-strong);
-  font-weight: 600;
+/* The pledge to work without other AI tools (ready page): the note lines up with the text next to the box */
+[data-study-pledge] {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+[data-study-pledge] [data-study-consent] {
+  align-items: flex-start;
+}
+[data-study-pledge] input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 3px 0 0;
+}
+[data-study-pledge] [data-study-small] {
+  padding-left: 26px;
 }
 [data-study-idrow] {
   display: flex;

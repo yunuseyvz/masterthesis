@@ -49,7 +49,8 @@ const Scale = (max: number) => z.number().int().min(1).max(max);
 export const Action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("begin") }),
   // from the "You're ready" page after the practice to the first measured feature
-  z.object({ type: z.literal("continue") }),
+  // pledge: "I will work on my own, without other AI tools"; no measured feature starts without it
+  z.object({ type: z.literal("continue"), pledge: z.literal(true) }),
   z.object({ type: z.literal("approvePlan") }),
   z.object({ type: z.literal("reviewed") }),
   z.object({
@@ -96,6 +97,9 @@ export const Action = z.discriminatedUnion("type", [
 ]);
 export type Action = z.infer<typeof Action>;
 
+// question: the pause question or the study's own pages; input: a text field; button: a copy button
+export const ClipboardArea = z.enum(["question", "code", "terminal", "chat", "input", "button", "other"]);
+
 export const UiEvent = z.discriminatedUnion("type", [
   z.object({ type: z.literal("click"), data: z.object({ label: z.string().max(200), area: z.string().max(40).optional() }) }),
   z.object({ type: z.literal("review"), data: z.object({ open: z.boolean() }) }),
@@ -109,7 +113,13 @@ export const UiEvent = z.discriminatedUnion("type", [
     type: z.literal("diff_view"),
     data: z.object({ views: z.array(z.object({ file: z.string().max(300), from: z.number().int().min(1), to: z.number().int().min(1) })).max(10) }),
   }),
-  z.object({ type: z.literal("focus"), data: z.object({ focused: z.boolean() }) }),
+  // focused: the page is visible and has the focus. visible: the tab is on screen; visible without focus is, for example,
+  // a click into a window next to it. Not in logs from before 28.12.2026.
+  z.object({ type: z.literal("focus"), data: z.object({ focused: z.boolean(), visible: z.boolean().optional() }) }),
+  // Something was copied, cut or pasted: how many characters and where, never what
+  z.object({ type: z.literal("clipboard"), data: z.object({ action: z.enum(["copy", "cut", "paste"]), length: z.number().int().nonnegative(), area: ClipboardArea }) }),
+  // An end question (1, 2, ...) or the ratings after them came on screen, also when going back
+  z.object({ type: z.literal("question"), data: z.object({ item: z.union([z.number().int().min(1).max(UNDERSTANDING_ITEMS), z.literal("ratings")]) }) }),
   z.object({ type: z.literal("idle"), data: z.object({ idle: z.boolean() }) }),
   z.object({ type: z.literal("chat_scroll"), data: z.object({ back: z.boolean() }) }),
   z.object({ type: z.literal("tool_expand"), data: z.object({ label: z.string().max(200) }) }),

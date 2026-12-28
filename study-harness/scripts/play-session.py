@@ -136,6 +136,7 @@ def main() -> int:
             if guided:
                 wait_text("You're ready", timeout=INF)
                 shot("ready")
+                page.locator("[data-study-pledge] input").check()
                 click("Start feature 1")
             print(f"  trial {trial} done", flush=True)
 

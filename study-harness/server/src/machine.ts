@@ -714,7 +714,7 @@ export class StudySession {
 
       case "continue":
         this.require("ready");
-        this.log("ready_done", { ms: this.now() - this.shownAt });
+        this.log("ready_done", { ms: this.now() - this.shownAt, pledge: action.pledge });
         await this.startTrial();
         break;
 
