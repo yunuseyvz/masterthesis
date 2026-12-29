@@ -24,8 +24,25 @@ type UiEvent =
 function send(e: UiEvent) {
   // The practice guide (tour.tsx) listens too.
   window.dispatchEvent(new CustomEvent("study:ui", { detail: e }))
-  void fetch("/_study/event", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(e), keepalive: true }).catch(() => {})
+  waiting.push(JSON.stringify(e))
+  void deliver()
 }
+
+// One request at a time: the server stamps the events as they arrive, and requests sent together can overtake each other.
+const waiting: string[] = []
+let delivering = false
+const post = (body: string) =>
+  fetch("/_study/event", { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true, signal: AbortSignal.timeout(5000) }).catch(() => {})
+async function deliver() {
+  if (delivering) return
+  delivering = true
+  while (waiting.length) await post(waiting.shift()!)
+  delivering = false
+}
+// A closing page cannot wait for answers.
+window.addEventListener("pagehide", () => {
+  for (const body of waiting.splice(0)) void post(body)
+})
 
 // The help window (question mark) opened or closed: its time is not reading time.
 export const logInfo = (open: boolean) => send({ type: "info", data: { open } })
@@ -96,6 +113,9 @@ function watchTerminal() {
 
 let lastFile = ""
 function fileOf(host: Element) {
+  // A file in a tab of its own, for example opened from a link in the chat (patch in file/view.tsx)
+  const tab = host.closest("[data-study-file]")?.getAttribute("data-study-file")
+  if (tab) return tab
   const review = host.closest(REVIEW)
   if (!review) return lastFile
   const dir = text(review.querySelector('[data-slot="session-review-v2-file-path"]'))

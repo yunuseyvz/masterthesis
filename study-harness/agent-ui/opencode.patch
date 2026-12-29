@@ -171,6 +171,20 @@ index dd9fc96..412f1d2 100644
    const OpenInAppButton = lazy(() => import("./open-in-app"))
  
    // How many "Open in" buttons each screen's panel headers show; the tab strip shows its own only while none do.
+diff --git a/packages/gui-extensions/src/file/view.tsx b/packages/gui-extensions/src/file/view.tsx
+index 9f49fac..d8cf2f4 100644
+--- a/packages/gui-extensions/src/file/view.tsx
++++ b/packages/gui-extensions/src/file/view.tsx
+@@ -500,7 +500,8 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
+   )
+ 
+   return (
+-    <div class="mt-3 relative h-full min-h-0 flex flex-col">
++    // Study mode (beacon): the path, for the study's log of the code on screen.
++    <div data-study-file={path()} class="mt-3 relative h-full min-h-0 flex flex-col">
+       <Switch>
+         <Match when={current()?.loaded ? current()?.content : undefined}>
+           {(value) => (
 diff --git a/packages/gui-extensions/src/review/model.ts b/packages/gui-extensions/src/review/model.ts
 index 3958b41..dd58718 100644
 --- a/packages/gui-extensions/src/review/model.ts

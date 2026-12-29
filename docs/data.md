@@ -59,6 +59,11 @@ is missing (`null` in the bundle, an empty cell in `trials.csv`), not wrong.
   at a second device, leaves no trace. `ui_question` logs when each end question came on screen, so time away can be
   assigned to a question. `ui_clipboard` logs each copy, cut and paste with its length and place (pause question or
   study page, code, terminal, chat, text field, copy button), never the text.
+- **Known errors in the logs:** In sessions on version `d2bc489` (28.12.2026), two `ui_focus` events sent within a few
+  milliseconds can be stored in the wrong order, so a participant who came back looks away until the next change; this
+  also affects `unfocusedMs…`. Conditioner's mouse and key events show who was there. Up to and including `d2bc489`,
+  code in a file opened from a link in the chat is logged in `ui_diff_view` under the file last picked in a file tree,
+  which also affects `hunksViewed…`; the line numbers are right.
 - **Agent and server:** every model call (with the model that answered), checkpoint, hidden reminder, opencode event
   and blocked API request.
 - **Measurement windows:** `stage1` (the review with the pause question, until the decision) and `final` (final look).
