@@ -366,7 +366,6 @@ function Ready() {
             <input type="checkbox" checked={pledge()} onChange={(e) => setPledge(e.currentTarget.checked)} />
             <span>I will work on my own, without other AI tools (e.g., ChatGPT, Claude, Copilot).</span>
           </label>
-          <p data-study-small>Wrong answers are fine and don't affect your payment.</p>
         </div>
         <div data-study-actions>
           <Button variant="submit" size="large" disabled={busy() || !pledge()} onClick={() => act({ type: "continue", pledge: true })}>
